@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="neon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 앱 모음</title>
+<meta name="theme-color" content="#070a14">
+<link rel="icon" type="image/png" href="class/icon-192.png">
+<style>
+  :root{--bg:#070a14;--card:#111729;--line:#24304f;--tx:#eef2ff;--mut:#9aa6c7;--ac:#7c5cff;--ac2:#22d3ee;--glow:0 0 22px rgba(124,92,255,.45)}
+  [data-theme=glass]{--bg:#0b1220;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--tx:#f1f5f9;--mut:#a7b4c8;--ac:#7dd3fc;--ac2:#c4b5fd;--glow:0 8px 30px rgba(125,211,252,.25)}
+  [data-theme=minimal]{--bg:#f7f7f8;--card:#fff;--line:#e4e4e7;--tx:#18181b;--mut:#71717a;--ac:#18181b;--ac2:#52525b;--glow:none}
+  [data-theme=pastel]{--bg:#fff6fb;--card:#fff;--line:#f7d6e6;--tx:#4a3a48;--mut:#9b8597;--ac:#ff8fb8;--ac2:#9ad7ff;--glow:0 6px 20px rgba(255,143,184,.3)}
+  [data-theme=retro]{--bg:#1d1a14;--card:#2a251b;--line:#5a4a2a;--tx:#ffe9b0;--mut:#c9b07a;--ac:#ffd23f;--ac2:#ff6b35;--glow:4px 4px 0 #000}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--tx);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;line-height:1.6;
+    background-image:radial-gradient(circle at 15% 10%,rgba(124,92,255,.16),transparent 40%),radial-gradient(circle at 90% 90%,rgba(34,211,238,.12),transparent 40%)}
+  [data-theme=minimal] body,[data-theme=pastel] body{background-image:none}
+  .wrap{max-width:920px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,0px)) 18px 40px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  h1{margin:0;font-size:26px;letter-spacing:-.5px}
+  .sub{color:var(--mut);font-size:14px}
+  .dots{display:flex;gap:8px}.dots b{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid transparent}.dots b.on{border-color:var(--tx)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:22px}
+  a.app{display:flex;gap:14px;align-items:center;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s;backdrop-filter:blur(12px)}
+  a.app:hover{transform:translateY(-2px);box-shadow:var(--glow);border-color:var(--ac)}
+  a.app img{width:58px;height:58px;border-radius:16px;flex:none}
+  a.app b{display:block;font-size:17px}
+  .card{margin-top:26px;padding:18px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+  .card h2{margin:0 0 8px;font-size:18px}
+  .card ol{margin:6px 0 0;padding-left:20px}
+  .card li{margin:4px 0}
+  kbd{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:inherit}
+</style>
+<script>try{var t=localStorage.getItem('pwa_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>📱 우리 앱 모음</h1><div class="sub">눌러서 열고, 홈 화면에 설치해 두면 앱처럼 써요.</div></div>
+    <div class="dots" id="dots"></div>
+  </header>
+
+  <div class="grid">
+    <a class="app" href="class/"><img src="class/icon-192.png" alt=""><div><b>우리 반 대시보드</b><span class="sub">대시보드 · 게임 칠판 · 빙고 · 건의함 (선생님)</span></div></a>
+    <a class="app" href="fun/"><img src="fun/icon-192.png" alt=""><div><b>우리 반 놀이터</b><span class="sub">네컷 사진 · 롤링페이퍼 · 심리테스트 · 게임 참가 (학생)</span></div></a>
+    <a class="app" href="hub/"><img src="hub/icon-192.png" alt=""><div><b>학년 업무 허브</b><span class="sub">학년 공동 업무 · 공지 · 제출</span></div></a>
+    <a class="app" href="english/"><img src="english/icon-192.png" alt=""><div><b>하루 한 패턴 영어</b><span class="sub">실전 영어 회화 학습기 (열쇠 글자 필요)</span></div></a>
+    <a class="app" href="car/"><img src="car/icon-192.png" alt=""><div><b>우리 차계부</b><span class="sub">소모품 교체 기록 · 알림 (가족 PIN)</span></div></a>
+  </div>
+
+  <div class="card">
+    <h2>📲 홈 화면에 설치하기</h2>
+    <ol>
+      <li><b>안드로이드 (크롬·삼성 인터넷)</b>: 앱을 연 뒤 주소창 옆 <kbd>⋮</kbd> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></li>
+      <li><b>아이폰·아이패드 (사파리)</b>: 앱을 연 뒤 아래 <kbd>공유 ⬆️</kbd> → <b>홈 화면에 추가</b></li>
+      <li><b>PC (크롬·엣지)</b>: 주소창 오른쪽 <kbd>설치 ⊕</kbd> 아이콘 → <b>설치</b></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>💡 알아 두면 좋아요</h2>
+    <ol>
+      <li>화면과 데이터는 원래 쓰던 구글 앱스스크립트에서 그대로 받아와요. 편집기에서 고치고 배포하면 앱에도 바로 반영돼요.</li>
+      <li>두 번째부터는 지난 화면을 먼저 띄워서 빨리 열려요. 새 버전이 있으면 아래에 “바로 적용” 버튼이 떠요.</li>
+      <li>원래 쓰던 웹앱 주소도 계속 열려요.</li>
+    </ol>
+  </div>
+</div>
+<script>
+  var TH={neon:'#7c5cff',glass:'#7dd3fc',minimal:'#e5e7eb',pastel:'#ff9ec7',retro:'#ffd23f'},NM={neon:'네온',glass:'글래스',minimal:'미니멀',pastel:'파스텔',retro:'레트로'};
+  function paint(){var d=document.getElementById('dots'),cur=document.documentElement.dataset.theme;d.innerHTML=Object.keys(TH).map(function(k){return '<b title="'+NM[k]+'" data-t="'+k+'" class="'+(cur===k?'on':'')+'" style="background:'+TH[k]+'"></b>'}).join('');
+    Array.prototype.forEach.call(d.children,function(b){b.onclick=function(){document.documentElement.dataset.theme=b.dataset.t;try{localStorage.setItem('pwa_theme',b.dataset.t)}catch(e){}paint()}})}
+  paint();
+</script>
+</body>
+</html>
