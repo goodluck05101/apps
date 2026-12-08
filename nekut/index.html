@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>우리 반 네컷</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="description" content="설치·로그인 없이 링크로 여는 네컷 사진 부스. 사진은 이 기기에만 저장돼요.">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0f1e;color:#e7ecf6;font:17px/1.6 'Pretendard Variable',Pretendard,'Noto Sans KR',system-ui,sans-serif;word-break:keep-all;text-align:center;padding:24px;box-sizing:border-box}
+  .b{max-width:420px}.s{color:#8b97b1;font-size:.9rem}
+  button{margin-top:14px;border:0;border-radius:14px;padding:12px 20px;font:800 1rem sans-serif;background:#82a6ff;color:#08101f}
+</style>
+</head>
+<body>
+<div class="b" id="msg"><b>📸 우리 반 네컷을 여는 중…</b><p class="s">처음 한 번은 몇 초 걸려요.</p></div>
+<script>
+/* 우리 반 네컷 (링크 버전)
+ * - 네컷 화면을 받아 와서 이 기기 안에서만 돌려요. 사진은 어디에도 올라가지 않고 이 기기에 저장돼요.
+ * - 로그인·설치가 필요 없어요. 한 번 열면 화면을 기억해 두어서 다음부터 빨라요. */
+(function () {
+  var SRC = 'https://script.google.com/macros/s/AKfycbzIr39RpxiFYZm99XBhYtftEAdJg16cRkde9I0PouvXe9mWbMyP2HuB0eoizsaQj2a9/exec';
+  var KEY = 'nk_page_v1';
+  function make(h) {
+    function rep(o, n) { if (h.split(o).length !== 2) throw new Error('화면 모양이 바뀌었어요'); h = h.split(o).join(n); }
+    var gi = h.indexOf('<!-- ===== 🕹️ 놀이 게임방'), hi = h.indexOf('</head>', gi);
+    if (gi >= 0 && hi > gi) h = h.slice(0, gi) + h.slice(hi);
+    h = h.replace('<base target="_top">\n', '');
+    h = h.replace(/const A = '[^']*', PID = '[^']*', ROOM = '[^']*', APPU = '[^']*', POP = '[^']*' === '1';/, "const A = 'booth', PID = '', ROOM = '', APPU = '', POP = false, NK = true;   // 링크 버전: 서버 없이 이 기기 안에서만 돌아요");
+    var r0 = h.indexOf('  const run = (fn, ...a) =>'), r1 = h.indexOf('\n', r0);
+    if (r0 < 0) throw new Error('화면 모양이 바뀌었어요');
+    h = h.slice(0, r0) + "  // 링크 버전: 서버 대신 이 기기 안에서 바로 답해요 (사진은 QR 대신 이 기기에 저장)\n  const LOCAL = { funInfo: () => ({ fun: { booth: { stuQR: false } }, cls: '' }) };\n  const run = async (fn, ...a) => { const f = LOCAL[fn]; if (!f) throw new Error('이 기능은 링크 버전에서는 쓸 수 없어요.'); return f(...a); };" + h.slice(r1);
+    var i = h.indexOf('  function home() {'), k = h.indexOf('  function go(a)', i);
+    if (i < 0 || k < 0) throw new Error('화면 모양이 바뀌었어요');
+    h = h.slice(0, i) + '  function home() { return booth(); }\n' + h.slice(k);
+    rep('<b>${POP ? (deny ?', '<b>${(POP || NK) ? (deny ?');
+    rep('      ${POP ? `<span class="sub">${deny ?', '      ${(POP || NK) ? `<span class="sub">${deny ?');
+    h = h.replace('<div class="logo" id="logo">🎉 우리 반 놀이터</div>', '<div class="logo" id="logo">우리 반 네컷</div>');
+    if (h.indexOf('<title>') < 0) h = h.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<title>우리 반 네컷</title>\n<meta name="theme-color" content="#0a0f1e">\n<meta name="description" content="설치 없이 링크로 여는 네컷 사진 부스. 사진은 이 기기에만 저장돼요.">\n');
+    return h;
+  }
+  function show(h) { document.open(); document.write(h); document.close(); }
+  function fail(m) {
+    document.getElementById('msg').innerHTML = '<b>😢 화면을 불러오지 못했어요</b><p class="s">' + String(m).replace(/[<>&]/g, '') + '<br>인터넷 연결을 확인하고 다시 열어 주세요.</p><button onclick="location.reload()">다시 열기</button>';
+  }
+  var old = null; try { old = localStorage.getItem(KEY); } catch (e) {}
+  var got = fetch(SRC, { method: 'POST', body: JSON.stringify({ fn: '__page', q: { mode: 'fun', a: 'booth' }, tk: '' }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.e || '잠시 뒤 다시 해 주세요'); var h = make(j.r.html); try { localStorage.setItem(KEY, h); } catch (e) {} return h; });
+  if (old) { show(old); got.catch(function () {}); }   // 기억해 둔 화면을 바로 열고, 새 화면은 다음에 열 때 써요
+  else got.then(show).catch(function (e) { fail(e && e.message || e); });
+})();
+</script>
+</body>
+</html>
