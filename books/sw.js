@@ -1,0 +1,23 @@
+/* 우리집 책나무 — 껍데기 파일만 기억해요. 화면·데이터는 늘 구글 웹앱에서 새로 받아요. */
+const CACHE = 'shell-books-v3';
+const FILES = ['./', './index.html', '../core.js?v=2026-12-08b', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('shell-books-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;            // 구글 서버·글꼴 등은 그대로 보내요
+  if (url.pathname.includes('/__page/')) return;
+  const isPage = req.mode === 'navigate';
+  const key = isPage ? './index.html' : req;
+  // 껍데기: 먼저 저장본으로 빨리 열고, 뒤에서 새 파일로 바꿔 둬요
+  e.respondWith(caches.open(CACHE).then(c => c.match(key, { ignoreSearch: isPage }).then(hit => {
+    const net = fetch(req).then(r => { if (r && r.ok) c.put(key, r.clone()); return r; }).catch(() => hit);
+    return hit || net;
+  })));
+});
