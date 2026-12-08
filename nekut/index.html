@@ -19,6 +19,13 @@
  * - 네컷 화면을 받아 와서 이 기기 안에서만 돌려요. 사진은 어디에도 올라가지 않고 이 기기에 저장돼요.
  * - 로그인·설치가 필요 없어요. 한 번 열면 화면을 기억해 두어서 다음부터 빨라요. */
 (function () {
+  // 카카오톡 안에서 열면 화면이 작게 나오고 카메라도 잘 안 돼서, 폰 기본 브라우저(크롬·사파리)로 바로 옮겨 열어요
+  if (/KAKAOTALK/i.test(navigator.userAgent) && location.hash !== '#kt') {
+    var ext = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split('#')[0]);
+    document.getElementById('msg').innerHTML = '<b>📸 크롬·사파리로 여는 중…</b><p class="s">카카오톡 안에서는 화면이 작게 나오고 카메라가 잘 안 켜져요.<br>안 넘어가면 아래 버튼을 눌러 주세요.</p><button onclick="location.href=\'' + ext + '\'">크롬·사파리로 열기</button><p class="s" style="margin-top:14px"><a href="#kt" onclick="setTimeout(function(){location.reload()},50)" style="color:#8b97b1">그냥 여기서 열기</a></p>';
+    location.href = ext;
+    return;
+  }
   var SRC = 'https://script.google.com/macros/s/AKfycbzIr39RpxiFYZm99XBhYtftEAdJg16cRkde9I0PouvXe9mWbMyP2HuB0eoizsaQj2a9/exec';
   var KEY = 'nk_page_v1';
   function make(h) {
