@@ -109,7 +109,7 @@ function preset(kind) {
   // 관례: 번호는 왼쪽 위, 제목은 가운데, 상 이름은 왼쪽, 인적 사항은 오른쪽(줄 시작을 맞춰 왼쪽 정렬), 본문은 양쪽 맞춤 + 들여쓰기
   const narrow = title.length === 2;           // 상 장 처럼 두 글자는 폭을 좁게
   const it = [];
-  it.push(T({ name: '번호', x: 26, y: 26, w: 90, h: 8, pt: 12, align: 'left', font: 'hbatang', text: '제 {번호} 호' }));
+  it.push(T({ name: '번호', x: 26, y: 26, w: 90, h: 8, pt: 13, align: 'left', font: 'hmj', text: '제 {번호} 호' }));
   it.push(T({ name: '제목', x: narrow ? 78 : 60, y: 44, w: narrow ? 54 : 90, h: 26, pt: 42, bold: true, align: 'distribute', font: 'hygmj', vAlign: 'center', text: title }));
   let who, body, extra = null, whoY = 96;
   const cls = '{학년}학년 {반}반\n성명  {성명}';
@@ -145,10 +145,10 @@ function preset(kind) {
   }
   if (extra) it.push(extra);
   const wide = /생년월일/.test(who);
-  it.push(T({ name: '인적 사항', x: wide ? 104 : 120, y: whoY, w: wide ? 80 : 64, h: 24, pt: 18, align: 'left', font: 'hmj', line: 170, text: who }));
-  it.push(T({ name: '본문', x: 30, y: 134, w: 150, h: 64, pt: 19, align: 'justify', font: 'hmj', indent: 1, line: 210, wrap: true, text: body }));
-  it.push(T({ name: '날짜', x: 40, y: 212, w: 130, h: 10, pt: 16, align: 'center', font: 'hmj', text: '{날짜}' }));
-  it.push(T({ name: '학교장', x: 25, y: 232, w: 160, h: 16, pt: 24, bold: true, align: 'center', font: 'hygmj', vAlign: 'center', text: '{학교명}장' }));
+  it.push(T({ name: '인적 사항', x: wide ? 104 : 118, y: whoY, w: wide ? 80 : 66, h: 26, pt: 19, align: 'left', font: 'hmj', line: 170, text: who }));
+  it.push(T({ name: '본문', x: 28, y: 134, w: 154, h: 70, pt: 22, align: 'justify', font: 'hmj', indent: 1, line: 200, wrap: true, text: body }));
+  it.push(T({ name: '날짜', x: 40, y: 214, w: 130, h: 11, pt: 18, align: 'center', font: 'hmj', text: '{날짜}' }));
+  it.push(T({ name: '학교장', x: 25, y: 234, w: 160, h: 16, pt: 26, bold: true, align: 'center', font: 'hygmj', vAlign: 'center', text: '{학교명}장' }));
   return {
     id: uid(), name: kind, kind, numKey: kind, paper: 'A4', w: 210, h: 297,
     bgPrint: true, offX: 0, offY: 0, frame: 'gold',

@@ -300,11 +300,12 @@ async function outHwp(kind) {
       }
     } else {
       const fns = ps.map((r, i) => f => valueOf(f, r, i));
+      const form = HWPX.keepPages(ST.form, +ST.opts.hwpPages || 0);
       if (kind === 'zip') {
         const zip = new JSZip();
-        for (let i = 0; i < ps.length; i++) zip.file(personFile(ps[i], i), await HWPX.fillOne(ST.form, fns[i]));
+        for (let i = 0; i < ps.length; i++) zip.file(personFile(ps[i], i), await HWPX.fillOne(form, fns[i]));
         download(await zip.generateAsync({ type: 'blob' }), fileBase() + '_사람별_' + stamp + '.zip');
-      } else download(await HWPX.fillMany(ST.form, fns), fileBase() + '_' + ps.length + '명_' + stamp + '.hwpx');
+      } else download(await HWPX.fillMany(form, fns), fileBase() + '_' + ps.length + '명_' + stamp + '.hwpx');
     }
     busy();
     afterOut(ps.length);

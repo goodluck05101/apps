@@ -606,5 +606,27 @@
     return pack(H.build(1), [sec], [], opts || {});
   }
 
-  window.HWPX = { design, openForm, fillOne, fillMany, simpleDoc, formText, markForm, formFile, scanBlanks, MM };
+  // 양식 쪽 수(강제 쪽 나눔·구역 기준). 글이 넘쳐서 생기는 쪽은 셀 수 없음
+  function topParas(dom) { const r = dom.documentElement, out = []; for (let c = r.firstChild; c; c = c.nextSibling) if (c.nodeType === 1 && c.localName === 'p') out.push(c); return out; }
+  function pageCount(form) {
+    let n = 0;
+    form.secs.forEach(s => { const dom = new DOMParser().parseFromString(form.xml[s], 'application/xml'); n += 1 + topParas(dom).filter((p, i) => i > 0 && p.getAttribute('pageBreak') === '1').length; });
+    return n;
+  }
+  // 앞의 n쪽만 남긴 양식 (원본은 그대로)
+  function keepPages(form, n) {
+    if (!n || n >= pageCount(form)) return form;
+    const xml = Object.assign({}, form.xml), secs = []; let left = n;
+    for (const s of form.secs) {
+      if (left <= 0) break;
+      const dom = new DOMParser().parseFromString(form.xml[s], 'application/xml');
+      const ps = topParas(dom); let pg = 1, cut = -1;
+      for (let i = 1; i < ps.length; i++) if (ps[i].getAttribute('pageBreak') === '1') { pg++; if (pg > left) { cut = i; break; } }
+      if (cut > 0) { for (let i = ps.length - 1; i >= cut; i--) ps[i].parentNode.removeChild(ps[i]); xml[s] = new XMLSerializer().serializeToString(dom); left = 0; }
+      else left -= pg;
+      secs.push(s);
+    }
+    return Object.assign({}, form, { xml, secs });
+  }
+  window.HWPX = { design, openForm, fillOne, fillMany, simpleDoc, formText, markForm, formFile, scanBlanks, pageCount, keepPages, MM };
 })();

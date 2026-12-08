@@ -158,7 +158,8 @@ function editorHtml() {
     '<button class="btn sm" data-add="text">＋ 글상자</button>' +
     '<button class="btn sm" data-add="chars" title="원서의 번호·생년월일처럼 한 칸에 한 글자씩">＋ 한 칸 한 글자</button>' +
     '<button class="btn sm" data-add="check" title="동의 O/X 에 따라 ✔ 표시">＋ 체크</button>' +
-    '<button class="btn sm" data-add="image" title="직인·학교 로고 등">＋ 그림·직인</button>' +
+    '<button class="btn sm" data-add="seal" title="학교장 이름 끝에 직인을 겹쳐 놓아요. 한 번 올리면 기억해요.">＋ 직인</button>' +
+    '<button class="btn sm" data-add="image" title="학교 마크·로고 등">＋ 그림</button>' +
     '<span class="grow"></span>' +
     '<button class="btn sm" id="undoB" title="되돌리기 (Ctrl+Z)">↶</button><button class="btn sm" id="redoB" title="다시 하기">↷</button>' +
     '<button class="btn sm" id="zoomOut">－</button><button class="btn sm" id="zoomFit">맞춤</button><button class="btn sm" id="zoomIn">＋</button>' +
@@ -222,13 +223,68 @@ function addItem(type) {
   if (type === 'text') it = T({ name: '글상자', x: t.w / 2 - 40, y: t.h / 2 - 8, w: 80, h: 14, pt: 16, text: '글자를 쓰세요' });
   if (type === 'chars') it = T({ type: 'chars', name: '한 칸 한 글자', x: t.w / 2 - 30, y: t.h / 2 - 5, w: 60, h: 9, pt: 13, cells: 6, field: '생년월일', font: 'hbatang' });
   if (type === 'check') it = T({ type: 'check', name: '체크', x: t.w / 2 - 4, y: t.h / 2 - 4, w: 8, h: 8, pt: 14, field: '동의', match: 'O', mark: '✔', font: 'malgun', vAlign: 'center' });
-  if (type === 'image') { it = { id: uid(), type: 'image', name: '직인', x: t.w - 60, y: t.h - 70, w: 24, h: 24, src: null }; }
+  if (type === 'image') { it = { id: uid(), type: 'image', name: '그림', x: t.w / 2 - 12, y: t.h / 2 - 12, w: 24, h: 24, src: null }; }
+  if (type === 'seal') { addSeal(); return; }
   pg.items.push(it); ST.sel = it.id; pushHist(); drawStage(); drawSide(); saveWork();
   if (type === 'image') pickImageFor(it);
 }
+/* 직인: 학교장 글자 끝 '장'에 겹치게. 한 번 올린 직인은 기기에 기억 */
+function sealSpot() {
+  const t = ST.tpl, pg = curPage(), S = 24;
+  const head = pg.items.find(x => x.type === 'text' && /장\s*$/.test(x.text || '') && /학교|교장/.test((x.name || '') + (x.text || '')));
+  if (!head) return { x: t.w - 60, y: t.h - 60, w: S, h: S };
+  const txt = fillText(head.text, ST.rows[0] || {}, 0) || head.text;
+  const f = FONTS.find(z => z.id === head.font) || FONTS[0];
+  const g = document.createElement('canvas').getContext('2d');
+  g.font = (head.bold ? 'bold ' : '') + '100px ' + f.css;
+  const tw = g.measureText(txt).width / 100 * head.pt * PT_MM;
+  const ch = head.pt * PT_MM;                                  // 글자 한 칸 폭(대략)
+  let endX = head.align === 'left' ? head.x + tw : head.align === 'right' ? head.x + head.w : head.x + (head.w + tw) / 2;
+  const cx = Math.min(t.w - S / 2 - 4, endX + S * 0.18);      // 관례: 직인이 '장' 글자에 반쯤 걸치게
+  const cy = head.y + head.h / 2;
+  return { x: +(cx - S / 2).toFixed(1), y: +(cy - S / 2).toFixed(1), w: S, h: S };
+}
+async function addSeal() {
+  const pg = curPage();
+  let data = await DB.get('seal').catch(() => null);
+  if (!data) {
+    const f = await pickFile('image/*'); if (!f) return;
+    data = await clearWhite(await shrinkImage(f, 600));
+    await DB.set('seal', data).catch(() => {});
+    toast('직인을 기억했어요. 다음부터는 버튼만 누르면 돼요.');
+  }
+  const old = pg.items.find(x => x.type === 'image' && x.name === '직인');
+  const id = 'img_' + uid(); ST.tpl.assets[id] = { data, ext: 'png' };
+  const it = old || Object.assign({ id: uid(), type: 'image', name: '직인' }, sealSpot());
+  it.src = id; if (!old) pg.items.push(it);
+  ST.sel = it.id; pushHist(); drawStage(); drawSide(); saveWork();
+}
+/* 흰 종이에 찍어 스캔한 직인도 배경을 투명하게 */
+function clearWhite(url) {
+  return new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height;
+      const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
+      try {
+        const d = g.getImageData(0, 0, cv.width, cv.height), a = d.data;
+        for (let i = 0; i < a.length; i += 4) {
+          const r = a[i], gg = a[i + 1], b = a[i + 2], mn = Math.min(r, gg, b);
+          if (mn > 235) a[i + 3] = 0;                                 // 거의 흰색 → 투명
+          else if (mn > 200) a[i + 3] = Math.round(a[i + 3] * (235 - mn) / 35); // 가장자리 부드럽게
+        }
+        g.putImageData(d, 0, 0);
+      } catch (e) {}
+      ok(cv.toDataURL('image/png'));
+    };
+    im.onerror = () => ok(url);
+    im.src = url;
+  });
+}
 async function pickImageFor(it) {
   const f = await pickFile('image/*'); if (!f) return;
-  const url = await shrinkImage(f, 1200);
+  let url = await shrinkImage(f, 1200);
+  if (it.name === '직인') { url = await clearWhite(await shrinkImage(f, 600)); await DB.set('seal', url).catch(() => {}); }
   const id = 'img_' + uid(); ST.tpl.assets[id] = { data: url, ext: url.startsWith('data:image/jpeg') ? 'jpg' : 'png' };
   it.src = id; pushHist(); drawStage(); drawSide(); saveWork();
 }
@@ -347,7 +403,7 @@ function itemPanel(it) {
     if (it.type === 'check') s += '<div class="small mut">O·예·동의·V 는 같은 뜻으로, X·아니오·미동의 는 같은 뜻으로 알아들어요.</div>';
   }
   if (it.type === 'image') {
-    s += '<h3>그림</h3><button class="btn" id="imgB">🖼 그림 바꾸기 (직인·로고)</button><div class="small mut" style="margin-top:4px">배경이 투명한 PNG 직인이 가장 깔끔해요.</div>';
+    s += '<h3>' + (it.name === '직인' ? '직인' : '그림') + '</h3><button class="btn" id="imgB">🖼 ' + (it.name === '직인' ? '직인 바꾸기' : '그림 바꾸기') + '</button>' + (it.name === '직인' ? ' <button class="btn" id="sealPos">↘ 학교장 끝에 다시 맞추기</button><div class="small mut" style="margin-top:4px">흰 종이에 찍은 직인 사진도 흰 배경을 자동으로 지워요. 크기는 모서리를 끌어 바꾸세요(보통 2~2.5cm).</div>' : '<div class="small mut" style="margin-top:4px">배경이 투명한 PNG가 가장 깔끔해요.</div>');
   }
   if (it.type !== 'image') {
     s += '<h3>글씨</h3><div class="pgrid"><label class="f">글꼴' + fontSelect(it.font) + '</label><label class="f">크기(pt)' + stepper('pt', it.pt, 1) + '</label></div>';
@@ -418,6 +474,7 @@ function bindSide(it) {
     $$('[data-seg]', sd).forEach(b => b.onclick = () => { it[b.dataset.seg] = b.dataset.v; $$('[data-seg="' + b.dataset.seg + '"]', sd).forEach(x => x.classList.toggle('on', x === b)); changed(); });
     const bb = $('#boldB'); if (bb) bb.onclick = () => { it.bold = !it.bold; bb.classList.toggle('on', it.bold); changed(); };
     const ib = $('#imgB'); if (ib) ib.onclick = () => pickImageFor(it);
+    const sp = $('#sealPos'); if (sp) sp.onclick = () => { const p = sealSpot(); it.x = p.x; it.y = p.y; pushHist(); drawStage(); drawSide(); saveWork(); };
     $('#centerB').onclick = () => { it.x = r1((t.w - it.w) / 2); changed(); updatePosInputs(); };
     $('#fullB').onclick = () => { const m = Math.min(it.x, t.w - it.x - it.w); it.x = r1(Math.max(5, m)); it.w = r1(t.w - 2 * it.x); changed(); updatePosInputs(); };
     $$('[data-ins]', sd).forEach(c => c.onclick = () => {
@@ -549,6 +606,15 @@ function hwpHtml() {
     const f = ST.form;
     s += '<div class="card"><div class="row"><h2 class="grow">📄 ' + h(ST.hwp.name) + '</h2><button class="btn sm" id="hwpSave">⭐ 내 양식으로 저장</button><button class="btn sm" id="hwpGet">📥 칸 넣은 한글 양식 받기</button></div>';
     s += '<div style="margin:8px 0"><b>찾은 칸 ' + f.fields.length + '개</b> ' + (f.fields.length ? f.fields.map(x => '<span class="chip">{' + h(x) + '}</span>').join(' ') : '<span class="tag warn">아직 칸이 없어요 → 아래에서 찾은 빈자리를 칸으로 바꾸거나 글자를 골라요</span>') + '</div>';
+    const np = HWPX.pageCount(f);
+    if (np > 1) {
+      const cur = +ST.opts.hwpPages || 0;
+      s += '<div class="notice warn" style="margin-bottom:8px"><b>이 양식은 ' + np + '쪽이에요.</b> 그대로 두면 한 사람당 ' + np + '쪽씩 나와요. 신청서 1쪽만 필요하면 아래에서 고르세요.' +
+        '<div class="row" style="margin-top:6px"><span class="small">한 사람당</span><select id="hwpPages">' +
+        '<option value="0"' + (cur ? '' : ' selected') + '>모든 쪽 (' + np + '쪽)</option>' +
+        Array.from({ length: np - 1 }, (_, i) => '<option value="' + (i + 1) + '"' + (cur === i + 1 ? ' selected' : '') + '>앞의 ' + (i + 1) + '쪽만</option>').join('') +
+        '</select></div></div>';
+    }
     const sug = allSuggest();
     if (sug.length) {
       s += '<div class="notice info"><div class="row"><b class="grow">🔍 양식에서 빈자리 ' + sug.length + '곳을 찾았어요. 칸으로 바꿀까요?</b><button class="btn sm" id="sugNone">모두 끄기</button></div>' +
@@ -634,6 +700,7 @@ function bindHwp() {
   };
   const sug = allSuggest();
   const sn = $('#sugNone'); if (sn) sn.onclick = () => $$('[data-sc]').forEach(c => c.checked = false);
+  const hpSel = $('#hwpPages'); if (hpSel) hpSel.onchange = () => { ST.opts.hwpPages = +hpSel.value; saveWork(); toast(+hpSel.value ? '한 사람당 앞의 ' + hpSel.value + '쪽만 만들어요' : '모든 쪽을 만들어요'); };
   const sa = $('#sugApply'); if (sa) sa.onclick = () => {
     const batch = uid(); let n = 0;
     sug.forEach((x, i) => {
