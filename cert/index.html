@@ -89,6 +89,22 @@ label.f>input,label.f>select{color:var(--tx);font-size:14px;width:100%;min-width
 .side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
 .panel h3:first-child{margin-top:0}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sls{display:grid;gap:10px}
+.sl{padding:8px 10px 6px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.sl-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);margin-bottom:2px;word-break:keep-all}
+.sl-v{display:flex;align-items:center;gap:3px}
+.sl-v input{width:64px;text-align:right;padding:3px 6px;font-variant-numeric:tabular-nums;font-weight:700;color:var(--tx);background:transparent;border:1px solid transparent;border-radius:8px}
+.sl-v input:hover,.sl-v input:focus{border-color:var(--line)}
+.sl-v i{font-style:normal;font-size:12px;min-width:22px}
+.sl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer;margin:0;touch-action:none}
+.sl input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--ac) 0 var(--p),var(--line) var(--p) 100%)}
+.sl input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--ac) 0 var(--p),var(--line) var(--p) 100%)}
+.sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border-radius:50%;background:#fff;border:3px solid var(--ac);box-shadow:var(--glow),0 1px 4px rgba(0,0,0,.3);transition:transform .12s}
+.sl input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--ac);box-shadow:var(--glow)}
+.sl input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+.applybar{position:sticky;bottom:0;display:flex;align-items:center;gap:6px;margin-top:12px;padding:10px;border-radius:12px;background:var(--card);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s}
+.applybar.dirty{border-color:var(--ac);box-shadow:var(--glow)}
+.applybar .btn[disabled]{opacity:.4;cursor:default}
 .pgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;background:var(--card2);padding:6px 10px;cursor:pointer;min-height:36px;border-right:1px solid var(--line)}

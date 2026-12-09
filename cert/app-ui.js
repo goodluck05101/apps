@@ -29,6 +29,12 @@ function download(blob, name) {
 }
 const fileToDataURL = f => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
 const stepper = (key, val, step, unit) => '<span class="stepper"><button data-st="' + key + '" data-d="-' + step + '">−</button><input type="number" data-k="' + key + '" value="' + val + '" step="' + step + '"><button data-st="' + key + '" data-d="' + step + '">+</button></span>' + (unit ? ' <span class="mut small">' + unit + '</span>' : '');
+/* 슬라이더: 가로 선 위 점을 끌면 바로 미리보기가 바뀌고 옆 숫자도 같이 바뀜 (두 번 누르면 처음 값으로) */
+const slider = (key, label, val, min, max, step, unit) => {
+  val = +val || 0; const p = Math.max(0, Math.min(100, (val - min) / (max - min) * 100));
+  return '<div class="sl"><div class="sl-h"><span>' + label + '</span><span class="sl-v"><input type="number" data-k="' + key + '" value="' + val + '" step="' + step + '"><i>' + (unit || '') + '</i></span></div>' +
+    '<input type="range" data-r="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="--p:' + p + '%" title="끌어서 조절 · 두 번 누르면 처음 값"></div>';
+};
 const seg = (key, val, opts) => '<span class="seg">' + opts.map(o => '<button data-seg="' + key + '" data-v="' + o[0] + '" class="' + (String(val) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</span>';
 
 /* ---------- 테마 ---------- */
@@ -370,7 +376,22 @@ document.addEventListener('keydown', e => {
 });
 function delItem() { const pg = curPage(); pg.items = pg.items.filter(x => x.id !== ST.sel); ST.sel = null; pushHist(); drawStage(); drawSide(); saveWork(); }
 function dupItem() { const it = curItem(); if (!it) return; const c = clone(it); c.id = uid(); c.x = r1(c.x + 4); c.y = r1(c.y + 4); curPage().items.push(c); ST.sel = c.id; pushHist(); drawStage(); drawSide(); saveWork(); }
-function updatePosInputs() { const it = curItem(); if (!it) return; ['x', 'y', 'w', 'h'].forEach(k => { const i = $('#side [data-k="' + k + '"]'); if (i && document.activeElement !== i) i.value = it[k]; }); }
+function updatePosInputs() { const it = curItem(); if (!it) return; ['x', 'y', 'w', 'h'].forEach(k => syncSl(k, it[k])); markChg(); }
+function syncSl(k, v, skip) {
+  const n = $('#side [data-k="' + k + '"]'), r = $('#side [data-r="' + k + '"]');
+  if (n && n !== skip && document.activeElement !== n) n.value = v;
+  if (r && r !== skip) r.value = v;
+  if (r) r.style.setProperty('--p', Math.max(0, Math.min(100, (v - r.min) / (r.max - r.min) * 100)) + '%');
+}
+/* 적용 / 원래대로: 상자를 고른 때의 값을 기억해 두고 비교 */
+let base = null;
+const SLK = ['pt', 'line', 'spacing', 'indent', 'minPct', 'x', 'y', 'w', 'h', 'font', 'bold', 'color', 'align', 'vAlign', 'text', 'wrap'];
+function markChg() {
+  const it = curItem(), lab = $('#chgN'); if (!it || !lab || !base || base.id !== it.id) return;
+  const n = SLK.filter(k => JSON.stringify(base.v[k]) !== JSON.stringify(it[k])).length;
+  lab.textContent = n ? '바뀐 설정 ' + n + '개 · 미리보기에 보이는 중' : '바꾼 것 없음';
+  $('#applyBar').classList.toggle('dirty', !!n); $('#applyB').disabled = !n; $('#revB').disabled = !n;
+}
 
 /* ----- 오른쪽 설정판 ----- */
 function fieldChips() {
@@ -406,7 +427,7 @@ function itemPanel(it) {
     s += '<h3>' + (it.name === '직인' ? '직인' : '그림') + '</h3><button class="btn" id="imgB">🖼 ' + (it.name === '직인' ? '직인 바꾸기' : '그림 바꾸기') + '</button>' + (it.name === '직인' ? ' <button class="btn" id="sealPos">↘ 학교장 끝에 다시 맞추기</button><div class="small mut" style="margin-top:4px">흰 종이에 찍은 직인 사진도 흰 배경을 자동으로 지워요. 크기는 모서리를 끌어 바꾸세요(보통 2~2.5cm).</div>' : '<div class="small mut" style="margin-top:4px">배경이 투명한 PNG가 가장 깔끔해요.</div>');
   }
   if (it.type !== 'image') {
-    s += '<h3>글씨</h3><div class="pgrid"><label class="f">글꼴' + fontSelect(it.font) + '</label><label class="f">크기(pt)' + stepper('pt', it.pt, 1) + '</label></div>';
+    s += '<h3>글씨</h3><div class="pgrid"><label class="f">글꼴' + fontSelect(it.font) + '</label></div>' + slider('pt', '글자 크기', it.pt, 6, 72, 0.5, 'pt');
     s += '<div class="row" style="margin-top:8px"><button class="btn sm ' + (it.bold ? 'on' : '') + '" id="boldB"><b>굵게</b></button><label class="row small mut">색 <input type="color" data-k="color" value="' + (it.color || '#000000') + '" style="width:44px;height:34px;padding:2px"></label></div>';
     if (!fontHave[it.font]) s += '<div class="small mut" style="margin-top:4px">이 기기에 없는 글꼴이라 화면에는 비슷한 글꼴로 보여요. 한글 파일에서는 원래 글꼴로 나와요.</div>';
   }
@@ -415,13 +436,16 @@ function itemPanel(it) {
     s += '<div>' + seg('align', it.align, [['left', '왼쪽'], ['center', '가운데'], ['right', '오른쪽'], ['justify', '양쪽'], ['distribute', '균등']]) + '</div>';
     s += '<div class="small mut">양쪽: 본문처럼 좌우 끝을 맞춰요 · 균등: “상　　장”처럼 글자를 상자 폭에 고르게 벌려요</div>';
     s += '<div>' + seg('vAlign', it.vAlign, [['top', '위'], ['center', '가운데'], ['bottom', '아래']]) + ' <span class="small mut">상자 안 세로 위치</span></div>';
-    s += '<div class="pgrid"><label class="f">첫 줄 들여쓰기(글자)' + stepper('indent', it.indent || 0, 0.5) + '</label><label class="f">줄 간격(%)' + stepper('line', it.line || 160, 10) + '</label></div>';
-    s += '<div class="pgrid"><label class="f">자간(%)' + stepper('spacing', it.spacing || 0, 1) + '</label><label class="f">넘치면 최소(%)' + stepper('minPct', it.minPct || 55, 5) + '</label></div>';
+    s += '<div class="sls">' + slider('line', '줄 간격', it.line || 160, 80, 300, 5, '%') + slider('spacing', '자간', it.spacing || 0, -30, 30, 1, '%') +
+      slider('indent', '첫 줄 들여쓰기', it.indent || 0, -2, 6, 0.5, '글자') + slider('minPct', '넘칠 때 최소 크기', it.minPct || 55, 30, 100, 5, '%') + '</div>';
     s += '<label class="sw"><input type="checkbox" data-k="wrap" ' + (it.wrap ? 'checked' : '') + '><span>여러 줄로 쓰기 (단어 단위로 줄바꿈)</span></label>';
     s += '<div class="small mut">끄면 한 줄로만 쓰고, 글이 길면 글자를 줄여서 맞춰요.</div></div>';
   }
-  s += '<h3>위치·크기 (mm)</h3><div class="pgrid">' + ['x', 'y', 'w', 'h'].map(k => '<label class="f">' + { x: '왼쪽에서', y: '위에서', w: '너비', h: '높이' }[k] + '<input type="number" step="0.5" data-k="' + k + '" value="' + it[k] + '"></label>').join('') + '</div>';
+  const T0 = ST.tpl;
+  s += '<h3>위치·크기</h3><div class="sls">' + slider('x', '왼쪽에서', it.x, 0, T0.w, 0.5, 'mm') + slider('y', '위에서', it.y, 0, T0.h, 0.5, 'mm') +
+    slider('w', '너비', it.w, 3, T0.w, 0.5, 'mm') + slider('h', '높이', it.h, 3, T0.h, 0.5, 'mm') + '</div>';
   s += '<div class="row" style="margin-top:8px"><button class="btn sm" id="centerB">↔ 가로 가운데로</button><button class="btn sm" id="fullB">↔ 좌우 여백 같게 넓히기</button></div>';
+  s += '<div class="applybar" id="applyBar"><span class="grow small" id="chgN">바꾼 것 없음</span><button class="btn sm" id="revB" disabled>↺ 원래대로</button><button class="btn sm pri" id="applyB" disabled>✓ 적용</button></div>';
   return s;
 }
 function pagePanel() {
@@ -453,6 +477,15 @@ function bindSide(it) {
   const sd = $('#side'); const t = ST.tpl;
   const changed = (redraw) => { fitCache.clear(); pushHistLater(); if (redraw !== false) drawStage(); saveWork(); };
   if (it) {
+    if (!base || base.id !== it.id) base = { id: it.id, v: JSON.parse(JSON.stringify(it)) };
+    $$('[data-r]', sd).forEach(r => {
+      const k = r.dataset.r;
+      r.addEventListener('input', () => { const v = parseFloat(r.value); it[k] = v; syncSl(k, v, r); fitCache.clear(); drawStage(); markChg(); });
+      r.addEventListener('change', () => { pushHistLater(); saveWork(); });
+      r.addEventListener('dblclick', () => { const v = base.v[k]; if (v == null) return; it[k] = v; syncSl(k, v); changed(); markChg(); });
+    });
+    $('#applyB').onclick = () => { pushHist(); saveWork(); base = { id: it.id, v: JSON.parse(JSON.stringify(it)) }; markChg(); toast('적용했어요'); };
+    $('#revB').onclick = () => { Object.assign(it, JSON.parse(JSON.stringify(base.v))); fitCache.clear(); pushHist(); drawStage(); drawSide(); saveWork(); toast('원래대로 돌렸어요'); };
     $('#closeB').onclick = () => { ST.sel = null; drawStage(); drawSide(); };
     $('#delB').onclick = delItem; $('#dupB').onclick = dupItem;
     $$('[data-k]', sd).forEach(inp => {
@@ -461,7 +494,7 @@ function bindSide(it) {
       inp.addEventListener(ev, () => {
         let v = inp.type === 'checkbox' ? inp.checked : inp.value;
         if (inp.type === 'number') { v = parseFloat(v); if (isNaN(v)) return; }
-        it[k] = v; changed();
+        it[k] = v; changed(); if ($('[data-r="' + k + '"]', sd)) syncSl(k, v, inp); markChg();
         if (k === 'font') drawSide();
       });
     });
