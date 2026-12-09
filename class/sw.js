@@ -1,6 +1,6 @@
 /* 우리 반 대시보드 — 껍데기 파일만 기억해요. 화면·데이터는 늘 구글 웹앱에서 새로 받아요. */
-const CACHE = 'shell-class-v3';
-const FILES = ['./', './index.html', '../core.js?v=2026-12-08b', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'shell-class-v4';
+const FILES = ['./', './index.html', '../core.js?v=2026-12-09', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

@@ -52,6 +52,27 @@
     '[data-theme=minimal] .pw-cover,[data-theme=pastel] .pw-cover{background-image:none}' +
     '.pw-box{width:100%;max-width:380px;text-align:center;line-height:1.6}' +
     '.pw-ic{width:88px;height:88px;border-radius:24px;box-shadow:var(--glow);display:block;margin:0 auto 14px}' +
+    '.pw-cover{transition:opacity .45s ease,visibility .45s}.pw-cover.out{opacity:0;visibility:hidden}' +
+    '.pw-cover.fx{background-image:radial-gradient(circle at 20% 15%,color-mix(in srgb,var(--p1) 24%,transparent),transparent 48%),radial-gradient(circle at 85% 90%,color-mix(in srgb,var(--p3) 16%,transparent),transparent 48%)}' +
+    '[data-theme=minimal] .pw-cover.fx,[data-theme=pastel] .pw-cover.fx{background-image:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--p2) 12%,transparent),transparent 55%)}' +
+    '.pw-lg{position:relative;width:104px;height:104px;margin:0 auto 18px}' +
+    '.pw-lg .pw-ic{width:104px;height:104px;border-radius:28px;margin:0;position:relative;z-index:1;box-shadow:0 16px 40px -8px var(--p1);animation:pwPop .6s cubic-bezier(.2,1.4,.4,1) both,pwFloat 2.6s ease-in-out .6s infinite}' +
+    '.pw-lg::before{content:"";position:absolute;inset:-18px;border-radius:44px;background:radial-gradient(circle,var(--p2) 0,transparent 68%);opacity:.55;filter:blur(6px);animation:pwGlow 2.2s ease-in-out infinite}' +
+    '.pw-ring{position:absolute;inset:-12px;border-radius:38px;padding:3px;z-index:0;background:conic-gradient(from 0deg,transparent 0 55%,var(--p1) 75%,var(--p2) 88%,var(--p3) 100%);' +
+    '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:pwsp 1.3s linear infinite}' +
+    '.pw-orb{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--p3);box-shadow:0 0 12px var(--p3);top:50%;left:50%;margin:-5px;z-index:2;animation:pwOrb 2.4s linear infinite}' +
+    '.pw-orb.b{width:7px;height:7px;margin:-3.5px;background:var(--p2);box-shadow:0 0 10px var(--p2);animation-duration:3.4s;animation-direction:reverse}' +
+    '.pw-nm{animation:pwUp .5s ease .15s both}.pw-msg{animation:pwUp .5s ease .25s both}' +
+    '.pw-bar{width:200px;max-width:70%;height:4px;margin:20px auto 0;border-radius:99px;background:var(--line);overflow:hidden;position:relative}' +
+    '.pw-bar i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:inherit;background:linear-gradient(90deg,var(--p1),var(--p2),var(--p3));box-shadow:0 0 10px var(--p2);animation:pwSlide 1.15s ease-in-out infinite}' +
+    '.pw-tip{color:var(--mut);font-size:12.5px;margin-top:14px;min-height:1.5em;opacity:.85;transition:opacity .3s}' +
+    '@keyframes pwPop{from{transform:scale(.4) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}' +
+    '@keyframes pwFloat{50%{transform:translateY(-6px)}}' +
+    '@keyframes pwGlow{50%{opacity:.9;transform:scale(1.08)}}' +
+    '@keyframes pwOrb{from{transform:rotate(0) translateX(66px)}to{transform:rotate(360deg) translateX(66px)}}' +
+    '@keyframes pwUp{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}' +
+    '@keyframes pwSlide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}' +
+    '@media (prefers-reduced-motion:reduce){.pw-lg .pw-ic,.pw-lg::before,.pw-ring,.pw-orb,.pw-bar i{animation:none}}' +
     '.pw-nm{font-size:22px;font-weight:800;letter-spacing:-.3px}' +
     '.pw-sub{color:var(--mut);font-size:14px;margin-top:4px}' +
     '.pw-spin{width:34px;height:34px;margin:22px auto 0;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:pwsp 0.9s linear infinite}' +
@@ -75,14 +96,22 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var cover = null;
-  function showCover(inner) {
+  function showCover(inner, fancy) {
+    if (!fancy) clearInterval(tipT);
     if (!cover) { cover = doc.createElement('div'); cover.className = 'pw-cover'; doc.body.appendChild(cover); }
-    cover.innerHTML = '<div class="pw-box"><img class="pw-ic" src="icon-192.png" alt=""><div class="pw-nm">' + esc(C.name) + '</div>' + inner +
+    cover.classList.remove('out'); cover.classList.toggle('fx', !!fancy);
+    var ic = '<img class="pw-ic" src="icon-192.png" alt="">';
+    cover.innerHTML = '<div class="pw-box">' + (fancy ? '<div class="pw-lg"><span class="pw-ring"></span>' + ic + '<i class="pw-orb"></i><i class="pw-orb b"></i></div>' : ic) + '<div class="pw-nm">' + esc(C.name) + '</div>' + inner +
       '<div class="pw-dots" id="pwDots"></div></div>';
     paintDots();
     return cover;
   }
-  function hideCover() { if (cover) { cover.remove(); cover = null; } }
+  function hideCover() {
+    if (!cover) return;
+    var c = cover; cover = null; clearInterval(tipT);
+    var wait = Math.max(0, 700 - (Date.now() - coverT0));
+    setTimeout(function () { c.classList.add('out'); setTimeout(function () { c.remove(); }, 500); }, wait);
+  }
   function paintDots() {
     var d = doc.getElementById('pwDots'); if (!d) return;
     d.innerHTML = Object.keys(THEMES).map(function (k) {
@@ -90,7 +119,32 @@
     }).join('');
     Array.prototype.forEach.call(d.children, function (b) { b.onclick = function () { setTheme(b.dataset.t); }; });
   }
-  function splash(msg) { showCover('<div class="pw-sub">' + esc(msg || '불러오는 중…') + '</div><div class="pw-spin"></div>'); }
+  /* 앱마다 아이콘 색에 맞춘 로딩 화면 */
+  var PAL = { hub: ['#6d5dfc', '#8b5cf6', '#22d3ee'], 'class': ['#2563eb', '#3b82f6', '#22d3ee'], fun: ['#e11d48', '#ec4899', '#f59e0b'],
+    english: ['#047857', '#10b981', '#22d3ee'], car: ['#c2410c', '#f97316', '#facc15'], books: ['#15803d', '#22c55e', '#a3e635'], cert: ['#b45309', '#f59e0b', '#fde047'] };
+  var TIPS = { hub: ['오늘 시간표와 행사를 모으는 중이에요', '공지·메일함을 확인하는 중이에요', '오른쪽 퀵버튼으로 바로 쓸 수 있어요'],
+    'class': ['우리 반 화면을 준비하는 중이에요', '오늘 일정과 알림을 모으는 중이에요', '놀이터에서 반 친구들과 함께 놀 수 있어요'],
+    fun: ['놀이터를 여는 중이에요', '카메라·게임을 준비하는 중이에요', '친구와 짝을 지어 함께 해 봐요'],
+    english: ['오늘의 표현을 꺼내는 중이에요', '소리 내어 따라 하면 더 잘 외워져요', '틀려도 괜찮아요, 다시 말해 봐요'],
+    car: ['교체 기록을 불러오는 중이에요', '다음 교체 시기를 계산하는 중이에요', '기록은 짧게 남겨도 충분해요'],
+    books: ['책나무를 키우는 중이에요', '읽은 책 목록을 모으는 중이에요', '오늘도 한 권 읽어 볼까요?'] };
+  var STEPS = ['서버를 깨우는 중이에요', '거의 다 왔어요', '조금만 더 기다려 주세요'];
+  var tipT = null, coverT0 = 0;
+  function pal() { var p = C.pal || PAL[C.id] || PAL.hub; root.style.setProperty('--p1', p[0]); root.style.setProperty('--p2', p[1]); root.style.setProperty('--p3', p[2]); }
+  function splash(msg) {
+    pal(); coverT0 = Date.now();
+    showCover('<div class="pw-sub pw-msg" id="pwMsg">' + esc(msg || '불러오는 중…') + '</div><div class="pw-bar"><i></i></div><div class="pw-tip" id="pwTip"></div>', 1);
+    var tips = (C.tips || TIPS[C.id] || []).slice(), i = 0, n = 0;
+    var tp = doc.getElementById('pwTip'); if (tp && tips.length) tp.textContent = tips[0];
+    clearInterval(tipT);
+    tipT = setInterval(function () {
+      var t = doc.getElementById('pwTip'), m = doc.getElementById('pwMsg'); if (!t) return clearInterval(tipT);
+      n++;
+      if (m && n % 2 === 0 && STEPS[n / 2 - 1]) m.textContent = STEPS[n / 2 - 1];
+      if (!tips.length) return;
+      t.style.opacity = 0; setTimeout(function () { i = (i + 1) % tips.length; t.textContent = tips[i]; t.style.opacity = ''; }, 300);
+    }, 2400);
+  }
   function fatal(msg) {
     showCover('<div class="pw-card"><b>열지 못했어요</b><div class="pw-sub" style="text-align:left">' + esc(msg) + '</div>' +
       '<button class="pw-btn" id="pwRetry">다시 해 보기</button></div>');
@@ -266,6 +320,7 @@
     if (!C.exec || /여기에/.test(C.exec)) return fatal('이 앱의 웹앱 주소(/exec)가 아직 설정되지 않았어요.');
     cacheGet().then(function (old) {
       if (old && old.html) {
+        splash(C.wait || '여는 중…');
         mount(old);
         getPage().then(function (p) {
           if (!p || !p.html) return;
@@ -273,7 +328,7 @@
           if (p.html !== old.html) toast('새 버전이 있어요', '바로 적용', function () { mount(p); });
         }).catch(function () { /* 오프라인이면 지난 화면 그대로 */ });
       } else {
-        splash(C.first || '처음 한 번은 조금 걸려요…');
+        splash(C.first || '처음 한 번은 조금 걸려요');
         getPage().then(function (p) { cachePut(p); mount(p); })
           .catch(function (e) { fatal(e.message); });
       }
