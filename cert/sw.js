@@ -1,10 +1,10 @@
 /* 상장·증서 만들기 — 앱 파일을 기억해 두고 인터넷 없이도 열려요 */
-const CACHE = 'cert-v4';
+const CACHE = 'cert-v5';
 const FILES = ['./', './index.html', './app-core.js', './app-ui.js', './app-out.js', './hwpx.js', './hwpx-skel.js',
   'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('cert-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -20,7 +20,7 @@ self.addEventListener('fetch', e => {
   // 저장본으로 빨리 열고, 뒤에서 새 파일로 바꿔 둬요 (글꼴은 한 번 받으면 계속 써요)
   e.respondWith(caches.open(CACHE).then(c => c.match(key, { ignoreSearch: isPage }).then(hit => {
     if (hit && font) return hit;
-    const net = fetch(req).then(r => { if (r && (r.ok || r.type === 'opaque')) c.put(key, r.clone()); return r; }).catch(() => hit);
+    const net = fetch(font ? req : new Request(req, { cache: 'no-cache' })).then(r => { if (r && (r.ok || r.type === 'opaque')) c.put(key, r.clone()); return r; }).catch(() => hit);
     return hit || net;
   })));
 });
