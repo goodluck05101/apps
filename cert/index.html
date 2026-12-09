@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="neon">
+<html lang="ko" data-theme="minimal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>상장·증서 만들기</title>
-<meta name="theme-color" content="#070a14">
+<meta name="theme-color" content="#f6f8fb">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;700;900&family=Noto+Sans+KR:wght@400;700;900&family=Song+Myung&family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap">
-<script>try{var t=localStorage.getItem('pwa_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{if(localStorage.getItem('pwa_th_v')!=='2'){localStorage.setItem('pwa_theme','minimal');localStorage.setItem('pwa_th_v','2')}var t=localStorage.getItem('pwa_theme')||'minimal';document.documentElement.dataset.theme=t;if(!/^(neon|glass|retro)$/.test(t)){var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#f6f8fb'}}catch(e){}</script>
 <style>
 :root{--bg:#070a14;--card:#111729;--card2:#0c1222;--line:#24304f;--tx:#eef2ff;--mut:#9aa6c7;--ac:#7c5cff;--ac2:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--glow:0 0 22px rgba(124,92,255,.45);--r:16px;--desk:#05070f}
 [data-theme=glass]{--bg:#0b1220;--card:rgba(255,255,255,.08);--card2:rgba(255,255,255,.05);--line:rgba(255,255,255,.18);--tx:#f1f5f9;--mut:#a7b4c8;--ac:#7dd3fc;--ac2:#c4b5fd;--glow:0 8px 30px rgba(125,211,252,.25);--desk:#080e1a}
-[data-theme=minimal]{--bg:#f4f4f5;--card:#fff;--card2:#fafafa;--line:#e4e4e7;--tx:#18181b;--mut:#71717a;--ac:#18181b;--ac2:#52525b;--ok:#059669;--warn:#d97706;--bad:#e11d48;--glow:none;--desk:#e4e4e7}
+[data-theme=minimal]{--bg:#f6f8fb;--card:#fff;--card2:#f8fafc;--line:#e2e8f0;--tx:#0f172a;--mut:#64748b;--ac:#2563eb;--ac2:#0ea5e9;--ok:#059669;--warn:#d97706;--bad:#e11d48;--glow:none;--desk:#e4e4e7}
 [data-theme=pastel]{--bg:#fff6fb;--card:#fff;--card2:#fffafd;--line:#f7d6e6;--tx:#4a3a48;--mut:#9b8597;--ac:#ff8fb8;--ac2:#7cc4f5;--ok:#3fb68b;--warn:#e0a000;--bad:#ef5d84;--glow:0 6px 20px rgba(255,143,184,.3);--desk:#fbe7f1}
 [data-theme=retro]{--bg:#1d1a14;--card:#2a251b;--card2:#231f17;--line:#5a4a2a;--tx:#ffe9b0;--mut:#c9b07a;--ac:#ffd23f;--ac2:#ff6b35;--glow:4px 4px 0 #000;--desk:#14120d}
 *{box-sizing:border-box}

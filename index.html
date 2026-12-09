@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="neon">
+<html lang="ko" data-theme="minimal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리 앱 모음</title>
-<meta name="theme-color" content="#070a14">
-<link rel="icon" type="image/png" href="class/icon-192.png">
+<meta name="theme-color" content="#f6f8fb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
 <style>
   :root{--bg:#070a14;--card:#111729;--line:#24304f;--tx:#eef2ff;--mut:#9aa6c7;--ac:#7c5cff;--ac2:#22d3ee;--glow:0 0 22px rgba(124,92,255,.45)}
   [data-theme=glass]{--bg:#0b1220;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--tx:#f1f5f9;--mut:#a7b4c8;--ac:#7dd3fc;--ac2:#c4b5fd;--glow:0 8px 30px rgba(125,211,252,.25)}
-  [data-theme=minimal]{--bg:#f7f7f8;--card:#fff;--line:#e4e4e7;--tx:#18181b;--mut:#71717a;--ac:#18181b;--ac2:#52525b;--glow:none}
+  [data-theme=minimal]{--bg:#f6f8fb;--card:#fff;--line:#e2e8f0;--tx:#0f172a;--mut:#64748b;--ac:#2563eb;--ac2:#0ea5e9;--glow:0 6px 20px rgba(37,99,235,.14)}
   [data-theme=pastel]{--bg:#fff6fb;--card:#fff;--line:#f7d6e6;--tx:#4a3a48;--mut:#9b8597;--ac:#ff8fb8;--ac2:#9ad7ff;--glow:0 6px 20px rgba(255,143,184,.3)}
   [data-theme=retro]{--bg:#1d1a14;--card:#2a251b;--line:#5a4a2a;--tx:#ffe9b0;--mut:#c9b07a;--ac:#ffd23f;--ac2:#ff6b35;--glow:4px 4px 0 #000}
   *{box-sizing:border-box}
@@ -32,7 +34,7 @@
   .card li{margin:4px 0}
   kbd{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:inherit}
 </style>
-<script>try{var t=localStorage.getItem('pwa_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{if(localStorage.getItem('pwa_th_v')!=='2'){localStorage.setItem('pwa_theme','minimal');localStorage.setItem('pwa_th_v','2')}var t=localStorage.getItem('pwa_theme')||'minimal';document.documentElement.dataset.theme=t;if(!/^(neon|glass|retro)$/.test(t)){var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#f6f8fb'}}catch(e){}</script>
 </head>
 <body>
 <div class="wrap">
@@ -42,13 +44,13 @@
   </header>
 
   <div class="grid">
-    <a class="app" href="class/"><img src="class/icon-192.png" alt=""><div><b>우리 반 대시보드</b><span class="sub">대시보드 · 게임 칠판 · 빙고 · 건의함 (선생님)</span></div></a>
-    <a class="app" href="fun/"><img src="fun/icon-192.png" alt=""><div><b>우리 반 놀이터</b><span class="sub">네컷 사진 · 롤링페이퍼 · 심리테스트 · 게임 참가 (학생)</span></div></a>
-    <a class="app" href="hub/"><img src="hub/icon-192.png" alt=""><div><b>학년 업무 허브</b><span class="sub">학년 공동 업무 · 공지 · 제출</span></div></a>
-    <a class="app" href="english/"><img src="english/icon-192.png" alt=""><div><b>하루 한 패턴 영어</b><span class="sub">실전 영어 회화 학습기 (열쇠 글자 필요)</span></div></a>
-    <a class="app" href="books/"><img src="books/icon-192.png" alt=""><div><b>우리집 책나무</b><span class="sub">잠수네 책 목록 · 읽은 책 체크 · 바코드로 유튜브 (가족 열쇠 글자)</span></div></a>
-    <a class="app" href="cert/"><img src="cert/icon-192.png" alt=""><div><b>상장·증서 만들기</b><span class="sub">엑셀 명단 → 상장·졸업장·원서 한글 파일 (기기 저장)</span></div></a>
-    <a class="app" href="car/"><img src="car/icon-192.png" alt=""><div><b>우리 차계부</b><span class="sub">소모품 교체 기록 · 알림 (가족 PIN)</span></div></a>
+    <a class="app" href="class/"><img src="class/icon-192.png?v=2" alt=""><div><b>우리 반 대시보드</b><span class="sub">대시보드 · 게임 칠판 · 빙고 · 건의함 (선생님)</span></div></a>
+    <a class="app" href="fun/"><img src="fun/icon-192.png?v=2" alt=""><div><b>우리 반 놀이터</b><span class="sub">네컷 사진 · 롤링페이퍼 · 심리테스트 · 게임 참가 (학생)</span></div></a>
+    <a class="app" href="hub/"><img src="hub/icon-192.png?v=2" alt=""><div><b>학년 업무 허브</b><span class="sub">학년 공동 업무 · 공지 · 제출</span></div></a>
+    <a class="app" href="english/"><img src="english/icon-192.png?v=2" alt=""><div><b>하루 한 패턴 영어</b><span class="sub">실전 영어 회화 학습기 (열쇠 글자 필요)</span></div></a>
+    <a class="app" href="books/"><img src="books/icon-192.png?v=2" alt=""><div><b>우리집 책나무</b><span class="sub">잠수네 책 목록 · 읽은 책 체크 · 바코드로 유튜브 (가족 열쇠 글자)</span></div></a>
+    <a class="app" href="cert/"><img src="cert/icon-192.png?v=2" alt=""><div><b>상장·증서 만들기</b><span class="sub">엑셀 명단 → 상장·졸업장·원서 한글 파일 (기기 저장)</span></div></a>
+    <a class="app" href="car/"><img src="car/icon-192.png?v=2" alt=""><div><b>우리 차계부</b><span class="sub">소모품 교체 기록 · 알림 (가족 PIN)</span></div></a>
   </div>
 
   <div class="card">
@@ -66,14 +68,16 @@
       <li>화면과 데이터는 원래 쓰던 구글 앱스스크립트에서 그대로 받아와요. 편집기에서 고치고 배포하면 앱에도 바로 반영돼요.</li>
       <li>두 번째부터는 지난 화면을 먼저 띄워서 빨리 열려요. 새 버전이 있으면 아래에 “바로 적용” 버튼이 떠요.</li>
       <li>원래 쓰던 웹앱 주소도 계속 열려요.</li>
+      <li>홈 화면 아이콘이 예전 그대로면: 앱을 한두 번 열어 두면 안드로이드가 “아이콘 업데이트”를 물어봐요. 하루가 지나도 안 바뀌면 아이콘을 길게 눌러 삭제한 뒤 다시 설치해 주세요. 지울 때 “데이터도 삭제”가 보이면 체크하지 마세요.</li>
     </ol>
   </div>
 </div>
 <script>
-  var TH={neon:'#7c5cff',glass:'#7dd3fc',minimal:'#e5e7eb',pastel:'#ff9ec7',retro:'#ffd23f'},NM={neon:'네온',glass:'글래스',minimal:'미니멀',pastel:'파스텔',retro:'레트로'};
+  var TH={neon:'#7c5cff',glass:'#7dd3fc',minimal:'#3b82f6',pastel:'#ff9ec7',retro:'#ffd23f'},NM={neon:'네온',glass:'글래스',minimal:'미니멀',pastel:'파스텔',retro:'레트로'};
   function paint(){var d=document.getElementById('dots'),cur=document.documentElement.dataset.theme;d.innerHTML=Object.keys(TH).map(function(k){return '<b title="'+NM[k]+'" data-t="'+k+'" class="'+(cur===k?'on':'')+'" style="background:'+TH[k]+'"></b>'}).join('');
     Array.prototype.forEach.call(d.children,function(b){b.onclick=function(){document.documentElement.dataset.theme=b.dataset.t;try{localStorage.setItem('pwa_theme',b.dataset.t)}catch(e){}paint()}})}
   paint();
+  if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 </script>
 </body>
 </html>

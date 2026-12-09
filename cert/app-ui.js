@@ -38,7 +38,7 @@ const slider = (key, label, val, min, max, step, unit) => {
 const seg = (key, val, opts) => '<span class="seg">' + opts.map(o => '<button data-seg="' + key + '" data-v="' + o[0] + '" class="' + (String(val) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</span>';
 
 /* ---------- 테마 ---------- */
-const TH = { neon: '#7c5cff', glass: '#7dd3fc', minimal: '#e5e7eb', pastel: '#ff9ec7', retro: '#ffd23f' }, TN = { neon: '네온', glass: '글래스', minimal: '미니멀', pastel: '파스텔', retro: '레트로' };
+const TH = { neon: '#7c5cff', glass: '#7dd3fc', minimal: '#3b82f6', pastel: '#ff9ec7', retro: '#ffd23f' }, TN = { neon: '네온', glass: '글래스', minimal: '미니멀', pastel: '파스텔', retro: '레트로' };
 function paintDots() {
   const d = $('#dots'), cur = document.documentElement.dataset.theme;
   d.innerHTML = Object.keys(TH).map(k => '<b title="' + TN[k] + '" data-t="' + k + '" class="' + (cur === k ? 'on' : '') + '" style="background:' + TH[k] + '"></b>').join('');

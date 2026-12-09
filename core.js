@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var C = window.APP || {};
-  var VER = '2026-12-08b';
+  var VER = '2026-12-09m';
   var doc = document, root = doc.documentElement;
   var LS = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -16,11 +16,14 @@
   };
   var KT = 'pwa_tk_' + C.id, KK = 'pwa_k_' + C.id, KN = 'pwa_nm_' + C.id;
 
-  /* ---------- 테마 (네온 기본 + 4종) ---------- */
+  /* ---------- 테마 (미니멀 기본 + 4종) ---------- */
   var THEMES = { neon: '네온', glass: '글래스', minimal: '미니멀', pastel: '파스텔', retro: '레트로' };
-  var TH_DOT = { neon: '#7c5cff', glass: '#7dd3fc', minimal: '#e5e7eb', pastel: '#ff9ec7', retro: '#ffd23f' };
-  function setTheme(t) { if (!THEMES[t]) t = 'neon'; root.dataset.theme = t; LS.set('pwa_theme', t); paintDots(); }
-  root.dataset.theme = THEMES[LS.get('pwa_theme')] ? LS.get('pwa_theme') : 'neon';
+  var TH_DOT = { neon: '#7c5cff', glass: '#7dd3fc', minimal: '#3b82f6', pastel: '#ff9ec7', retro: '#ffd23f' };
+  function setTheme(t) { if (!THEMES[t]) t = 'minimal'; root.dataset.theme = t; LS.set('pwa_theme', t); paintDots(); }
+  // 12-09: 기본을 미니멀(흰색·파랑)로 바꾸면서 한 번만 미니멀로 맞춰요. 그 뒤로 고른 테마는 그대로 기억해요.
+  if (LS.get('pwa_th_v') !== '2') { LS.set('pwa_theme', 'minimal'); LS.set('pwa_th_v', '2'); }
+  root.dataset.theme = THEMES[LS.get('pwa_theme')] ? LS.get('pwa_theme') : 'minimal';
+  (function () { var m = doc.querySelector('meta[name=theme-color]'); var dark = /^(neon|glass|retro)$/.test(root.dataset.theme); if (m) m.content = dark ? '#070a14' : '#f6f8fb'; })();
 
   /* ---------- 서비스 워커 (껍데기 파일을 기억해서 빨리 열려요) ---------- */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
@@ -42,7 +45,7 @@
   var css = '' +
     ':root{--bg:#070a14;--card:#111729;--line:#24304f;--tx:#eef2ff;--mut:#9aa6c7;--ac:#7c5cff;--ac2:#22d3ee;--glow:0 0 22px rgba(124,92,255,.55)}' +
     '[data-theme=glass]{--bg:#0b1220;--card:rgba(255,255,255,.08);--line:rgba(255,255,255,.18);--tx:#f1f5f9;--mut:#a7b4c8;--ac:#7dd3fc;--ac2:#c4b5fd;--glow:0 8px 30px rgba(125,211,252,.25)}' +
-    '[data-theme=minimal]{--bg:#f7f7f8;--card:#fff;--line:#e4e4e7;--tx:#18181b;--mut:#71717a;--ac:#18181b;--ac2:#52525b;--glow:none}' +
+    '[data-theme=minimal]{--bg:#f6f8fb;--card:#fff;--line:#e2e8f0;--tx:#0f172a;--mut:#64748b;--ac:#2563eb;--ac2:#0ea5e9;--glow:0 6px 20px rgba(37,99,235,.14)}' +
     '[data-theme=pastel]{--bg:#fff6fb;--card:#fff;--line:#f7d6e6;--tx:#4a3a48;--mut:#9b8597;--ac:#ff8fb8;--ac2:#9ad7ff;--glow:0 6px 20px rgba(255,143,184,.3)}' +
     '[data-theme=retro]{--bg:#1d1a14;--card:#2a251b;--line:#5a4a2a;--tx:#ffe9b0;--mut:#c9b07a;--ac:#ffd23f;--ac2:#ff6b35;--glow:0 0 0 2px #000,4px 4px 0 #000}' +
     'html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}' +
