@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0a0f1e">
 <meta name="description" content="설치·로그인 없이 링크로 여는 네컷 사진 부스. 사진은 이 기기에만 저장돼요.">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0f1e;color:#e7ecf6;font:17px/1.6 'Pretendard Variable',Pretendard,'Noto Sans KR',system-ui,sans-serif;word-break:keep-all;text-align:center;padding:24px;box-sizing:border-box}
-  .b{max-width:420px}.s{color:#8b97b1;font-size:.9rem}
-  button{margin-top:14px;border:0;border-radius:14px;padding:12px 20px;font:800 1rem sans-serif;background:#82a6ff;color:#08101f}
+  body.ld{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0f1e;color:#e7ecf6;font:17px/1.6 'Pretendard Variable',Pretendard,'Noto Sans KR',system-ui,sans-serif;word-break:keep-all;text-align:center;padding:24px;box-sizing:border-box}
+  .ld .b{max-width:420px}.ld .s{color:#8b97b1;font-size:.9rem}
+  .ld button{margin-top:14px;border:0;border-radius:14px;padding:12px 20px;font:800 1rem sans-serif;background:#82a6ff;color:#08101f}
 </style>
 </head>
-<body>
+<body class="ld">
 <div class="b" id="msg"><b>📸 우리 반 네컷을 여는 중…</b><p class="s">처음 한 번은 몇 초 걸려요.</p></div>
 <script>
 /* 우리 반 네컷 (링크 버전)
@@ -46,7 +46,12 @@
     if (h.indexOf('<title>') < 0) h = h.replace('<meta charset="utf-8">\n', '<meta charset="utf-8">\n<title>우리 반 네컷</title>\n<meta name="theme-color" content="#0a0f1e">\n<meta name="description" content="설치 없이 링크로 여는 네컷 사진 부스. 사진은 이 기기에만 저장돼요.">\n');
     return h;
   }
-  function show(h) { document.open(); document.write(h); document.close(); }
+  // 화면을 통째로 바꿔요. 아직 이 페이지를 읽는 중이면 다 읽은 뒤에 바꿔야 해요
+  // (읽는 중에 쓰면 여는 중 화면의 모양(가운데 정렬·여백)이 남아서 네컷 화면이 작게 쪼그라들어 보였어요)
+  function show(h) {
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { show(h); }, 0); }); return; }
+    document.open(); document.write(h); document.close();
+  }
   function fail(m) {
     document.getElementById('msg').innerHTML = '<b>😢 화면을 불러오지 못했어요</b><p class="s">' + String(m).replace(/[<>&]/g, '') + '<br>인터넷 연결을 확인하고 다시 열어 주세요.</p><button onclick="location.reload()">다시 열기</button>';
   }
