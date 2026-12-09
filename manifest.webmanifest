@@ -5,8 +5,8 @@
   "description": "우리 반·학년·영어·차계부·책나무·상장 앱을 한곳에서",
   "lang": "ko",
   "dir": "ltr",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "icons": [
     {
