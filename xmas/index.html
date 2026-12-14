@@ -125,7 +125,22 @@
   .snow i{position:absolute;top:-10px;border-radius:50%;background:#C9A25E;opacity:.22;animation:fall linear infinite}
   @keyframes fall{to{transform:translateY(110vh)}}
   @media (prefers-reduced-motion:reduce){.snow{display:none}.cd b{animation:none}}
-  @media (min-width:900px){ .wrap{max-width:720px} .done img{max-height:70vh} }
+  .lay{display:block}
+  @media (min-width:760px), (orientation:landscape) and (min-width:600px){
+    .wrap{max-width:1180px;padding-left:28px;padding-right:28px}
+    .lay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:30px;align-items:start}
+    .colA{position:sticky;top:calc(14px + env(safe-area-inset-top))}
+    .prev canvas{max-height:72vh;max-height:72svh}
+    .done{position:static;background:none;padding:0 0 6px}
+    .done img{max-height:74vh;max-height:74svh}
+    .head .star{right:0}
+  }
+  @media (orientation:landscape) and (max-height:560px){ .prev canvas{max-height:80vh} .done img{max-height:82vh} h1{font-size:1.6rem} }
+  .qrbox{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .qrbox .qr{background:#fff;padding:14px;border-radius:18px;border:1px solid var(--line);margin:10px 0}
+  .qrbox .qr svg,.qrbox .qr img{display:block;width:min(64vw,300px);height:auto}
+  .qrbox p{margin:4px 0;color:var(--muted)}.qrbox p b{color:var(--ink)}
+  .lnk{display:block;margin:18px auto 0;font:inherit;font-size:.88rem;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer}
   @media (orientation:landscape) and (max-height:560px){ .bbar{padding:6px 12px} .shut{width:64px;height:64px} .thumbs{max-width:50%} }
 </style>
 </head>
@@ -134,6 +149,7 @@
 <div class="wrap" id="app"><div class="head"><svg class="star" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4l3.2 19.5L52 30l-18.8 6.5L30 56l-3.2-19.5L8 30l18.8-6.5z" fill="currentColor"/><circle cx="50" cy="10" r="2.5" fill="#B8323F"/><circle cx="10" cy="48" r="2" fill="#1F4D3A"/></svg><span class="eyebrow">Merry Christmas</span><h1>크리스마스<br><em>네컷 사진</em></h1></div><p class="sub">불러오는 중이에요…</p></div>
 <div id="mods"></div>
 
+<script src="./qrcode.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -145,6 +161,9 @@ const KAKAO = /KAKAOTALK/i.test(UA);
 const INAPP = KAKAO || /NAVER\(|BAND\/|Instagram|FBAN|FBAV|Line\//i.test(UA);
 const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const SEC = 3; // 한 장마다 세는 초
+/* QR 받기: 선생님 구글 앱스스크립트 웹 앱 주소 (…/exec). 비어 있으면 QR 버튼이 안 보여요. 앱 안 'QR 받기 설정'에서도 넣을 수 있어요 */
+const QR_URL = '';
+const qrUrl = () => { try { return localStorage.getItem('xmas_qr') || QR_URL; } catch (e) { return QR_URL; } };
 
 /* ---------- 설정 (이 폰에만 기억) ---------- */
 const PHRASES = ['기쁘다 구주 오셨네', 'Merry Christmas', '메리 크리스마스', '성탄을 축하합니다', '사랑합니다'];
@@ -288,9 +307,9 @@ function home() {
       <li>화면 ${IOS ? '오른쪽 아래' : '오른쪽 위'}의 <b>⋮ 또는 공유 단추</b>를 눌러요</li><li><b>다른 브라우저로 열기</b>를 눌러요</li></ol></div>`;
     $('ext').onclick = openExternal; setTimeout(openExternal, 400); return;
   }
-  app.innerHTML = `<div class="head" id="homeok"><svg class="star" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4l3.2 19.5L52 30l-18.8 6.5L30 56l-3.2-19.5L8 30l18.8-6.5z" fill="currentColor"/><circle cx="50" cy="10" r="2.5" fill="#B8323F"/><circle cx="10" cy="48" r="2" fill="#1F4D3A"/></svg><span class="eyebrow">Merry Christmas</span><h1>크리스마스<br><em>네컷 사진</em></h1>
+  app.innerHTML = `<div class="lay"><div class="colA"><div class="head" id="homeok"><svg class="star" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 4l3.2 19.5L52 30l-18.8 6.5L30 56l-3.2-19.5L8 30l18.8-6.5z" fill="currentColor"/><circle cx="50" cy="10" r="2.5" fill="#B8323F"/><circle cx="10" cy="48" r="2" fill="#1F4D3A"/></svg><span class="eyebrow">Merry Christmas</span><h1>크리스마스<br><em>네컷 사진</em></h1>
     <p class="sub">틀을 고르고 찍기를 누르면 ${SEC}초마다 네 장이 저절로 찍혀요</p></div>
-    <div class="sec"><div class="prev"><canvas id="pv"></canvas></div></div>
+    <div class="sec"><div class="prev"><canvas id="pv"></canvas></div></div></div><div class="colB">
     <div class="sec"><h2>틀 고르기 <small>Frame</small></h2><div class="pick" id="pth"></div>
     <h2 style="margin-top:20px">모양 <small>Layout</small></h2><div class="seg" id="ply"></div></div>
     <button class="btn" id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.3" r="3.6"/></svg> 사진 찍기</button>
@@ -298,7 +317,8 @@ function home() {
     <div class="sec"><h2>이렇게 써요 <small>How to</small></h2><ol class="steps">
       <li>찍기를 누르고 카메라를 <b>허용</b>해 주세요</li>
       <li><b>${SEC}초</b>씩 세고 <b>네 장</b>을 저절로 찍어요</li>
-      <li>효과·글씨를 고르고 <b>저장하기</b>를 눌러요. 사진은 <b>내 폰에만</b> 남아요</li></ol></div>`;
+      <li>효과·글씨를 고르고 <b>저장하기</b>를 눌러요. 사진은 <b>내 폰에만</b> 남아요</li></ol></div>
+    <button class="lnk" id="qrset">${qrUrl() ? 'QR 받기 켜짐 · 설정' : 'QR 받기 설정'}</button></div></div>`;
   const paint = () => {
     $('pth').innerHTML = THEMES.map((t, i) => `<button class="opt ${S.th === i ? 'on' : ''}" data-i="${i}"><i></i><span>${t.n}</span></button>`).join('');
     [...$('pth').children].forEach((b, i) => b.replaceChild(thumbCanvas(Object.assign({}, S, { th: i, t2: '' }), 110), b.querySelector('i')));
@@ -308,7 +328,7 @@ function home() {
   $('pth').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; S.th = +b.dataset.i; keep(); paint(); };
   $('ply').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.lay = b.dataset.k; keep(); paint(); };
   paint(); fontsReady.then(() => { if ($('pv')) paint(); });
-  $('go').onclick = shoot;
+  $('go').onclick = shoot; $('qrset').onclick = qrSettings;
   if ($('insb')) $('insb').onclick = doInstall;
   maybeInstallPopup();
 }
@@ -415,10 +435,11 @@ const SL = [
 ];
 async function edit() {
   fxCache = {};
-  app.innerHTML = `<div class="done"><img id="out" alt="완성된 크리스마스 네컷 사진"></div>
+  app.innerHTML = `<div class="lay"><div class="colA"><div class="done"><img id="out" alt="완성된 크리스마스 네컷 사진"></div>
+    <button class="btn" id="qrb" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5h1.5M18.5 14h2"/></svg> QR로 사진 받아 가기</button>
     <button class="btn" id="sv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"/></svg> 사진 저장하기</button>
     <button class="btn w sm" id="shr" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7h16v-7M12 3v12m-4-8l4-4 4 4"/></svg> 카톡 등으로 보내기</button>
-    <p class="tip">저장이 안 되면 <b>사진을 손가락으로 꾹</b> 누르고 ‘이미지 저장’을 눌러 주세요</p>
+    <p class="tip">저장이 안 되면 <b>사진을 손가락으로 꾹</b> 누르고 ‘이미지 저장’을 눌러 주세요</p></div><div class="colB">
     <div class="sec"><h2>효과 <small>Filter</small></h2><div class="chips" id="fx">${FX.map(f => `<button data-k="${f.k}">${f.n}</button>`).join('')}</div>
     <h2 style="margin-top:20px">틀 <small>Frame</small></h2><div class="chips" id="eth">${THEMES.map((t, i) => `<button data-i="${i}">${t.n}</button>`).join('')}</div>
     </div><div class="sec"><h2>사진 아래 글씨 <small>Message</small></h2><div class="chips ph" id="ph">${PHRASES.map((t, i) => `<button data-i="${i}">${esc(t)}</button>`).join('')}</div>
@@ -426,7 +447,7 @@ async function edit() {
     <input class="inp" id="t2" maxlength="24" placeholder="둘째 줄 (비우면 한 줄만)"></div>
     <div class="sec"><h2>크기·여백 <small>Spacing</small></h2><div id="sls">${SL.map(s => `<div class="sl"><label for="s_${s.k}">${s.n}</label><input type="range" id="s_${s.k}" min="${s.min}" max="${s.max}" step="1"></div>`).join('')}</div>
     <button class="btn w sm" id="rst">크기·여백 처음대로</button></div>
-    <div class="row"><button class="btn w sm" id="again">다시 찍기</button><button class="btn w sm" id="hm">처음으로</button></div>`;
+    <div class="row"><button class="btn w sm" id="again">다시 찍기</button><button class="btn w sm" id="hm">처음으로</button></div></div></div>`;
   $('t1').value = S.t1; $('t2').value = S.t2;
   SL.forEach(s => { const el = $('s_' + s.k); el.value = S[s.k]; el.oninput = () => { S[s.k] = +el.value; soon(); }; });
   const mark = () => {
@@ -441,6 +462,7 @@ async function edit() {
   $('t2').oninput = e => { S.t2 = e.target.value; soon(); };
   $('rst').onclick = () => { SL.forEach(s => { S[s.k] = DEF[s.k]; $('s_' + s.k).value = S[s.k]; }); render(); };
   $('sv').onclick = save; $('again').onclick = shoot; $('hm').onclick = home;
+  if (qrUrl()) { $('qrb').hidden = false; $('qrb').onclick = qrGo; $('sv').classList.add('w'); }
   try { if (navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.jpg', { type: 'image/jpeg' })] })) { $('shr').hidden = false; $('shr').onclick = shareIt; } } catch (e) {}
   mark(); await fontsReady; render();
 }
@@ -454,6 +476,44 @@ async function render() {
   const o = $('out'); if (o) o.src = outUrl;
 }
 function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+let lastUp = { blob: null, url: '' };
+function b64(blob) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); }); }
+function qrSvg(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
+async function qrGo() {
+  if (!outBlob) return; const btn = $('qrb');
+  if (navigator.onLine === false) { toast('인터넷이 없어서 QR을 만들 수 없어요. 저장하기나 보내기를 써 주세요', 4200); return; }
+  let url = lastUp.blob === outBlob ? lastUp.url : '';
+  if (!url) {
+    btn.disabled = true; const old = btn.innerHTML; btn.textContent = '사진 올리는 중…';
+    try {
+      const r = await fetch(qrUrl(), { method: 'POST', body: JSON.stringify({ img: await b64(outBlob) }) });
+      const d = await r.json(); if (!d.ok || !d.url) throw new Error(d.msg || 'fail');
+      url = d.url; lastUp = { blob: outBlob, url };
+    } catch (e) { toast('QR을 못 만들었어요. 인터넷을 확인하고 다시 눌러 주세요', 4200); return; }
+    finally { if ($('qrb')) { btn.disabled = false; btn.innerHTML = old; } }
+  }
+  $('mods').innerHTML = `<div class="mod" id="mod"><div class="card qrbox">
+    <h3>폰 카메라로 QR을 비춰 주세요</h3>
+    <div class="qr">${qrSvg(url)}</div>
+    <p>열린 화면에서 <b>사진을 꾹 눌러 저장</b>하면 돼요</p>
+    <button class="btn" id="qn">다음 분 찍기</button>
+    <button class="btn w sm" id="qx">닫기</button></div></div>`;
+  $('qn').onclick = () => { closeMod(); home(); };
+  $('qx').onclick = closeMod;
+}
+function qrSettings() {
+  $('mods').innerHTML = `<div class="mod" id="mod"><div class="card">
+    <h3>QR 받기 설정</h3>
+    <p style="margin:0 0 6px;color:var(--muted)">구글 앱스스크립트 웹 앱 주소(…/exec)를 넣으면, 찍은 뒤 <b>QR로 받아 가기</b> 버튼이 생겨요. 이 기기에만 저장돼요.</p>
+    <input class="inp" id="qu" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url">
+    <div class="row"><button class="btn w sm" id="qt">연결 확인</button><button class="btn sm" id="qs">저장</button></div>
+    <button class="btn w sm" id="qc">닫기</button></div></div>`;
+  $('qu').value = qrUrl();
+  const val = () => $('qu').value.trim();
+  $('qt').onclick = async () => { try { const d = await (await fetch(val())).json(); toast(d && d.ok ? '연결됐어요!' : '주소를 다시 확인해 주세요'); } catch (e) { toast('연결이 안 돼요. 주소와 인터넷을 확인해 주세요', 3500); } };
+  $('qs').onclick = () => { const v = val(); if (v && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(v)) { toast('…/exec 로 끝나는 주소를 넣어 주세요', 3500); return; } try { v ? localStorage.setItem('xmas_qr', v) : localStorage.removeItem('xmas_qr'); } catch (e) {} closeMod(); home(); toast(v ? 'QR 받기를 켰어요' : 'QR 받기를 껐어요'); };
+  $('qc').onclick = closeMod;
+}
 async function shareIt() {
   if (!outBlob) return;
   try { const f = new File([outBlob], `크리스마스네컷_${stamp()}.jpg`, { type: 'image/jpeg' }); await navigator.share({ files: [f], title: '크리스마스 네컷' }); }
