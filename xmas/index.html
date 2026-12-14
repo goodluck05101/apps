@@ -162,7 +162,7 @@ const INAPP = KAKAO || /NAVER\(|BAND\/|Instagram|FBAN|FBAV|Line\//i.test(UA);
 const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 const SEC = 3; // 한 장마다 세는 초
 /* QR 받기: 선생님 구글 앱스스크립트 웹 앱 주소 (…/exec). 비어 있으면 QR 버튼이 안 보여요. 앱 안 'QR 받기 설정'에서도 넣을 수 있어요 */
-const QR_URL = '';
+const QR_URL = 'https://script.google.com/macros/s/AKfycbzDBFNQeXluZ_JVdWuJ8RqhxL7fXOB1AmksSIKzBhHp0FTqTvmd-V_xGebmw7LiH5EA/exec';
 const qrUrl = () => { try { return localStorage.getItem('xmas_qr') || QR_URL; } catch (e) { return QR_URL; } };
 
 /* ---------- 설정 (이 폰에만 기억) ---------- */
@@ -495,7 +495,7 @@ async function qrGo() {
   $('mods').innerHTML = `<div class="mod" id="mod"><div class="card qrbox">
     <h3>폰 카메라로 QR을 비춰 주세요</h3>
     <div class="qr">${qrSvg(url)}</div>
-    <p>열린 화면에서 <b>사진을 꾹 눌러 저장</b>하면 돼요</p>
+    <p>열린 화면에서 <b>‘내 폰에 사진 저장하기’</b>를 눌러 주세요<br><small>사진은 하루 뒤에 사라져요</small></p>
     <button class="btn" id="qn">다음 분 찍기</button>
     <button class="btn w sm" id="qx">닫기</button></div></div>`;
   $('qn').onclick = () => { closeMod(); home(); };
