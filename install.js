@@ -157,7 +157,7 @@
   }
 
   /* ---------- 화면 ---------- */
-  var box = null, arrow = null;
+  var box = null, arrow = null, lockOv = '';
   function mount() {
     if (box) return;
     if (!D.getElementById('pi-css')) { var s = D.createElement('style'); s.id = 'pi-css'; s.textContent = css; D.head.appendChild(s); }
@@ -166,12 +166,14 @@
     box.dataset.t = theme();
     box.style.setProperty('--p1', p[0]); box.style.setProperty('--p2', p[1]); box.style.setProperty('--p3', p[2]);
     D.body.appendChild(box);
+    lockOv = R.style.overflow; R.style.overflow = 'hidden';
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (box) box.classList.add('on'); }); });
   }
   function close(remember) {
     if (remember) LS.set(K_SKIP, VER);
     if (arrow) { arrow.remove(); arrow = null; }
     if (!box) return;
+    R.style.overflow = lockOv;
     var b = box; box = null; b.classList.add('out'); setTimeout(function () { b.remove(); }, 400);
   }
   function head(sub) {
