@@ -18,8 +18,12 @@
   window.APP = {"id": "hub", "name": "학년 업무 허브", "exec": "https://script.google.com/macros/s/AKfycbwbQr1DHQuLsPhhbzivvTQzAXVweEYXvJmluc3PU7aEgphlLMW0uu1pfMqkvZMQiX1GLg/exec", "q": {}};
 </script>
 <script src="../core.js?v=2026-12-09m"></script>
-<script>window.INSTALL = { ver: '2026-12-14' };   // 앱을 고치면 날짜를 바꿔요 → 설치 화면이 다시 떠요</script>
+<script>window.INSTALL = { ver: '2026-12-15' };   // 앱을 고치면 날짜를 바꿔요 → 설치 화면이 다시 떠요</script>
 <script src="../install.js?v=1"></script>
+<script>
+  // 업무 도구(진도표·시간표·자료함·찾기)를 허브 화면 안에 붙여요. 구글 웹앱은 다시 배포하지 않아도 돼요.
+  (function(){var u=new URL('hubx.js?v=2026-12-15a',location.href).href;setInterval(function(){var f=document.getElementById('app');if(!f)return;try{var w=f.contentWindow,d=f.contentDocument;if(!w||!d||w.__hubx||w.__hubxLoading)return;if(typeof w.render!=='function'||!d.body)return;w.__hubxLoading=1;var s=d.createElement('script');s.src=u;s.onerror=function(){w.__hubxLoading=0};d.body.appendChild(s);}catch(e){}},600);})();
+</script>
 </head>
 <body></body>
 </html>

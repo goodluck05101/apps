@@ -1,6 +1,6 @@
 /* 학년 업무 허브 — 껍데기 파일만 기억해요. 화면·데이터는 늘 구글 웹앱에서 새로 받아요. */
-const CACHE = 'shell-hub-v7';
-const FILES = ['./', './index.html', '../core.js?v=2026-12-09m', '../install.js?v=1', './manifest.webmanifest', './icon-192.png?v=2', './icon-512.png?v=2'];
+const CACHE = 'shell-hub-v8';
+const FILES = ['./', './index.html', '../core.js?v=2026-12-09m', '../install.js?v=1', './hubx.js?v=2026-12-15a', './manifest.webmanifest', './icon-192.png?v=2', './icon-512.png?v=2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
