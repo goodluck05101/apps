@@ -169,7 +169,7 @@ const qrUrl = () => { try { return localStorage.getItem('xmas_qr') || QR_URL; } 
 const PHRASES = ['기쁘다 구주 오셨네', 'Merry Christmas', '메리 크리스마스', '성탄을 축하합니다', '사랑합니다'];
 /* 둘째 줄 해: 저절로 올해로 바뀌어요 (1월에는 지난 성탄의 해) */
 const XY = (() => { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); })();
-const DEF = { th: 0, lay: 'grid', t1: PHRASES[0], t2: 'Christmas ' + XY, m: 40, g: 22, ts: 64, bh: 220, fx: 'none' };
+const DEF = { th: 0, lay: 'grid', t1: PHRASES[0], t2: 'Christmas ' + XY, m: 40, g: 22, ts: 64, bh: 240, fx: 'none' };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('xmas5') || '{}')); } catch (e) {}
 /* 예전에 기억해 둔 'Christmas 2026' 같은 글도 올해로 바꿔요. 직접 쓴 다른 글은 그대로 둬요 */
@@ -178,10 +178,10 @@ const keep = () => { try { localStorage.setItem('xmas5', JSON.stringify(S)); } c
 
 /* ---------- 틀 네 가지 ---------- */
 const THEMES = [
-  { n: '와인 골드', bg: ['#6A1B27', '#3E0E17'], glow: 'rgba(255,214,170,.10)', line: '#C9A86A', mat: '#F7F1E6', t1: '#E2C489', t2: '#EFE3CF', grain: 'rgba(255,255,255,.035)', deco: 'sprig', leaf: '#C9A86A', berry: '#E2C489' },
-  { n: '한밤 네이비', bg: ['#1B2A44', '#0C1424'], glow: 'rgba(190,210,255,.10)', line: '#BFA977', mat: '#F4F1EA', t1: '#E9D5A6', t2: '#B9C4D8', grain: 'rgba(255,255,255,.035)', deco: 'stars', leaf: '#BFA977', berry: '#E9D5A6' },
-  { n: '아이보리', bg: ['#F8F3EA', '#EEE5D4'], glow: 'rgba(255,255,255,.55)', line: '#C8B48C', mat: '#FFFFFF', t1: '#2F4A3B', t2: '#9A3A3A', grain: 'rgba(90,70,40,.045)', deco: 'sprig', leaf: '#6F8C76', berry: '#A8413F' },
-  { n: '세이지 숲', bg: ['#34503F', '#1E3327'], glow: 'rgba(240,230,200,.09)', line: '#CFB27A', mat: '#F5EFE3', t1: '#E6CD96', t2: '#EEE7D7', grain: 'rgba(255,255,255,.035)', deco: 'ring', leaf: '#CFB27A', berry: '#E6CD96' }
+  { n: '산타와 선물', bg: ['#7A1E2B', '#4A0F19'], glow: 'rgba(255,214,170,.14)', line: '#D8B878', mat: '#FBF6EE', t1: '#F0D49A', t2: '#F6EAD6', grain: 'rgba(255,255,255,.03)', top: 'baubles', arts: ['santa', 'gifts'], flake: 'rgba(255,255,255,.55)', ground: ['#E6D7BF', '#FBF6EE'], out: '#FBF6EE', ink: '#F0D49A' },
+  { n: '루돌프 밤하늘', bg: ['#1D2C4A', '#0B1324'], glow: 'rgba(190,210,255,.12)', line: '#C9B07A', mat: '#F4F1EA', t1: '#F0DBA8', t2: '#C9D3E6', grain: 'rgba(255,255,255,.03)', top: 'sky', arts: ['snowman', 'rudolph'], flake: 'rgba(255,255,255,.7)', ground: ['#C9D5E4', '#EEF2F8'], out: '#F4F1EA', ink: '#F0DBA8' },
+  { n: '트리 불빛', bg: ['#FAF5EC', '#EFE6D5'], glow: 'rgba(255,255,255,.6)', line: '#C8B48C', mat: '#FFFFFF', t1: '#2F4A3B', t2: '#A8413F', grain: 'rgba(90,70,40,.04)', top: 'lights', arts: ['tree', 'rudolph'], flake: 'rgba(150,170,195,.35)', ground: ['#D3DDE6', '#F2F6F9'], out: '#FFFFFF', ink: '#2F4A3B' },
+  { n: '선물 숲', bg: ['#38563F', '#1F3527'], glow: 'rgba(240,230,200,.1)', line: '#D6BA80', mat: '#F5EFE3', t1: '#EDD49C', t2: '#F1EADB', grain: 'rgba(255,255,255,.03)', top: 'garland', arts: ['gifts', 'santa'], flake: 'rgba(255,255,255,.5)', ground: ['#DDE7DA', '#F5F8F2'], out: '#F5EFE3', ink: '#EDD49C' }
 ];
 const LAYS = { grid: { n: '네모 (사진 크게)', cols: 2, rows: 2, ar: 3 / 4, fw: 1000 }, strip: { n: '길쭉하게', cols: 1, rows: 4, ar: 5 / 4, fw: 800 } };
 const L = () => LAYS[S.lay] || LAYS.grid;
@@ -204,9 +204,87 @@ function sprig(x, cx, cy, s, rot, col, ber) {
 function ring(x, cx, cy, r, col, ber) { x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke(); for (let k = 0; k < 18; k++) { const a = k * Math.PI / 9, px = cx + r * Math.cos(a), py = cy + r * Math.sin(a); x.save(); x.translate(px, py); x.rotate(a + Math.PI / 2); x.beginPath(); x.ellipse(0, 0, 6, 2.3, .5, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.restore(); } [[-.5], [.1], [.7]].forEach(([d]) => { const a = Math.PI / 2 + d; x.beginPath(); x.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), 3.2, 0, Math.PI * 2); x.fillStyle = ber; x.fill(); }); }
 function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 
+/* ---------- 크리스마스 그림 (직접 그린 그림, 인터넷 없이도 그려져요) ---------- */
+const ART = {"santa":{"w":200,"h":260,"L":[["#C8323E",null,0,1,"M66 132Q44 120 34 98L50 88Q58 110 78 122Z"],["#FBF6EE",null,0,1,"M31 92A9 9 0 1 0 49 92A9 9 0 1 0 31 92Z"],["#2E2523",null,0,1,"M28 80A10 10 0 1 0 48 80A10 10 0 1 0 28 80Z"],["#C8323E",null,0,1,"M134 132Q156 150 160 184L145 188Q140 160 126 144Z"],["#FBF6EE",null,0,1,"M143 190A9 9 0 1 0 161 190A9 9 0 1 0 143 190Z"],["#2E2523",null,0,1,"M142 200A10 10 0 1 0 162 200A10 10 0 1 0 142 200Z"],["#2E2523",null,0,1,"M70 222H86A10 10 0 0 1 96 232V238A10 10 0 0 1 86 248H70A10 10 0 0 1 60 238V232A10 10 0 0 1 70 222Z"],["#2E2523",null,0,1,"M114 222H130A10 10 0 0 1 140 232V238A10 10 0 0 1 130 248H114A10 10 0 0 1 104 238V232A10 10 0 0 1 114 222Z"],["#C8323E",null,0,1,"M50 234Q46 168 72 128Q100 114 128 128Q154 168 150 234Z"],["#A8262F",null,0,0.55,"M128 128Q154 168 150 234L132 234Q138 176 120 130Z"],["#FBF6EE",null,0,1,"M54 218H146A10 10 0 0 1 156 228V228A10 10 0 0 1 146 238H54A10 10 0 0 1 44 228V228A10 10 0 0 1 54 218Z"],["#FBF6EE",null,0,1,"M92 128H108V220H92Z"],["#2E2523",null,0,1,"M50 176H150V190H50Z"],["#E2B44E",null,0,1,"M91 172H109A4 4 0 0 1 113 176V190A4 4 0 0 1 109 194H91A4 4 0 0 1 87 190V176A4 4 0 0 1 91 172Z"],["#2E2523",null,0,1,"M95 177H105A2 2 0 0 1 107 179V187A2 2 0 0 1 105 189H95A2 2 0 0 1 93 187V179A2 2 0 0 1 95 177Z"],["#F6D2B6",null,0,1,"M70 92A30 30 0 1 0 130 92A30 30 0 1 0 70 92Z"],["#FBF6EE",null,0,1,"M66 90Q64 142 100 152Q136 142 134 90Q122 114 100 114Q78 114 66 90Z"],["#FBF6EE",null,0,1,"M100 104Q92 96 80 100Q72 104 76 112Q86 112 100 106Z"],["#FBF6EE",null,0,1,"M100 104Q108 96 120 100Q128 104 124 112Q114 112 100 106Z"],["#E8A08A",null,0,1,"M93.5 99A6.5 6.5 0 1 0 106.5 99A6.5 6.5 0 1 0 93.5 99Z"],["#2E2523",null,0,1,"M85.6 88A3.4 3.4 0 1 0 92.4 88A3.4 3.4 0 1 0 85.6 88Z"],["#2E2523",null,0,1,"M107.6 88A3.4 3.4 0 1 0 114.4 88A3.4 3.4 0 1 0 107.6 88Z"],["#EF9C9C",null,0,0.7,"M75.5 99A5.5 5.5 0 1 0 86.5 99A5.5 5.5 0 1 0 75.5 99Z"],["#EF9C9C",null,0,0.7,"M113.5 99A5.5 5.5 0 1 0 124.5 99A5.5 5.5 0 1 0 113.5 99Z"],["#FBF6EE",null,0,1,"M82 80Q89 76 96 80L95 83Q89 80 83 83Z"],["#FBF6EE",null,0,1,"M104 80Q111 76 118 80L117 83Q111 80 105 83Z"],["#C8323E",null,0,1,"M68 76Q70 38 106 36Q142 36 160 70L150 78Q138 56 120 58Q130 68 132 76Z"],["#A8262F",null,0,0.5,"M120 58Q138 56 150 78L160 70Q148 48 128 42Q134 50 120 58Z"],["#FBF6EE",null,0,1,"M72 68H130A10 10 0 0 1 140 78V78A10 10 0 0 1 130 88H72A10 10 0 0 1 62 78V78A10 10 0 0 1 72 68Z"],["#FBF6EE",null,0,1,"M147 76A11 11 0 1 0 169 76A11 11 0 1 0 147 76Z"]]},"rudolph":{"w":200,"h":240,"L":[[null,"#7A4E2E",7,1,"M84 70Q76 44 62 30M76 52Q62 48 52 54M70 40Q70 28 78 20"],[null,"#7A4E2E",7,1,"M116 70Q124 44 138 30M124 52Q138 48 148 54M130 40Q130 28 122 20"],["#B5774A",null,0,1,"M58 74Q38 60 36 74Q42 92 66 92Z"],["#EF9C9C",null,0,0.8,"M54 76Q44 70 44 76Q48 86 62 88Z"],["#B5774A",null,0,1,"M142 74Q162 60 164 74Q158 92 134 92Z"],["#EF9C9C",null,0,0.8,"M146 76Q156 70 156 76Q152 86 138 88Z"],["#B5774A",null,0,1,"M46 186A54 46 0 1 0 154 186A54 46 0 1 0 46 186Z"],["#9A6038",null,0,0.5,"M140 160Q156 186 146 214Q130 228 112 230Q144 206 140 160Z"],["#EED6B6",null,0,1,"M70 196A30 32 0 1 0 130 196A30 32 0 1 0 70 196Z"],["#B5774A",null,0,1,"M84 206H84A10 10 0 0 1 94 216V226A10 10 0 0 1 84 236H84A10 10 0 0 1 74 226V216A10 10 0 0 1 84 206Z"],["#B5774A",null,0,1,"M116 206H116A10 10 0 0 1 126 216V226A10 10 0 0 1 116 236H116A10 10 0 0 1 106 226V216A10 10 0 0 1 116 206Z"],["#2E2523",null,0,1,"M80 224H88A6 6 0 0 1 94 230V230A6 6 0 0 1 88 236H80A6 6 0 0 1 74 230V230A6 6 0 0 1 80 224Z"],["#2E2523",null,0,1,"M112 224H120A6 6 0 0 1 126 230V230A6 6 0 0 1 120 236H112A6 6 0 0 1 106 230V230A6 6 0 0 1 112 224Z"],["#B5774A",null,0,1,"M58 100A42 40 0 1 0 142 100A42 40 0 1 0 58 100Z"],["#C8323E",null,0,1,"M62 136Q100 160 138 136L140 152Q100 176 60 152Z"],["#C8323E",null,0,1,"M118 150L134 148L132 196L118 194Z"],["#FBF6EE",null,0,1,"M118 162H133V167H118Z"],["#FBF6EE",null,0,1,"M118 176H133V181H118Z"],["#EED6B6",null,0,1,"M73 122A27 19 0 1 0 127 122A27 19 0 1 0 73 122Z"],["#E0303C",null,0,1,"M88 111A12 12 0 1 0 112 111A12 12 0 1 0 88 111Z"],["#FFFFFF",null,0,0.75,"M91.5 106A3.5 3.5 0 1 0 98.5 106A3.5 3.5 0 1 0 91.5 106Z"],["#2E2523",null,0,1,"M79 92A5 5 0 1 0 89 92A5 5 0 1 0 79 92Z"],["#2E2523",null,0,1,"M111 92A5 5 0 1 0 121 92A5 5 0 1 0 111 92Z"],["#FFFFFF",null,0,1,"M83.9 90.5A1.6 1.6 0 1 0 87.1 90.5A1.6 1.6 0 1 0 83.9 90.5Z"],["#FFFFFF",null,0,1,"M115.9 90.5A1.6 1.6 0 1 0 119.1 90.5A1.6 1.6 0 1 0 115.9 90.5Z"],["#EF9C9C",null,0,0.7,"M66 106A6 6 0 1 0 78 106A6 6 0 1 0 66 106Z"],["#EF9C9C",null,0,0.7,"M122 106A6 6 0 1 0 134 106A6 6 0 1 0 122 106Z"],[null,"#2E2523",2.4,1,"M92 130Q100 136 108 130"]]},"tree":{"w":180,"h":260,"L":[["#7A4E2E",null,0,1,"M83 214H97A3 3 0 0 1 100 217V243A3 3 0 0 1 97 246H83A3 3 0 0 1 80 243V217A3 3 0 0 1 83 214Z"],["#2C6A48",null,0,1,"M16 226L90 138L164 226Q90 244 16 226Z"],["#34795A",null,0,1,"M32 172L90 94L148 172Q90 188 32 172Z"],["#3F8A64",null,0,1,"M48 118L90 52L132 118Q90 132 48 118Z"],[null,"#E2B44E",3,1,"M36 208Q90 226 148 200"],[null,"#E2B44E",3,1,"M50 156Q94 172 136 148"],[null,"#E2B44E",3,1,"M62 108Q92 118 118 102"],["#C8323E",null,0,1,"M49 214A7 7 0 1 0 63 214A7 7 0 1 0 49 214Z"],["#F0C75E",null,0,1,"M91 222A7 7 0 1 0 105 222A7 7 0 1 0 91 222Z"],["#5B8FC9",null,0,1,"M125.5 206A6.5 6.5 0 1 0 138.5 206A6.5 6.5 0 1 0 125.5 206Z"],["#5B8FC9",null,0,1,"M64 162A6 6 0 1 0 76 162A6 6 0 1 0 64 162Z"],["#C8323E",null,0,1,"M109.5 160A6.5 6.5 0 1 0 122.5 160A6.5 6.5 0 1 0 109.5 160Z"],["#F0C75E",null,0,1,"M86.5 132A5.5 5.5 0 1 0 97.5 132A5.5 5.5 0 1 0 86.5 132Z"],["#C8323E",null,0,1,"M79 94A5 5 0 1 0 89 94A5 5 0 1 0 79 94Z"],["#F0C75E",null,0,1,"M103.5 82A4.5 4.5 0 1 0 112.5 82A4.5 4.5 0 1 0 103.5 82Z"],["#FFFFFF",null,0,0.7,"M52 212A2 2 0 1 0 56 212A2 2 0 1 0 52 212Z"],["#FFFFFF",null,0,0.7,"M112 158A2 2 0 1 0 116 158A2 2 0 1 0 112 158Z"],["#F2C14E",null,0,1,"M90.0 28.0L95.3 40.7L109.0 41.8L98.6 50.8L101.8 64.2L90.0 57.0L78.2 64.2L81.4 50.8L71.0 41.8L84.7 40.7Z"],["#FFE7A0",null,0,0.8,"M90.0 39.0L92.4 44.7L98.6 45.2L93.9 49.3L95.3 55.3L90.0 52.0L84.7 55.3L86.1 49.3L81.4 45.2L87.6 44.7Z"]]},"snowman":{"w":180,"h":240,"L":[[null,"#7A4E2E",4.5,1,"M50 150Q30 140 16 120M26 130L14 134M126 150Q150 140 164 118M156 128L168 130"],["#DCE4EC",null,0,1,"M38 182A52 52 0 1 0 142 182A52 52 0 1 0 38 182Z"],["#FFFFFF",null,0,1,"M38 178A48 48 0 1 0 134 178A48 48 0 1 0 38 178Z"],["#DCE4EC",null,0,1,"M54 100A36 36 0 1 0 126 100A36 36 0 1 0 54 100Z"],["#FFFFFF",null,0,1,"M54 97A33 33 0 1 0 120 97A33 33 0 1 0 54 97Z"],["#2E2523",null,0,1,"M85 162A5 5 0 1 0 95 162A5 5 0 1 0 85 162Z"],["#2E2523",null,0,1,"M85 184A5 5 0 1 0 95 184A5 5 0 1 0 85 184Z"],["#2E2523",null,0,1,"M85 206A5 5 0 1 0 95 206A5 5 0 1 0 85 206Z"],["#C8323E",null,0,1,"M56 124Q90 142 124 124L126 138Q90 156 54 138Z"],["#C8323E",null,0,1,"M100 136L116 134L120 176L104 178Z"],["#2F7A52",null,0,1,"M102 148H118V153H102Z"],["#2F7A52",null,0,1,"M103 162H119V167H103Z"],["#2E2523",null,0,1,"M73.5 92A4.5 4.5 0 1 0 82.5 92A4.5 4.5 0 1 0 73.5 92Z"],["#2E2523",null,0,1,"M97.5 92A4.5 4.5 0 1 0 106.5 92A4.5 4.5 0 1 0 97.5 92Z"],["#E8823A",null,0,1,"M90 100L120 108L90 110Z"],["#2E2523",null,0,1,"M73.6 116A2.4 2.4 0 1 0 78.4 116A2.4 2.4 0 1 0 73.6 116Z"],["#2E2523",null,0,1,"M81.6 120A2.4 2.4 0 1 0 86.4 120A2.4 2.4 0 1 0 81.6 120Z"],["#2E2523",null,0,1,"M90.6 121A2.4 2.4 0 1 0 95.4 121A2.4 2.4 0 1 0 90.6 121Z"],["#2E2523",null,0,1,"M99.6 118A2.4 2.4 0 1 0 104.4 118A2.4 2.4 0 1 0 99.6 118Z"],["#EF9C9C",null,0,0.6,"M65 106A5 5 0 1 0 75 106A5 5 0 1 0 65 106Z"],["#EF9C9C",null,0,0.6,"M105 106A5 5 0 1 0 115 106A5 5 0 1 0 105 106Z"],["#2E2523",null,0,1,"M62 62H118A4 4 0 0 1 122 66V68A4 4 0 0 1 118 72H62A4 4 0 0 1 58 68V66A4 4 0 0 1 62 62Z"],["#2E2523",null,0,1,"M73 22H107A5 5 0 0 1 112 27V61A5 5 0 0 1 107 66H73A5 5 0 0 1 68 61V27A5 5 0 0 1 73 22Z"],["#C8323E",null,0,1,"M68 52H112V61H68Z"],["#2F7A52",null,0,1,"M103 56A5 4 0 1 0 113 56A5 4 0 1 0 103 56Z"],["#C8323E",null,0,1,"M109 54A3 3 0 1 0 115 54A3 3 0 1 0 109 54Z"]]},"gifts":{"w":200,"h":160,"L":[["#C8323E",null,0,1,"M20 62H104A6 6 0 0 1 110 68V144A6 6 0 0 1 104 150H20A6 6 0 0 1 14 144V68A6 6 0 0 1 20 62Z"],["#A8262F",null,0,0.45,"M86 62H104A6 6 0 0 1 110 68V144A6 6 0 0 1 104 150H86A6 6 0 0 1 80 144V68A6 6 0 0 1 86 62Z"],["#E2B44E",null,0,1,"M54 62H70V150H54Z"],["#E2B44E",null,0,1,"M14 96H110V110H14Z"],["#E2B44E",null,0,1,"M62 62Q40 34 34 48Q32 62 62 62Z"],["#E2B44E",null,0,1,"M62 62Q84 34 90 48Q92 62 62 62Z"],["#C89B3C",null,0,1,"M56 60A6 6 0 1 0 68 60A6 6 0 1 0 56 60Z"],["#2F7A52",null,0,1,"M106 92H166A6 6 0 0 1 172 98V144A6 6 0 0 1 166 150H106A6 6 0 0 1 100 144V98A6 6 0 0 1 106 92Z"],["#256A45",null,0,0.6,"M156 92H166A6 6 0 0 1 172 98V144A6 6 0 0 1 166 150H156A6 6 0 0 1 150 144V98A6 6 0 0 1 156 92Z"],["#C8323E",null,0,1,"M130 92H142V150H130Z"],["#C8323E",null,0,1,"M100 114H172V125H100Z"],["#C8323E",null,0,1,"M136 92Q120 70 114 82Q112 94 136 92Z"],["#C8323E",null,0,1,"M136 92Q152 70 158 82Q160 94 136 92Z"],["#F3E6CF",null,0,1,"M121 48H157A5 5 0 0 1 162 53V87A5 5 0 0 1 157 92H121A5 5 0 0 1 116 87V53A5 5 0 0 1 121 48Z"],["#E4D2B0",null,0,0.6,"M151 48H157A5 5 0 0 1 162 53V87A5 5 0 0 1 157 92H151A5 5 0 0 1 146 87V53A5 5 0 0 1 151 48Z"],["#5B8FC9",null,0,1,"M134 48H144V92H134Z"],["#5B8FC9",null,0,1,"M116 64H162V73H116Z"],["#5B8FC9",null,0,1,"M139 48Q126 30 122 40Q122 50 139 48Z"],["#5B8FC9",null,0,1,"M139 48Q152 30 156 40Q156 50 139 48Z"]]},"sleigh":{"w":420,"h":130,"L":[[null,"ink",1.6,1,"M150 62Q220 78 300 82"],[null,"ink",1.6,1,"M64 58Q110 66 128 64"],["ink",null,0,1,"M12 62A28 11 0 1 0 68 62A28 11 0 1 0 12 62Z"],["ink",null,0,1,"M58 56Q70 36 76 32L84 36Q78 46 68 64Z"],["ink",null,0,1,"M73 32A9 6 0 1 0 91 32A9 6 0 1 0 73 32Z"],[null,"ink",3.4,1,"M78 28Q74 14 66 8M74 18L64 18M82 26Q84 12 80 4"],[null,"ink",4,1,"M24 68L6 80L-4 76M32 70L20 86M54 68L70 82L80 78M60 66L76 74"],[null,"ink",3.4,1,"M14 58Q4 54 0 58"],["#E0303C",null,0,1,"M86.4 32A4.6 4.6 0 1 0 95.6 32A4.6 4.6 0 1 0 86.4 32Z"],["ink",null,0,1,"M98 66A28 11 0 1 0 154 66A28 11 0 1 0 98 66Z"],["ink",null,0,1,"M144 60Q156 40 162 36L170 40Q164 50 154 68Z"],["ink",null,0,1,"M159 36A9 6 0 1 0 177 36A9 6 0 1 0 159 36Z"],[null,"ink",3.4,1,"M164 32Q160 18 152 12M160 22L150 22M168 30Q170 16 166 8"],[null,"ink",4,1,"M110 72L92 84L82 80M118 74L106 90M140 72L156 86L166 82M146 70L162 78"],[null,"ink",3.4,1,"M100 62Q90 58 86 62"],["ink",null,0,1,"M282 84L370 84Q384 84 386 70L390 44L372 46L364 62L300 62Q290 62 282 72Z"],[null,"ink",4,1,"M276 102L380 102Q396 102 398 88M300 84L296 102M360 84L364 102"],["ink",null,0,1,"M326 30H344A8 8 0 0 1 352 38V56A8 8 0 0 1 344 64H326A8 8 0 0 1 318 56V38A8 8 0 0 1 326 30Z"],["ink",null,0,1,"M324 22A10 10 0 1 0 344 22A10 10 0 1 0 324 22Z"],["ink",null,0,1,"M322 18Q334 0 350 10L346 18Z"],["ink",null,0,1,"M350 10A4 4 0 1 0 358 10A4 4 0 1 0 350 10Z"],["ink",null,0,1,"M353 40H369A5 5 0 0 1 374 45V57A5 5 0 0 1 369 62H353A5 5 0 0 1 348 57V45A5 5 0 0 1 353 40Z"],["ink",null,0,0.8,"M392.0 89.4L393.6 94.4L398.6 96.0L393.6 97.6L392.0 102.6L390.4 97.6L385.4 96.0L390.4 94.4Z"],["ink",null,0,0.8,"M404.0 85.2L405.2 88.8L408.8 90.0L405.2 91.2L404.0 94.8L402.8 91.2L399.2 90.0L402.8 88.8Z"],["ink",null,0,0.8,"M412.0 94.3L413.4 98.6L417.7 100.0L413.4 101.4L412.0 105.7L410.6 101.4L406.3 100.0L410.6 98.6Z"],["ink",null,0,0.8,"M398.0 106.0L399.0 109.0L402.0 110.0L399.0 111.0L398.0 114.0L397.0 111.0L394.0 110.0L397.0 109.0Z"],["ink",null,0,0.8,"M410.0 78.5L410.9 81.1L413.5 82.0L410.9 82.9L410.0 85.5L409.1 82.9L406.5 82.0L409.1 81.1Z"]]}};
+const ARTP = {};
+const artP = k => ARTP[k] || (ARTP[k] = ART[k].L.map(l => new Path2D(l[4])));
+// 그림 한 개: 아래 가운데가 (cx, by), 높이 h. out 이 있으면 스티커처럼 테두리를 둘러요
+function drawArt(x, k, cx, by, h, ink, out) {
+  const a = ART[k], s = h / a.h, P = artP(k);
+  x.save(); x.translate(cx - a.w * s / 2, by - h); x.scale(s, s); x.lineCap = 'round'; x.lineJoin = 'round';
+  if (out) { x.fillStyle = out; x.strokeStyle = out; a.L.forEach((l, i) => { x.lineWidth = (l[2] || 0) + 11 / s; x.stroke(P[i]); if (l[0]) x.fill(P[i]); }); }
+  a.L.forEach((l, i) => { x.globalAlpha = l[3]; if (l[0]) { x.fillStyle = l[0] === 'ink' ? ink : l[0]; x.fill(P[i]); } if (l[1]) { x.strokeStyle = l[1] === 'ink' ? ink : l[1]; x.lineWidth = l[2]; x.stroke(P[i]); } x.globalAlpha = 1; });
+  x.restore();
+}
+// 내리는 눈
+function snowfall(x, W, H, col) { let sd = 31; const r = () => (sd = (sd * 48271) % 2147483647) / 2147483647; x.fillStyle = col; for (let i = 0; i < 140; i++) { const px = r() * W, py = r() * H, rad = 1.8 + r() * 4.4; x.globalAlpha = .35 + r() * .65; x.beginPath(); x.arc(px, py, rad, 0, Math.PI * 2); x.fill(); } x.globalAlpha = 1; }
+// 눈 쌓인 언덕
+function ground(x, W, H, h, c) {
+  x.fillStyle = c[0]; x.beginPath(); x.moveTo(0, H); x.lineTo(0, H - h * .55); x.bezierCurveTo(W * .22, H - h * 1.15, W * .42, H - h * .5, W * .62, H - h * .75); x.bezierCurveTo(W * .8, H - h * .98, W * .9, H - h * .8, W, H - h * 1.05); x.lineTo(W, H); x.fill();
+  x.fillStyle = c[1]; x.beginPath(); x.moveTo(0, H); x.lineTo(0, H - h * .3); x.bezierCurveTo(W * .25, H - h * .62, W * .5, H - h * .18, W * .72, H - h * .42); x.bezierCurveTo(W * .86, H - h * .58, W * .94, H - h * .4, W, H - h * .5); x.lineTo(W, H); x.fill();
+}
+// 위: 매달린 방울 장식
+function baubles(x, W, y0, top, T) {
+  const cols = ['#E2B44E', '#C8323E', '#F6EAD6', '#E2B44E', '#C8323E', '#F6EAD6'];
+  [[.07, .55], [.15, .8], [.24, .5], [.76, .5], [.85, .8], [.93, .55]].forEach(([fx, fl], i) => {
+    const cx = W * fx, r = Math.min(25, (top - y0) * .19), cy = y0 + (top - y0 - r * 2.6) * fl + r;
+    x.strokeStyle = T.line; x.lineWidth = 1.4; x.beginPath(); x.moveTo(cx, y0); x.lineTo(cx, cy - r); x.stroke();
+    x.fillStyle = T.line; x.fillRect(cx - r * .32, cy - r - r * .4, r * .64, r * .45);
+    const g = x.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r); g.addColorStop(0, '#FFFFFF'); g.addColorStop(.25, cols[i]); g.addColorStop(1, cols[i]);
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1.2; x.beginPath(); x.ellipse(cx, cy, r, r * .32, 0, 0, Math.PI * 2); x.stroke();
+  });
+}
+// 위: 줄 전구
+function lights(x, W, y0, top, T) {
+  const n = 5, L = y0 + 6, R = W - y0 - 6, step = (R - L) / n, dip = Math.min(34, (top - y0) * .4), cols = ['#C8323E', '#E2B44E', '#2F7A52', '#5B8FC9'];
+  x.strokeStyle = '#3B3A36'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(L, y0 + 8);
+  for (let k = 0; k < n; k++) x.quadraticCurveTo(L + step * (k + .5), y0 + 8 + dip * 2, L + step * (k + 1), y0 + 8); x.stroke();
+  let c = 0;
+  for (let k = 0; k < n; k++) for (let q = 1; q <= 4; q++) {
+    const t = q / 5, a = L + step * k, px = a + step * t, py = y0 + 8 + 2 * t * (1 - t) * dip * 2, col = cols[c++ % 4];
+    const gl = x.createRadialGradient(px, py + 18, 0, px, py + 18, 30); gl.addColorStop(0, col + '55'); gl.addColorStop(1, col + '00'); x.fillStyle = gl; x.fillRect(px - 32, py - 12, 64, 64);
+    x.fillStyle = '#5A5850'; x.fillRect(px - 4.5, py, 9, 8);
+    x.fillStyle = col; x.beginPath(); x.ellipse(px, py + 19, 8.5, 13, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.ellipse(px - 2.6, py + 14, 2.3, 4.6, 0, 0, Math.PI * 2); x.fill();
+  }
+}
+// 위: 솔잎 갈런드와 리본
+function garland(x, W, y0, top, T) {
+  const n = 4, L = y0, R = W - y0, step = (R - L) / n, dip = Math.min(40, (top - y0) * .45), Y = y0 + 6;
+  const pt = (k, t) => { const a = L + step * k; return [a + step * t, Y + 2 * t * (1 - t) * dip * 2]; };
+  let sd = 5; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  x.lineCap = 'round';
+  for (let k = 0; k < n; k++) for (let q = 0; q <= 40; q++) {
+    const [px, py] = pt(k, q / 40);
+    [['#2C6A48', 2.6], ['#3F8A64', 2]].forEach(([col, w]) => { for (let z = 0; z < 3; z++) { const an = r() * Math.PI * 2, len = 8 + r() * 9; x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(an) * len, py + Math.sin(an) * len * .8); x.stroke(); } });
+  }
+  for (let k = 0; k < n; k++) [.3, .5, .7].forEach(t => { const [px, py] = pt(k, t); [[-5, 2], [4, 4], [0, -3]].forEach(([dx, dy]) => { x.fillStyle = '#C8323E'; x.beginPath(); x.arc(px + dx, py + dy + 4, 3.6, 0, Math.PI * 2); x.fill(); }); });
+  for (let k = 0; k <= n; k++) { const bx = L + step * k, by = Y + 2; bow(x, Math.min(Math.max(bx, y0 + 26), W - y0 - 26), by, 1); }
+}
+function bow(x, cx, cy, s) {
+  x.fillStyle = '#C8323E';
+  x.beginPath(); x.moveTo(cx, cy); x.bezierCurveTo(cx - 26 * s, cy - 20 * s, cx - 30 * s, cy + 10 * s, cx, cy); x.fill();
+  x.beginPath(); x.moveTo(cx, cy); x.bezierCurveTo(cx + 26 * s, cy - 20 * s, cx + 30 * s, cy + 10 * s, cx, cy); x.fill();
+  x.beginPath(); x.moveTo(cx - 3, cy); x.lineTo(cx - 14 * s, cy + 26 * s); x.lineTo(cx - 6 * s, cy + 24 * s); x.lineTo(cx + 1, cy + 2); x.fill();
+  x.beginPath(); x.moveTo(cx + 3, cy); x.lineTo(cx + 14 * s, cy + 26 * s); x.lineTo(cx + 6 * s, cy + 24 * s); x.lineTo(cx - 1, cy + 2); x.fill();
+  x.fillStyle = '#A8262F'; x.beginPath(); x.arc(cx, cy + 1, 5 * s, 0, Math.PI * 2); x.fill();
+}
+// 위: 달과 하늘을 나는 썰매
+function sky(x, W, y0, top, T) {
+  let s2 = 11; const r2 = () => (s2 = (s2 * 48271) % 2147483647) / 2147483647;
+  for (let i = 0; i < 30; i++) { x.globalAlpha = .35 + r2() * .6; spark(x, y0 + r2() * (W - 2 * y0), y0 + r2() * (top - y0 - 10), 2 + r2() * 5, T.t1); } x.globalAlpha = 1;
+  const mr = Math.min(30, (top - y0) * .3), mx = y0 + 30 + mr, my = y0 + 12 + mr;
+  const g = x.createRadialGradient(mx, my, mr * .5, mx, my, mr * 2.6); g.addColorStop(0, 'rgba(255,236,190,.28)'); g.addColorStop(1, 'rgba(255,236,190,0)'); x.fillStyle = g; x.fillRect(mx - mr * 3, my - mr * 3, mr * 6, mr * 6);
+  x.save(); x.beginPath(); x.rect(mx - mr * 2, my - mr * 2, mr * 4, mr * 4); x.arc(mx + mr * .45, my - mr * .25, mr * .9, 0, Math.PI * 2); x.clip('evenodd');
+  x.fillStyle = '#F6E3B4'; x.beginPath(); x.arc(mx, my, mr, 0, Math.PI * 2); x.fill(); x.restore();
+  const h = Math.min(top - y0 + 6, 140), a = ART.sleigh, w = a.w * h / a.h;
+  drawArt(x, 'sleigh', Math.min(W - y0 - 14 - w / 2, W * .62), y0 + 4 + h, h, T.ink, null);
+}
+
 // 틀 크기 계산 (여백·간격·글씨 칸은 슬라이더 값)
 function geo(o) {
-  const l = LAYS[o.lay] || LAYS.grid, FW = l.fw, m = o.m, g = o.g, top = m + 92;
+  const l = LAYS[o.lay] || LAYS.grid, FW = l.fw, m = o.m, g = o.g, top = m + 106;
   const cw = Math.round((FW - 2 * m - (l.cols - 1) * g) / l.cols), ch = Math.round(cw / l.ar);
   const FH = top + l.rows * ch + (l.rows - 1) * g + o.bh;
   return { l, FW, FH, m, g, top, cw, ch };
@@ -219,12 +297,15 @@ function drawFrame(cv, shots, o) {
   // 아주 고운 결 (종이·벨벳 느낌)
   x.fillStyle = T.grain; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) x.fillRect(rnd() * FW, rnd() * FH, 1.4, 1.4);
   // 안쪽 가는 테두리 두 줄
-  const bi = Math.max(7, m * .4); x.strokeStyle = T.line; x.globalAlpha = .75; x.lineWidth = 1.6; if (m >= 18) x.strokeRect(bi, bi, FW - 2 * bi, FH - 2 * bi); x.globalAlpha = .4; x.lineWidth = 1; if (m >= 18) x.strokeRect(bi + 5, bi + 5, FW - 2 * bi - 10, FH - 2 * bi - 10); x.globalAlpha = 1;
-  const dy = top / 2 + 2;
-  if (T.deco === 'sprig') { sprig(x, bi + 10, bi + 10, 1.25, Math.PI / 4, T.leaf, T.berry); sprig(x, FW - bi - 10, bi + 10, 1.25, Math.PI * 3 / 4, T.leaf, T.berry); }
-  if (T.deco === 'stars') { let s2 = 11; const r2 = () => (s2 = (s2 * 48271) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const px = r2() * FW, py = r2() * FH; x.globalAlpha = .25 + r2() * .55; spark(x, px, py, 2 + r2() * 5, T.t1); } x.globalAlpha = 1; }
-  if (T.deco === 'ring') { ring(x, 70 + m * .3, dy + 2, 27, T.leaf, T.berry); ring(x, FW - 70 - m * .3, dy + 2, 27, T.leaf, T.berry); }
-  orn(x, FW / 2, dy, Math.min(150, FW * .17), T.line);
+  const bi = Math.max(7, m * .4);
+  // 눈, 위 장식, 눈 언덕
+  snowfall(x, FW, FH, T.flake);
+  const gh = Math.max(36, Math.min(84, o.bh * .34));
+  ground(x, FW, FH, gh, T.ground);
+  if (T.top === 'baubles') { baubles(x, FW, bi, top, T); orn(x, FW / 2, top / 2 + 2, Math.min(130, FW * .14), T.line); }
+  if (T.top === 'sky') sky(x, FW, bi, top, T);
+  if (T.top === 'lights') lights(x, FW, bi, top, T);
+  if (T.top === 'garland') garland(x, FW, bi, top, T);
   for (let i = 0; i < 4; i++) {
     const c = i % l.cols, r = Math.floor(i / l.cols), px = m + c * (cw + g), py = top + r * (ch + g);
     rr(x, px - 6, py - 6, cw + 12, ch + 12, 6); x.fillStyle = T.mat; x.fill();
@@ -238,9 +319,17 @@ function drawFrame(cv, shots, o) {
   let fs = o.ts; x.font = ''; const fam = '"Cormorant Garamond", "Gowun Batang", serif'; x.font = '600 ' + fs + 'px ' + fam; while (fs > 20 && x.measureText(t1).width > FW - 2 * m - 20) { fs -= 2; x.font = '600 ' + fs + 'px ' + fam; }
   let fs2 = Math.round(o.ts * .4); const fam2 = '"Gowun Batang", serif';
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  const gap2 = two ? fs2 * .75 : 0, block = fs + (two ? fs2 + gap2 : 0), y0 = by + (o.bh - block) / 2;
-  x.fillStyle = T.t1; x.fillText(t1, FW / 2, y0 + fs / 2);
-  if (two) { x.font = '700 ' + fs2 + 'px ' + fam2; if ('letterSpacing' in x) x.letterSpacing = Math.round(fs2 * .28) + 'px'; while (fs2 > 14 && x.measureText(t2).width > FW - 2 * m - 20) { fs2 -= 2; x.font = '700 ' + fs2 + 'px ' + fam2; } x.fillStyle = T.t2; x.fillText(/^[\x00-\x7f]*$/.test(t2) ? t2.toUpperCase() : t2, FW / 2, y0 + fs + gap2 + fs2 / 2); if ('letterSpacing' in x) x.letterSpacing = '0px'; }
+  if (two) { x.font = '700 ' + fs2 + 'px ' + fam2; while (fs2 > 14 && x.measureText(t2).width * 1.25 > FW - 2 * m - 20) { fs2 -= 2; x.font = '700 ' + fs2 + 'px ' + fam2; } }
+  const gap2 = two ? fs2 * .75 : 0, block = fs + (two ? fs2 + gap2 : 0), y0 = by + Math.max(6, (o.bh - gh * .55 - block) / 2);
+  // 글씨 폭을 재서 양옆 남는 자리에 그림을 넣어요
+  x.font = '600 ' + fs + 'px ' + fam; let tw = x.measureText(t1).width;
+  if (two) { x.font = '700 ' + fs2 + 'px ' + fam2; tw = Math.max(tw, x.measureText(t2).width * 1.25); }
+  const aw = FW / 2 - tw / 2 - 10 - (bi + 6), base = FH - bi - gh * .22;
+  (T.arts || []).forEach((k, side) => { const A = ART[k], h = Math.min(o.bh - 4, base - by + 2, aw * A.h / A.w); if (h < 46) return; const cx = side ? FW - bi - 6 - aw / 2 : bi + 6 + aw / 2; drawArt(x, k, cx, base, h, T.ink, T.out); });
+  // 안쪽 가는 테두리 두 줄 (맨 위에)
+  x.strokeStyle = T.line; x.globalAlpha = .75; x.lineWidth = 1.6; if (m >= 18) x.strokeRect(bi, bi, FW - 2 * bi, FH - 2 * bi); x.globalAlpha = .4; x.lineWidth = 1; if (m >= 18) x.strokeRect(bi + 5, bi + 5, FW - 2 * bi - 10, FH - 2 * bi - 10); x.globalAlpha = 1;
+  x.font = '600 ' + fs + 'px ' + fam; x.fillStyle = T.t1; x.fillText(t1, FW / 2, y0 + fs / 2);
+  if (two) { x.font = '700 ' + fs2 + 'px ' + fam2; if ('letterSpacing' in x) x.letterSpacing = Math.round(fs2 * .28) + 'px'; x.fillStyle = T.t2; x.fillText(/^[\x00-\x7f]*$/.test(t2) ? t2.toUpperCase() : t2, FW / 2, y0 + fs + gap2 + fs2 / 2); if ('letterSpacing' in x) x.letterSpacing = '0px'; }
 }
 const fontsReady = (async () => { try { await Promise.all([document.fonts.load('600 64px "Gowun Batang"', PHRASES.join('') + '가나다라마바사아자차카타파하'), document.fonts.load('700 64px "Gowun Batang"', '가'), document.fonts.load('600 64px "Cormorant Garamond"', 'Merry Christmas 2026'), document.fonts.load('italic 500 20px "Cormorant Garamond"', 'Merry')]); } catch (e) {} })();
 
