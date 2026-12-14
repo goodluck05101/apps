@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>크리스마스 네컷</title>
+<meta name="description" content="링크만 누르면 바로 찍는 크리스마스 네컷 사진. 설치·가입 없이, 사진은 내 폰에만 저장돼요.">
+<meta name="theme-color" content="#2A1117">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="크리스마스 네컷">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@500;700;900&display=swap" crossorigin>
+<style>
+  :root{--red:#8E2A35;--deep:#2A1117;--green:#3F5D4C;--gold:#DDBF84;--cream:#FBF7F0;--ink:#2B1D1F}
+  *{box-sizing:border-box;min-width:0}
+  [hidden]{display:none!important}
+  html,body{margin:0;min-height:100%}
+  body{font-family:'Noto Sans KR',system-ui,sans-serif;font-size:19px;line-height:1.55;color:#fff;
+    background:radial-gradient(900px 600px at 50% -10%,#5c1c28,transparent 70%),radial-gradient(700px 500px at 50% 110%,#1d2a24,transparent 70%),var(--deep);background-attachment:fixed;
+    word-break:keep-all;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent}
+  .wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+  h1{font-family:'Gowun Dodum',serif;font-weight:400;font-size:1.9rem;letter-spacing:.04em;text-align:center;margin:4px 0 2px;color:var(--gold)}
+  h2{font-size:1.15rem;font-weight:900;margin:20px 0 8px}
+  .sub{text-align:center;opacity:.92;margin:0 0 10px}
+  .btn{font:inherit;font-weight:900;font-size:1.2rem;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;
+    padding:12px 16px;border-radius:18px;border:0;cursor:pointer;margin:12px 0;color:var(--ink);background:var(--gold);
+    box-shadow:0 4px 0 #a5864f,0 12px 26px rgba(0,0,0,.3);transition:transform .08s}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a5864f}
+  .btn.w{background:var(--cream);box-shadow:0 4px 0 #cdbfa8,0 12px 26px rgba(0,0,0,.25)}
+  .btn.sm{min-height:54px;font-size:1.05rem;margin:8px 0}
+  .btn:disabled{opacity:.5}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .card{background:var(--cream);color:var(--ink);border-radius:18px;padding:16px 18px;margin:12px 0;box-shadow:0 12px 26px rgba(0,0,0,.25)}
+  .card b{color:var(--red)}
+  .steps{margin:0;padding-left:1.3em}.steps li{margin:4px 0}
+  .pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .pick.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opt{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:3px solid transparent;border-radius:16px;padding:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:54px;justify-content:center}
+  .opt.on{border-color:var(--gold);background:rgba(255,255,255,.22)}
+  .opt canvas{width:100%;height:auto;border-radius:8px;display:block}
+  .opt span{font-weight:900;font-size:.92rem;text-align:center;line-height:1.25}
+  .prev{display:flex;justify-content:center;margin:10px 0 4px}
+  .prev canvas{max-height:46vh;max-height:46svh;max-width:100%;width:auto;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+  .inst{background:rgba(255,255,255,.12);border:2px dashed rgba(255,255,255,.55);border-radius:18px;padding:12px 16px;margin:14px 0;text-align:center}
+  .inst p{margin:2px 0}
+  /* 촬영 (화면 가득) */
+  .sv{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column}
+  .stage{position:relative;flex:1;min-height:0;overflow:hidden}
+  .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .stage video.mir{transform:scaleX(-1)}
+  .guide{position:absolute;border:3px solid rgba(255,255,255,.95);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none}
+  .cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(40vw,34vh);font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6);pointer-events:none}
+  .cd b{animation:pop .95s ease-out both}
+  @keyframes pop{0%{transform:scale(1.7);opacity:0}25%{opacity:1}100%{transform:scale(.9);opacity:.35}}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .4s}
+  .flash.on{opacity:1;transition:none}
+  .tbar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;z-index:5;gap:8px}
+  .chipb{font:inherit;font-weight:900;font-size:1rem;border:0;border-radius:99px;padding:9px 15px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+  .bbar{flex:none;background:#0b0b10;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
+  .thumbs{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;align-items:center}
+  .thumbs div{border-radius:6px;border:2px dashed rgba(255,255,255,.4);overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:900;color:rgba(255,255,255,.7);aspect-ratio:var(--ar);max-height:76px}
+  .thumbs img{width:100%;height:100%;object-fit:cover}
+  .shut{flex:none;width:66px;height:66px;border-radius:50%;border:0;background:#fff;box-shadow:0 0 0 4px #0b0b10,0 0 0 7px #fff;cursor:pointer;margin:6px 10px;font-size:0}
+  .shut:active{transform:scale(.9)}
+  .shut:disabled{background:#ff4d5e}
+  .fxbar{position:absolute;left:0;right:0;bottom:6px;z-index:5;display:flex;gap:10px;justify-content:center;overflow-x:auto;padding:4px 8px;scrollbar-width:none}
+  .fxbar::-webkit-scrollbar{display:none}
+  .fxi{flex:none;font:inherit;background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:.82rem;font-weight:700;width:56px}
+  .fxi span{display:block;border-radius:50%}
+  .fxi svg{width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:block}
+  .fxi.on svg{border:3px solid var(--gold);box-shadow:0 0 0 2px #000}
+  .fxi.on{color:var(--gold);font-weight:900}
+  .sv.land .fxbar{left:auto;right:6px;top:60px;bottom:6px;flex-direction:column;justify-content:center;width:70px;padding:0}
+  .hint{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));text-align:center;z-index:5;pointer-events:none}
+  .hint span{background:rgba(0,0,0,.55);color:#fff;font-weight:700;padding:4px 14px;border-radius:99px;font-size:.95rem}
+  /* 꾸미기 */
+  .done{display:flex;justify-content:center;position:sticky;top:0;z-index:5;padding:8px 0;background:linear-gradient(var(--deep) 85%,transparent)}
+  .done img{max-width:100%;max-height:52vh;max-height:52svh;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.45);-webkit-touch-callout:default}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{font:inherit;font-weight:700;font-size:1rem;min-height:48px;padding:6px 14px;border-radius:99px;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+  .chips button.on{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:900}
+  .chips.ph button{font-family:'Gowun Dodum',serif;font-size:1.08rem}
+  .inp{width:100%;font:inherit;font-size:1.1rem;padding:12px 14px;border-radius:14px;border:2px solid #fff;margin:8px 0 0;min-height:54px;color:var(--ink);background:#fff}
+  .sl{display:grid;grid-template-columns:7.2em minmax(0,1fr);align-items:center;gap:10px;margin:10px 0}
+  .sl label{font-weight:700}
+  .sl input{width:100%;height:36px;accent-color:var(--gold)}
+  .tip{text-align:center;font-size:.98rem;opacity:.95;margin:6px 0}
+  .mod{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+  .mod .card{width:min(520px,100%);margin:0 0 calc(10px + env(safe-area-inset-bottom))}
+  .mod h3{margin:0 0 6px;font-size:1.25rem}
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:900;padding:12px 20px;border-radius:99px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:90;text-align:center;max-width:92vw}
+  .snow{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+  .snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.28;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(110vh)}}
+  @media (prefers-reduced-motion:reduce){.snow{display:none}.cd b{animation:none}}
+  @media (min-width:900px){ .wrap{max-width:720px} .done img{max-height:70vh} }
+  @media (orientation:landscape) and (max-height:560px){ .bbar{padding:6px 12px} .shut{width:64px;height:64px} .thumbs{max-width:50%} }
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<div class="wrap" id="app"><h1>크리스마스 네컷</h1><p class="sub">불러오는 중이에요…</p></div>
+<div id="mods"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const app = $('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const UA = navigator.userAgent || '';
+const IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const KAKAO = /KAKAOTALK/i.test(UA);
+const INAPP = KAKAO || /NAVER\(|BAND\/|Instagram|FBAN|FBAV|Line\//i.test(UA);
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const SEC = 3; // 한 장마다 세는 초
+
+/* ---------- 설정 (이 폰에만 기억) ---------- */
+const PHRASES = ['기쁘다 구주 오셨네', 'Merry Christmas', '메리 크리스마스', '성탄을 축하합니다', '사랑합니다'];
+const DEF = { th: 0, lay: 'grid', t1: PHRASES[0], t2: '2026 성탄절', m: 40, g: 22, ts: 64, bh: 220, fx: 'none' };
+const S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem('xmas4') || '{}')); } catch (e) {}
+const keep = () => { try { localStorage.setItem('xmas4', JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- 틀 네 가지 ---------- */
+const THEMES = [
+  { n: '와인 골드', bg: ['#6A1B27', '#3E0E17'], glow: 'rgba(255,214,170,.10)', line: '#C9A86A', mat: '#F7F1E6', t1: '#E2C489', t2: '#EFE3CF', grain: 'rgba(255,255,255,.035)', deco: 'sprig', leaf: '#C9A86A', berry: '#E2C489' },
+  { n: '한밤 네이비', bg: ['#1B2A44', '#0C1424'], glow: 'rgba(190,210,255,.10)', line: '#BFA977', mat: '#F4F1EA', t1: '#E9D5A6', t2: '#B9C4D8', grain: 'rgba(255,255,255,.035)', deco: 'stars', leaf: '#BFA977', berry: '#E9D5A6' },
+  { n: '아이보리', bg: ['#F8F3EA', '#EEE5D4'], glow: 'rgba(255,255,255,.55)', line: '#C8B48C', mat: '#FFFFFF', t1: '#2F4A3B', t2: '#9A3A3A', grain: 'rgba(90,70,40,.045)', deco: 'sprig', leaf: '#6F8C76', berry: '#A8413F' },
+  { n: '세이지 숲', bg: ['#34503F', '#1E3327'], glow: 'rgba(240,230,200,.09)', line: '#CFB27A', mat: '#F5EFE3', t1: '#E6CD96', t2: '#EEE7D7', grain: 'rgba(255,255,255,.035)', deco: 'ring', leaf: '#CFB27A', berry: '#E6CD96' }
+];
+const LAYS = { grid: { n: '네모 (사진 크게)', cols: 2, rows: 2, ar: 3 / 4, fw: 1000 }, strip: { n: '길쭉하게', cols: 1, rows: 4, ar: 5 / 4, fw: 800 } };
+const L = () => LAYS[S.lay] || LAYS.grid;
+
+function star(x, cx, cy, r, col) { x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .45 : r; x.lineTo(cx + q * Math.cos(a), cy + q * Math.sin(a)); } x.closePath(); x.fillStyle = col; x.fill(); }
+// 가는 네 갈래 반짝임
+function spark(x, cx, cy, r, col) { x.beginPath(); for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + k * Math.PI / 4, q = k % 2 ? r * .18 : r; x.lineTo(cx + q * Math.cos(a), cy + q * Math.sin(a)); } x.closePath(); x.fillStyle = col; x.fill(); }
+// 가운데 장식: 가는 선 ── ✦ ──
+function orn(x, cx, cy, w, col) { x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.moveTo(cx - w, cy); x.lineTo(cx - 32, cy); x.moveTo(cx + 32, cy); x.lineTo(cx + w, cy); x.stroke(); [[-w, 0], [w, 0]].forEach(([d]) => { x.beginPath(); x.arc(cx + d, cy, 2.6, 0, Math.PI * 2); x.fillStyle = col; x.fill(); }); spark(x, cx, cy, 22, col); spark(x, cx - 18, cy - 11, 6, col); spark(x, cx + 18, cy - 11, 6, col); }
+// 선으로 그린 솔가지 (모서리용)
+function sprig(x, cx, cy, s, rot, col, ber) {
+  x.save(); x.translate(cx, cy); x.rotate(rot); x.strokeStyle = col; x.lineCap = 'round'; x.lineWidth = 2 * s;
+  x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(40 * s, -6 * s, 86 * s, -2 * s); x.stroke();
+  x.lineWidth = 1.5 * s;
+  for (let k = 0; k < 9; k++) { const t = 8 + k * 9, y0 = -t * .045; [-1, 1].forEach(side => { x.beginPath(); x.moveTo(t * s, y0 * s); x.lineTo((t + 9) * s, (y0 + side * 11) * s); x.stroke(); }); }
+  [[20, 8], [28, 13], [14, 14]].forEach(([a, b]) => { x.beginPath(); x.arc(a * s, b * s, 3.4 * s, 0, Math.PI * 2); x.fillStyle = ber; x.fill(); });
+  x.restore();
+}
+// 가는 리스(둥근 화환)
+function ring(x, cx, cy, r, col, ber) { x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke(); for (let k = 0; k < 18; k++) { const a = k * Math.PI / 9, px = cx + r * Math.cos(a), py = cy + r * Math.sin(a); x.save(); x.translate(px, py); x.rotate(a + Math.PI / 2); x.beginPath(); x.ellipse(0, 0, 6, 2.3, .5, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.restore(); } [[-.5], [.1], [.7]].forEach(([d]) => { const a = Math.PI / 2 + d; x.beginPath(); x.arc(cx + r * Math.cos(a), cy + r * Math.sin(a), 3.2, 0, Math.PI * 2); x.fillStyle = ber; x.fill(); }); }
+function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+
+// 틀 크기 계산 (여백·간격·글씨 칸은 슬라이더 값)
+function geo(o) {
+  const l = LAYS[o.lay] || LAYS.grid, FW = l.fw, m = o.m, g = o.g, top = m + 92;
+  const cw = Math.round((FW - 2 * m - (l.cols - 1) * g) / l.cols), ch = Math.round(cw / l.ar);
+  const FH = top + l.rows * ch + (l.rows - 1) * g + o.bh;
+  return { l, FW, FH, m, g, top, cw, ch };
+}
+function drawFrame(cv, shots, o) {
+  o = o || S; const T = THEMES[o.th] || THEMES[0], { l, FW, FH, m, g, top, cw, ch } = geo(o);
+  cv.width = FW; cv.height = FH; const x = cv.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 0, FH); gr.addColorStop(0, T.bg[0]); gr.addColorStop(1, T.bg[1]); x.fillStyle = gr; x.fillRect(0, 0, FW, FH);
+  const gl = x.createRadialGradient(FW / 2, 0, 0, FW / 2, 0, FW * .9); gl.addColorStop(0, T.glow); gl.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gl; x.fillRect(0, 0, FW, FH);
+  // 아주 고운 결 (종이·벨벳 느낌)
+  x.fillStyle = T.grain; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) x.fillRect(rnd() * FW, rnd() * FH, 1.4, 1.4);
+  // 안쪽 가는 테두리 두 줄
+  const bi = Math.max(7, m * .4); x.strokeStyle = T.line; x.globalAlpha = .75; x.lineWidth = 1.6; if (m >= 18) x.strokeRect(bi, bi, FW - 2 * bi, FH - 2 * bi); x.globalAlpha = .4; x.lineWidth = 1; if (m >= 18) x.strokeRect(bi + 5, bi + 5, FW - 2 * bi - 10, FH - 2 * bi - 10); x.globalAlpha = 1;
+  const dy = top / 2 + 2;
+  if (T.deco === 'sprig') { sprig(x, bi + 10, bi + 10, 1.25, Math.PI / 4, T.leaf, T.berry); sprig(x, FW - bi - 10, bi + 10, 1.25, Math.PI * 3 / 4, T.leaf, T.berry); }
+  if (T.deco === 'stars') { let s2 = 11; const r2 = () => (s2 = (s2 * 48271) % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const px = r2() * FW, py = r2() * FH; x.globalAlpha = .25 + r2() * .55; spark(x, px, py, 2 + r2() * 5, T.t1); } x.globalAlpha = 1; }
+  if (T.deco === 'ring') { ring(x, 70 + m * .3, dy + 2, 27, T.leaf, T.berry); ring(x, FW - 70 - m * .3, dy + 2, 27, T.leaf, T.berry); }
+  orn(x, FW / 2, dy, Math.min(150, FW * .17), T.line);
+  for (let i = 0; i < 4; i++) {
+    const c = i % l.cols, r = Math.floor(i / l.cols), px = m + c * (cw + g), py = top + r * (ch + g);
+    rr(x, px - 6, py - 6, cw + 12, ch + 12, 6); x.fillStyle = T.mat; x.fill();
+    x.save(); rr(x, px, py, cw, ch, 3); x.clip();
+    if (shots && shots[i]) x.drawImage(shots[i], px, py, cw, ch);
+    else { x.fillStyle = '#e9e8ec'; x.fillRect(px, py, cw, ch); x.fillStyle = '#c9c8cf'; const cx = px + cw / 2, cy = py + ch / 2, u = Math.min(cw, ch) / 6; x.beginPath(); x.arc(cx, cy - u * .6, u, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(cx, cy + u * 2.3, u * 2.1, u * 1.8, 0, Math.PI, 0); x.fill(); }
+    x.restore();
+  }
+  // 아래 글씨
+  const by = top + l.rows * ch + (l.rows - 1) * g, t1 = String(o.t1 || ''), t2 = String(o.t2 || '').trim(), two = !!t2;
+  let fs = o.ts; const fam = '"Gowun Dodum", serif'; x.font = fs + 'px ' + fam; while (fs > 20 && x.measureText(t1).width > FW - 2 * m - 20) { fs -= 2; x.font = fs + 'px ' + fam; }
+  let fs2 = Math.round(o.ts * .42); const fam2 = '"Noto Sans KR", sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const gap2 = two ? fs2 * .75 : 0, block = fs + (two ? fs2 + gap2 : 0), y0 = by + (o.bh - block) / 2;
+  x.fillStyle = T.t1; x.fillText(t1, FW / 2, y0 + fs / 2);
+  if (two) { x.font = '500 ' + fs2 + 'px ' + fam2; if ('letterSpacing' in x) x.letterSpacing = Math.round(fs2 * .22) + 'px'; while (fs2 > 14 && x.measureText(t2).width > FW - 2 * m - 20) { fs2 -= 2; x.font = '500 ' + fs2 + 'px ' + fam2; } x.fillStyle = T.t2; x.fillText(t2, FW / 2, y0 + fs + gap2 + fs2 / 2); if ('letterSpacing' in x) x.letterSpacing = '0px'; }
+}
+const fontsReady = (async () => { try { await Promise.all([document.fonts.load('64px "Gowun Dodum"', PHRASES.join('') + '가나다라마바사아자차카타파하'), document.fonts.load('500 36px "Noto Sans KR"', '2026 성탄절')]); } catch (e) {} })();
+
+/* ---------- 효과 (블러 없이 색만 바꿔요) ---------- */
+const FX = [{ k: 'none', n: '원본' }, { k: 'bright', n: '밝게' }, { k: 'warm', n: '따뜻하게' }, { k: 'clear', n: '선명하게' }, { k: 'film', n: '필름' }, { k: 'mono', n: '흑백' }];
+const FXCSS = { none: 'none', bright: 'brightness(1.13) contrast(1.04) saturate(1.06)', warm: 'brightness(1.05) contrast(1.03) saturate(1.12) sepia(.18)', clear: 'brightness(1.02) contrast(1.16) saturate(1.25)', film: 'brightness(1.04) contrast(1.1) saturate(.82) sepia(.16)', mono: 'brightness(1.05) contrast(1.1) grayscale(1)' };
+const FACE = '<svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" fill="#7fb6e8"/><rect y="30" width="46" height="16" fill="#3f8a4f"/><circle cx="23" cy="22" r="11" fill="#f2c9a0"/><path d="M12 19a11 11 0 0 1 22 0q-11-7-22 0z" fill="#4a3426"/><circle cx="19" cy="22" r="1.4" fill="#222"/><circle cx="27" cy="22" r="1.4" fill="#222"/><path d="M18.5 26q4.5 4 9 0" stroke="#c0392b" stroke-width="1.6" fill="none"/><path d="M8 46q15-16 30 0z" fill="#c8344a"/></svg>';
+const FXP = { bright: [1.13, 1.04, 1.06, 0], warm: [1.05, 1.03, 1.12, .18], clear: [1.02, 1.16, 1.25, 0], film: [1.04, 1.1, .82, .16], mono: [1.05, 1.1, 0, 0] };
+function applyFx(src, k) {
+  const P = FXP[k]; if (!P) return src;
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, [br, ct, sa, se] = P;
+  for (let i = 0; i < p.length; i += 4) {
+    let r = p[i] * br, g = p[i + 1] * br, b = p[i + 2] * br;
+    r = (r - 128) * ct + 128; g = (g - 128) * ct + 128; b = (b - 128) * ct + 128;
+    const l = .299 * r + .587 * g + .114 * b; r = l + (r - l) * sa; g = l + (g - l) * sa; b = l + (b - l) * sa;
+    if (se) { const sr = .393 * r + .769 * g + .189 * b, sg = .349 * r + .686 * g + .168 * b, sb = .272 * r + .534 * g + .131 * b; r += (sr - r) * se; g += (sg - g) * se; b += (sb - b) * se; }
+    p[i] = r < 0 ? 0 : r > 255 ? 255 : r; p[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g; p[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+  x.putImageData(d, 0, 0); return c;
+}
+
+/* ---------- 소리 ---------- */
+let AC = null;
+const ac = () => (AC = AC || new (window.AudioContext || window.webkitAudioContext)());
+function beep(f, d, v) { try { const a = ac(), o = a.createOscillator(), gn = a.createGain(); o.frequency.value = f; gn.gain.value = v || .15; o.connect(gn); gn.connect(a.destination); const t = a.currentTime; gn.gain.exponentialRampToValueAtTime(.001, t + d); o.start(t); o.stop(t + d); } catch (e) {} }
+function shutter() { try { const a = ac(), n = a.sampleRate * .12, b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(), gn = a.createGain(); gn.gain.value = .35; s.buffer = b; s.connect(gn); gn.connect(a.destination); s.start(); } catch (e) {} }
+function toast(t, ms) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600); }
+
+// 눈 내리기
+(() => { let h = ''; for (let i = 0; i < 24; i++) { const z = 4 + Math.random() * 6; h += `<i style="left:${Math.random() * 100}%;width:${z}px;height:${z}px;animation-duration:${8 + Math.random() * 10}s;animation-delay:${-Math.random() * 18}s"></i>`; } $('snow').innerHTML = h; })();
+
+/* ---------- 앱으로 설치 (인터넷 없이도 열려요) ---------- */
+let installEvt = null, popShown = false;
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; maybeInstallPopup(); });
+window.addEventListener('appinstalled', () => { installEvt = null; closeMod(); const b = $('instbox'); if (b) b.hidden = true; toast('홈 화면에 앱이 생겼어요!'); });
+function closeMod() { $('mods').innerHTML = ''; }
+async function doInstall() { const ev = installEvt; if (!ev) return installPopup(); ev.prompt(); try { await ev.userChoice; } catch (e) {} installEvt = null; closeMod(); }
+function installPopup() {
+  $('mods').innerHTML = `<div class="mod" id="mod"><div class="card">
+    <h3>📲 앱으로 설치할까요?</h3>
+    <p style="margin:0 0 6px">설치하면 홈 화면에 생기고, <b>인터넷이 없어도</b> 열려요.</p>
+    ${!IOS && installEvt ? `<button class="btn" id="mi">설치하기</button>`
+      : IOS ? `<ol class="steps"><li>화면 아래(또는 위)의 <b>공유 단추</b>를 눌러요</li><li><b>‘홈 화면에 추가’</b>를 눌러요</li></ol>`
+      : `<ol class="steps"><li>오른쪽 위 <b>⋮</b>를 눌러요</li><li><b>‘앱 설치’</b> 또는 <b>‘홈 화면에 추가’</b>를 눌러요</li></ol>`}
+    <button class="btn w sm" id="mx">나중에 할게요</button></div></div>`;
+  $('mx').onclick = () => { closeMod(); try { sessionStorage.setItem('xmas4_pop', '1'); } catch (e) {} };
+  if ($('mi')) $('mi').onclick = doInstall;
+  $('mod').onclick = e => { if (e.target.id === 'mod') closeMod(); };
+}
+function maybeInstallPopup() {
+  if (STANDALONE || INAPP || popShown || !$('homeok')) return;
+  try { if (sessionStorage.getItem('xmas4_pop')) return; } catch (e) {}
+  if (!IOS && !installEvt) return; // 안드로이드는 설치 준비가 되면 띄워요
+  popShown = true; setTimeout(() => { if ($('homeok')) installPopup(); }, 900);
+}
+
+/* ---------- 첫 화면: 틀 색·모양 고르기 ---------- */
+function thumbCanvas(o, w) { const c = document.createElement('canvas'); drawFrame(c, null, o); const t = document.createElement('canvas'); t.width = w; t.height = Math.round(c.height * w / c.width); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height); return t; }
+function home() {
+  stopCam(); closeMod();
+  if (KAKAO) {
+    app.innerHTML = `<h1>크리스마스 네컷</h1>
+      <div class="card"><p style="margin:0 0 6px"><b>크롬이나 사파리로 열어야</b> 카메라가 켜져요.</p><p style="margin:0">아래 노란 버튼을 눌러 주세요.</p></div>
+      <button class="btn" id="ext">크롬·사파리로 열기</button>
+      <div class="card"><p style="margin:0 0 6px">버튼이 안 되면:</p><ol class="steps">
+      <li>화면 ${IOS ? '오른쪽 아래' : '오른쪽 위'}의 <b>⋮ 또는 공유 단추</b>를 눌러요</li><li><b>다른 브라우저로 열기</b>를 눌러요</li></ol></div>`;
+    $('ext').onclick = openExternal; setTimeout(openExternal, 400); return;
+  }
+  app.innerHTML = `<h1 id="homeok">크리스마스 네컷</h1>
+    <p class="sub">틀을 고르고 찍기를 누르면 ${SEC}초마다 네 장이 찍혀요</p>
+    <div class="prev"><canvas id="pv"></canvas></div>
+    <h2>틀 색</h2><div class="pick" id="pth"></div>
+    <h2>모양</h2><div class="pick two" id="ply"></div>
+    <button class="btn" id="go">📷 사진 찍기</button>
+    ${STANDALONE || INAPP ? '' : `<div class="inst" id="instbox"><p>📲 앱으로 설치하면 <b>인터넷 없이도</b> 열려요</p><button class="btn w sm" id="insb">앱으로 설치하기</button></div>`}
+    <div class="card"><ol class="steps">
+      <li>찍기를 누르고 카메라를 <b>허용</b>해 주세요</li>
+      <li><b>${SEC}초</b>씩 세고 <b>네 장</b>을 저절로 찍어요</li>
+      <li>효과·글씨를 고르고 <b>저장하기</b>를 눌러요. 사진은 <b>내 폰에만</b> 남아요</li></ol></div>`;
+  const paint = () => {
+    $('pth').innerHTML = THEMES.map((t, i) => `<button class="opt ${S.th === i ? 'on' : ''}" data-i="${i}"><i></i><span>${t.n}</span></button>`).join('');
+    [...$('pth').children].forEach((b, i) => b.replaceChild(thumbCanvas(Object.assign({}, S, { th: i, t2: '' }), 110), b.querySelector('i')));
+    $('ply').innerHTML = Object.keys(LAYS).map(k => `<button class="opt ${S.lay === k ? 'on' : ''}" data-k="${k}"><span>${LAYS[k].n}</span></button>`).join('');
+    drawFrame($('pv'), null);
+  };
+  $('pth').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; S.th = +b.dataset.i; keep(); paint(); };
+  $('ply').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; S.lay = b.dataset.k; keep(); paint(); };
+  paint(); fontsReady.then(() => { if ($('pv')) paint(); });
+  $('go').onclick = shoot;
+  if ($('insb')) $('insb').onclick = doInstall;
+  maybeInstallPopup();
+}
+function openExternal() { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); }
+
+/* ---------- 촬영 (화면 가득, 찍히는 칸은 흰 테두리 안) ---------- */
+let stream = null, facing = 'user', raw = [], busy = false;
+function stopCam() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+async function startCam() {
+  stopCam(); const v = $('vid');
+  stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+  v.srcObject = stream; v.classList.toggle('mir', facing === 'user'); await v.play().catch(() => {}); placeGuide();
+}
+function guideRect() {
+  const st = $('stg'); if (!st) return null; const W = st.clientWidth, H = st.clientHeight, ar = L().ar, land = W > H;
+  const sv = st.closest('.sv'); if (sv) sv.classList.toggle('land', land);
+  // 위 단추줄과 효과 아이콘 줄을 비켜서, 남는 곳에 최대한 크게
+  const t = 54, b = land ? 8 : 84, lft = land ? 8 : 8, rgt = land ? 84 : 8;
+  const aw = W - lft - rgt, ah = H - t - b;
+  let gw = aw, gh = gw / ar; if (gh > ah) { gh = ah; gw = gh * ar; }
+  return { x: lft + (aw - gw) / 2, y: t + (ah - gh) / 2, w: gw, h: gh, W, H };
+}
+function placeGuide() { const r = guideRect(), g = $('gd'); if (!r || !g) return; Object.assign(g.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); }
+window.addEventListener('resize', placeGuide);
+function shootView() {
+  app.innerHTML = `<div class="sv" style="--ar:${L().ar}">
+    <div class="stage" id="stg"><video id="vid" playsinline muted autoplay></video><div class="guide" id="gd"></div>
+      <div class="cd" id="cd"></div><div class="flash" id="fl"></div>
+      <div class="tbar"><button class="chipb" id="back">✕ 처음으로</button><span class="chipb" id="bd">1 / 4</span><button class="chipb" id="flip">↺ 앞·뒤</button></div>
+      <div class="hint"><span id="msg">흰 칸 안에 맞추고 동그라미를 눌러요</span></div>
+      <div class="fxbar" id="fxb">${FX.map(f => `<button class="fxi" data-k="${f.k}"><span style="filter:${FXCSS[f.k]}">${FACE}</span>${f.n}</button>`).join('')}</div></div>
+    <div class="bbar"><div class="thumbs" id="th">${[1, 2, 3, 4].map(n => `<div>${n}</div>`).join('')}</div><button class="shut" id="snap" aria-label="찍기"></button></div></div>`;
+  const fxMark = () => { [...$('fxb').children].forEach(b => b.classList.toggle('on', b.dataset.k === S.fx)); $('vid').style.filter = FXCSS[S.fx] || 'none'; };
+  $('fxb').onclick = e => { const b = e.target.closest('.fxi'); if (!b) return; S.fx = b.dataset.k; keep(); fxMark(); };
+  fxMark();
+  $('snap').onclick = run4; $('back').onclick = () => { busy = false; home(); };
+  $('flip').onclick = async () => { if (busy) return; facing = facing === 'user' ? 'environment' : 'user'; try { await startCam(); } catch (e) { toast('카메라를 바꾸지 못했어요'); } };
+  setTimeout(placeGuide, 50);
+}
+async function shoot() {
+  raw = []; beep(880, .05, .01);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return noCam('nosupport');
+  shootView();
+  try { await startCam(); } catch (e) { return noCam(e && e.name); }
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function maxW() { const G = geo(S); return G.cw * 2; } // 넉넉한 해상도로 담아요
+function grab() {
+  const v = $('vid'), r = guideRect(); const vw = v.videoWidth, vh = v.videoHeight; if (!vw || !r) return null;
+  const sc = Math.max(r.W / vw, r.H / vh), ox = (r.W - vw * sc) / 2, oy = (r.H - vh * sc) / 2, sw = r.w / sc, sh = r.h / sc;
+  let sx = (r.x - ox) / sc; const sy = (r.y - oy) / sc;
+  if (facing === 'user') sx = vw - sx - sw; // 거울 화면이라 좌우를 맞춰요
+  const c = document.createElement('canvas'); c.width = Math.min(maxW(), Math.round(sw)); c.height = Math.round(c.width / L().ar); const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  if (facing === 'user') { x.translate(c.width, 0); x.scale(-1, 1); }
+  x.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c;
+}
+async function run4() {
+  if (busy) return; busy = true; $('snap').disabled = true; $('flip').disabled = true; raw = [];
+  for (let i = 0; i < 4; i++) {
+    if (!busy || !$('cd')) return;
+    $('bd').textContent = `${i + 1} / 4`; $('msg').textContent = `${i + 1}번째, 웃어 주세요!`;
+    for (let s = SEC; s >= 1; s--) { if (!$('cd')) return; $('cd').innerHTML = `<b>${s}</b>`; beep(s === 1 ? 1320 : 880, .12); await wait(1000); }
+    if (!$('cd')) return;
+    $('cd').innerHTML = ''; const c = grab(); shutter();
+    const fl = $('fl'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 60);
+    if (c) { raw.push(c); const d = $('th').children[i]; d.innerHTML = ''; const im = new Image(); im.src = c.toDataURL('image/jpeg', .6); d.appendChild(im); }
+    await wait(700);
+  }
+  busy = false; stopCam(); if (raw.length === 4) edit(); else { toast('사진을 다 찍지 못했어요. 다시 해 주세요'); home(); }
+}
+
+/* ---------- 카메라가 안 켜질 때: 폰 카메라로 한 장씩 ---------- */
+function noCam(why) {
+  stopCam(); raw = []; busy = false;
+  const denied = why === 'NotAllowedError' || why === 'SecurityError';
+  app.innerHTML = `<h1>크리스마스 네컷</h1>
+    <div class="card">${denied ? `<p style="margin:0 0 6px"><b>카메라가 막혀 있어요.</b></p><p style="margin:0">주소창 옆 자물쇠(또는 ‘가가’)를 눌러 <b>카메라 허용</b>으로 바꾸고 다시 해 주세요.</p>`
+      : `<p style="margin:0">${INAPP ? '이 앱 안에서는 카메라가 안 켜질 수 있어요. <b>크롬이나 사파리로 열면</b> 바로 찍을 수 있어요.' : '이 폰에서는 화면 카메라가 안 켜져요.'}</p>`}</div>
+    <button class="btn" id="re">다시 해 보기</button>
+    <div class="card"><p style="margin:0 0 8px">아니면 <b>폰 카메라로 한 장씩</b> 찍어도 돼요.</p>
+      <div class="thumbs" id="th" style="--ar:${L().ar}">${[1, 2, 3, 4].map(n => `<div style="border-color:#caa;color:#a88">${n}</div>`).join('')}</div></div>
+    <label class="btn" style="background:#fff">📷 <span id="pl">1번째 사진 찍기</span><input type="file" accept="image/*" capture="user" id="fi" hidden></label>
+    <button class="btn w sm" id="back">처음으로</button>`;
+  $('re').onclick = shoot; $('back').onclick = home;
+  $('fi').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const im = new Image(); im.onload = () => {
+      const ar = L().ar, vw = im.naturalWidth, vh = im.naturalHeight; let sw = vw, sh = vh; if (vw / vh > ar) sw = vh * ar; else sh = vw / ar;
+      const c = document.createElement('canvas'); c.width = Math.min(maxW(), Math.round(sw)); c.height = Math.round(c.width / ar);
+      c.getContext('2d').drawImage(im, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+      const i = raw.length; raw.push(c); const d = $('th').children[i]; d.innerHTML = ''; const t = new Image(); t.src = c.toDataURL('image/jpeg', .6); d.appendChild(t);
+      URL.revokeObjectURL(im.src);
+      if (raw.length >= 4) edit(); else $('pl').textContent = `${raw.length + 1}번째 사진 찍기`;
+    }; im.src = URL.createObjectURL(f); };
+}
+
+/* ---------- 찍은 뒤: 효과·틀·글씨·여백 고르고 저장 ---------- */
+let outBlob = null, outUrl = '', fxCache = {}, rTimer = 0;
+const SL = [
+  { k: 'm', n: '바깥 여백', min: 10, max: 80 },
+  { k: 'g', n: '사진 사이', min: 4, max: 60 },
+  { k: 'ts', n: '글씨 크기', min: 30, max: 110 },
+  { k: 'bh', n: '글씨 칸 높이', min: 110, max: 420 }
+];
+async function edit() {
+  fxCache = {};
+  app.innerHTML = `<div class="done"><img id="out" alt="완성된 크리스마스 네컷 사진"></div>
+    <button class="btn" id="sv">⬇ 사진 저장하기</button>
+    <p class="tip">저장이 안 되면 <b>사진을 손가락으로 꾹</b> 누르고 ‘이미지 저장’을 눌러 주세요</p>
+    <h2>효과</h2><div class="chips" id="fx">${FX.map(f => `<button data-k="${f.k}">${f.n}</button>`).join('')}</div>
+    <h2>틀 색</h2><div class="chips" id="eth">${THEMES.map((t, i) => `<button data-i="${i}">${t.n}</button>`).join('')}</div>
+    <h2>사진 아래 글씨</h2><div class="chips ph" id="ph">${PHRASES.map((t, i) => `<button data-i="${i}">${esc(t)}</button>`).join('')}</div>
+    <input class="inp" id="t1" maxlength="20" placeholder="글씨를 직접 고쳐 쓸 수 있어요">
+    <input class="inp" id="t2" maxlength="24" placeholder="둘째 줄 (비우면 한 줄만)">
+    <h2>크기·여백</h2><div id="sls">${SL.map(s => `<div class="sl"><label for="s_${s.k}">${s.n}</label><input type="range" id="s_${s.k}" min="${s.min}" max="${s.max}" step="1"></div>`).join('')}</div>
+    <button class="btn w sm" id="rst">크기·여백 처음대로</button>
+    <div class="row"><button class="btn w sm" id="again">↺ 다시 찍기</button><button class="btn w sm" id="hm">처음으로</button></div>`;
+  $('t1').value = S.t1; $('t2').value = S.t2;
+  SL.forEach(s => { const el = $('s_' + s.k); el.value = S[s.k]; el.oninput = () => { S[s.k] = +el.value; soon(); }; });
+  const mark = () => {
+    [...$('fx').children].forEach(b => b.classList.toggle('on', b.dataset.k === S.fx));
+    [...$('eth').children].forEach(b => b.classList.toggle('on', +b.dataset.i === S.th));
+    [...$('ph').children].forEach(b => b.classList.toggle('on', PHRASES[b.dataset.i] === S.t1));
+  };
+  $('fx').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.fx = b.dataset.k; mark(); render(); };
+  $('eth').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.th = +b.dataset.i; mark(); render(); };
+  $('ph').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.t1 = PHRASES[b.dataset.i]; $('t1').value = S.t1; mark(); render(); };
+  $('t1').oninput = e => { S.t1 = e.target.value; mark(); soon(); };
+  $('t2').oninput = e => { S.t2 = e.target.value; soon(); };
+  $('rst').onclick = () => { SL.forEach(s => { S[s.k] = DEF[s.k]; $('s_' + s.k).value = S[s.k]; }); render(); };
+  $('sv').onclick = save; $('again').onclick = shoot; $('hm').onclick = home;
+  mark(); await fontsReady; render();
+}
+function soon() { clearTimeout(rTimer); rTimer = setTimeout(render, 120); }
+async function render() {
+  keep();
+  const shots = fxCache[S.fx] || (fxCache[S.fx] = raw.map(c => applyFx(c, S.fx)));
+  const cv = document.createElement('canvas'); drawFrame(cv, shots);
+  const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', .93)); if (!b) return;
+  outBlob = b; if (outUrl) URL.revokeObjectURL(outUrl); outUrl = URL.createObjectURL(b);
+  const o = $('out'); if (o) o.src = outUrl;
+}
+function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+async function save() {
+  if (!outBlob) return; const name = `크리스마스네컷_${stamp()}.jpg`;
+  if (IOS && navigator.canShare) { // 아이폰: 공유 창에서 ‘이미지 저장’ → 사진 앱
+    try { const f = new File([outBlob], name, { type: 'image/jpeg' }); if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = outUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast(IOS ? '사진을 꾹 눌러 ‘이미지 저장’도 할 수 있어요' : '저장했어요! 갤러리(사진 앱)에서 볼 수 있어요', 3500);
+}
+
+window.addEventListener('pagehide', stopCam);
+home();
+}
+</script>
+</body>
+</html>
