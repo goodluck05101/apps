@@ -1,5 +1,5 @@
 /* 크리스마스 네컷 — 한 번 열면 앱 파일과 글꼴을 폰에 담아 두고, 인터넷이 없어도 열려요. */
-const CACHE = 'xmas4-v5';
+const CACHE = 'xmas4-v6';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './qrcode.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

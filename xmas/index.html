@@ -167,9 +167,13 @@ const qrUrl = () => { try { return localStorage.getItem('xmas_qr') || QR_URL; } 
 
 /* ---------- 설정 (이 폰에만 기억) ---------- */
 const PHRASES = ['기쁘다 구주 오셨네', 'Merry Christmas', '메리 크리스마스', '성탄을 축하합니다', '사랑합니다'];
-const DEF = { th: 0, lay: 'grid', t1: PHRASES[0], t2: 'Christmas 2026', m: 40, g: 22, ts: 64, bh: 220, fx: 'none' };
+/* 둘째 줄 해: 저절로 올해로 바뀌어요 (1월에는 지난 성탄의 해) */
+const XY = (() => { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); })();
+const DEF = { th: 0, lay: 'grid', t1: PHRASES[0], t2: 'Christmas ' + XY, m: 40, g: 22, ts: 64, bh: 220, fx: 'none' };
 const S = Object.assign({}, DEF);
 try { Object.assign(S, JSON.parse(localStorage.getItem('xmas5') || '{}')); } catch (e) {}
+/* 예전에 기억해 둔 'Christmas 2026' 같은 글도 올해로 바꿔요. 직접 쓴 다른 글은 그대로 둬요 */
+if (/^\s*christmas\s+\d{4}\s*$/i.test(String(S.t2 || ''))) S.t2 = 'Christmas ' + XY;
 const keep = () => { try { localStorage.setItem('xmas5', JSON.stringify(S)); } catch (e) {} };
 
 /* ---------- 틀 네 가지 ---------- */
