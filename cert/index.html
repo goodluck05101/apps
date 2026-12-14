@@ -208,6 +208,8 @@ details.more summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:6
 <script src="hwpx.js"></script>
 <script src="app-core.js"></script>
 <script src="app-ui.js"></script>
+<script>window.INSTALL = { id: 'cert', ver: '2026-12-14' };   // 앱을 고치면 날짜를 바꿔요 → 설치 화면이 다시 떠요</script>
+<script src="../install.js?v=1"></script>
 <script src="app-out.js"></script>
 <script>
 if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}

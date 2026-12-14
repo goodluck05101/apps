@@ -32,9 +32,13 @@
   .card h2{margin:0 0 8px;font-size:18px}
   .card ol{margin:6px 0 0;padding-left:20px}
   .card li{margin:4px 0}
+  .inst{margin-top:12px;padding:12px 18px;border:0;border-radius:14px;font:inherit;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(135deg,var(--ac),var(--ac2));cursor:pointer;box-shadow:var(--glow)}
+  [data-theme=retro] .inst{color:#1d1a14}
   kbd{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:inherit}
 </style>
 <script>try{if(localStorage.getItem('pwa_th_v')!=='2'){localStorage.setItem('pwa_theme','minimal');localStorage.setItem('pwa_th_v','2')}var t=localStorage.getItem('pwa_theme')||'minimal';document.documentElement.dataset.theme=t;if(!/^(neon|glass|retro)$/.test(t)){var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#f6f8fb'}}catch(e){}</script>
+<script>window.INSTALL = { id: 'home', name: '우리 앱 모음', desc: '우리 반·학년·영어·차계부·책나무·상장 앱을 한곳에서', ver: '2026-12-14' };</script>
+<script src="install.js?v=1"></script>
 </head>
 <body>
 <div class="wrap">
@@ -55,11 +59,8 @@
 
   <div class="card">
     <h2>📲 홈 화면에 설치하기</h2>
-    <ol>
-      <li><b>안드로이드 (크롬·삼성 인터넷)</b>: 앱을 연 뒤 주소창 옆 <kbd>⋮</kbd> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></li>
-      <li><b>아이폰·아이패드 (사파리)</b>: 앱을 연 뒤 아래 <kbd>공유 ⬆️</kbd> → <b>홈 화면에 추가</b></li>
-      <li><b>PC (크롬·엣지)</b>: 주소창 오른쪽 <kbd>설치 ⊕</kbd> 아이콘 → <b>설치</b></li>
-    </ol>
+    <p class="sub" style="margin:0">앱 링크를 열면 설치 화면이 바로 떠요. <b>‘설치하기’</b>만 누르면 돼요. 카카오톡에서 열면 크롬·사파리로 옮겨서 열어 줘요.</p>
+    <button class="inst" onclick="PWAInstall.open()">📲 이 앱 모음 설치하기</button>
   </div>
 
   <div class="card">
