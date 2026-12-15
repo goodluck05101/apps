@@ -218,7 +218,9 @@ export function create(opt) {
   const cv = el.querySelector('.r3-cv'), mapCv = el.querySelector('.r3-map');
   const dpr = window.devicePixelRatio || 1;
   let pr = Math.min(dpr, 1.5);
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: dpr < 2, powerPreference: 'high-performance' });
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: dpr < 2, powerPreference: 'high-performance' }); }
+  catch (e) { el.innerHTML = '<div class="r3-msg show" style="top:30%">이 기기는 3D 화면을 그리지 못해요.<br><small>크롬이나 사파리 최신 버전에서 열어 보세요.</small></div>'; injectCss(); throw new Error('WebGL 없음: ' + e.message); }
   renderer.setPixelRatio(pr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
