@@ -65,7 +65,7 @@
   var PAL = {
     home: ['#7c5cff', '#a78bfa', '#22d3ee'], hub: ['#6d5dfc', '#8b5cf6', '#22d3ee'], 'class': ['#2563eb', '#3b82f6', '#22d3ee'],
     fun: ['#e11d48', '#ec4899', '#f59e0b'], car: ['#c2410c', '#f97316', '#facc15'],
-    books: ['#15803d', '#22c55e', '#a3e635'], cert: ['#b45309', '#f59e0b', '#fde047']
+    books: ['#15803d', '#22c55e', '#a3e635']
   };
   var THEMES = { neon: '네온', glass: '글래스', minimal: '미니멀', pastel: '파스텔', retro: '레트로' };
   var TH_DOT = { neon: '#7c5cff', glass: '#7dd3fc', minimal: '#3b82f6', pastel: '#ff9ec7', retro: '#ffd23f' };
