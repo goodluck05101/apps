@@ -1,5 +1,5 @@
 /* 우리 앱 모음 — 첫 화면 파일만 기억해요. 각 앱 폴더는 자기 sw.js 가 따로 맡아요. */
-const CACHE = 'shell-root-v2';
+const CACHE = 'shell-root-v3';
 const BASE = new URL('./', self.location).pathname;
 const FILES = ['./', './index.html', './install.js?v=1', './manifest.webmanifest', './icon-192.png?v=2', './icon-512.png?v=2'];
 self.addEventListener('install', e => {
