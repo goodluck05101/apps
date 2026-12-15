@@ -4,7 +4,7 @@ import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } f
 import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=1';
-import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js';
+import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=2';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view');
@@ -414,7 +414,7 @@ function keepTeams(old, nt) {
   for (const id of here.filter((x) => teams[x] == null).sort(() => Math.random() - 0.5)) { const t = cnt.indexOf(Math.min(...cnt)); teams[id] = t; cnt[t]++; }
   return teams;
 }
-function scoreBoard(score) { return `<div class="score">${score.map((v, t) => `<span style="--c:${teamColor(t)}"><b>${TEAMS[t][0]}</b>${v}점</span>`).join('')}</div>`; }
+function scoreBoard(score, unit = '점') { return `<div class="score">${score.map((v, t) => `<span style="--c:${teamColor(t)}"><b>${TEAMS[t][0]}</b>${v}${unit}</span>`).join('')}</div>`; }
 
 // ───────── 3D 숨바꼭질 (팀전) ─────────
 let hs = null, hsKeep = null;   // hsKeep: 판이 바뀌어도 남는 팀·점수
@@ -714,7 +714,7 @@ function endSc() {
     <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요'}</div>
     <div class="score big2">${[0, 1].map((t) => `<span style="--c:${teamColor(t)}"><b>${TEAMS[t][0]}</b>${sc.sc[t]}</span>`).join('')}</div>
     ${best ? `<div class="mvp">골을 가장 많이 넣은 친구: <b>${esc(nameOf(best[0]))} (${best[1]}골)</b></div>` : ''}
-    <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(scKeep.wins)}
+    <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(scKeep.wins, '판')}
     <div class="btns"><button class="bt main big" id="again">한 판 더</button><button class="bt big" id="reset">팀 다시 나누기</button><button class="bt big" id="home">처음으로</button></div>
   </div></div>`;
   $('#again').onclick = () => { lobby(); startSc(); };
@@ -805,7 +805,7 @@ function endPt() {
   view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
     <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요'}</div>
     <div class="reslist">${order.map((t, i) => `<div class="tcard ${i === 0 && win >= 0 ? 'win' : ''}" style="--c:${teamColor(t)}"><b>${i + 1}등 ${teamName(t)}</b><span>땅 ${pct[t]}%</span></div>`).join('')}</div>
-    <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(ptKeep.wins)}
+    <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(ptKeep.wins, '판')}
     <div class="btns"><button class="bt main big" id="again">한 판 더</button><button class="bt big" id="reset">팀 다시 나누기</button><button class="bt big" id="home">처음으로</button></div>
   </div></div>`;
   $('#again').onclick = () => { lobby(); startPt(); };

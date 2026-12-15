@@ -49,7 +49,7 @@ body.board{overflow:hidden}
 .feed{display:flex;flex-direction:column;gap:4px;font-size:15px;overflow:auto;max-height:30vh}
 .winban{font-size:clamp(40px,7vw,84px);font-weight:900;text-align:center;color:var(--c);text-shadow:0 0 30px var(--c);animation:pop .6s both;margin:10px 0}
 .mvp{text-align:center;margin-bottom:14px;font-size:18px}.mvp b{margin:0 6px}
-.glist{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;overflow:auto;max-height:64vh;padding:2px}
+.glist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:12px;overflow-y:auto;overflow-x:hidden;max-height:64vh;padding:2px}
 .gcard+.gcard{margin-top:0}
 .gcard.hs{border-color:#1fd1a5;background:color-mix(in srgb,#1fd1a5 10%,transparent)}
 .gcard.jm{border-color:#ff3df2;background:color-mix(in srgb,#ff3df2 10%,transparent)}
@@ -62,3 +62,4 @@ body.board{overflow:hidden}
 .hsteams{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(900px,100%)}
 .hsteams .big{font-size:clamp(60px,9vw,120px);font-weight:900;color:var(--c);line-height:1.1}
 .score.big2 span{font-size:34px;padding:8px 20px}
+.res .panel{overflow-x:hidden!important}

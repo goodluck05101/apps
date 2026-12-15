@@ -4,7 +4,7 @@ import { makeHero, nameTag } from './br3d.js?v=1';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 
-import { FX, FZ, GW, BR, REACH, BAR, socSpawn as spawnAt, socClamp as clampP } from './fields.js';
+import { FX, FZ, GW, BR, REACH, BAR, socSpawn as spawnAt, socClamp as clampP } from './fields.js?v=2';
 const SPEED = 10.5;
 
 function pitchTex(p) {

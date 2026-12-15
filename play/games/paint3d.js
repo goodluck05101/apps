@@ -4,7 +4,7 @@ import { makeHero, nameTag } from './br3d.js?v=1';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 
-import { PS, PG, CELL, BOMB_CD, cellOf, bombCells, paintSpawn as spawnAt, paintClamp as clampP } from './fields.js';
+import { PS, PG, CELL, BOMB_CD, cellOf, bombCells, paintSpawn as spawnAt, paintClamp as clampP } from './fields.js?v=2';
 const SPEED = 10;
 
 // opt: {el, me, team, teams, nt, slot, theme, send, ev, others, resume}
