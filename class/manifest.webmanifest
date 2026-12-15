@@ -2,7 +2,7 @@
   "id": "./",
   "name": "우리 반 대시보드",
   "short_name": "우리 반",
-  "description": "학급 대시보드 · 게임 칠판 · 빙고 · 건의함",
+  "description": "학급 대시보드 · 게임 칠판 · 빙고",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
