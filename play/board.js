@@ -70,15 +70,19 @@ function lobby() {
   try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) {}
   const noServer = !window.GAME_SERVER && !demo;
   view.innerHTML = `<div class="bwrap lobby">
-    <div class="panel qrbox">
-      <h2>폰 카메라로 QR을 찍어요</h2>
+    <div class="panel hero">
       <div class="qr">${qr}</div>
-      <div class="code">방 코드 ${room}</div>
+      <div class="hinfo">
+        <h2>폰 카메라로 QR을 찍어요</h2>
+        <div class="code">방 코드 <b>${room}</b></div>
+        <div class="cnt">들어온 친구 <b id="cnt">0</b>명</div>
+        <div class="chips who" id="who"></div>
+        ${noServer ? '<div class="warn">게임 서버가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.</div>' : ''}
+      </div>
     </div>
-    <div class="panel">
       <div class="glist">
       <div class="gcard">
-        <div class="ic"><img src="icon-192.png" alt="" width="84" height="84"></div>
+        <div class="ic"><img src="icon-192.png" alt=""></div>
         <div style="flex:1">
           <h3>3D 레이싱</h3>
           <div class="mut">내 폰에서 내 차를 몰아요. 칠판엔 지도와 순위가 나와요.</div>
@@ -151,10 +155,6 @@ function lobby() {
         <button class="bt main big" id="startDu">시작</button>
       </div>
       </div>
-      <div class="cnt">들어온 친구 <b id="cnt">0</b>명</div>
-      <div class="chips who" id="who"></div>
-      ${noServer ? '<div class="warn">게임 서버가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.</div>' : ''}
-    </div>
   </div>`;
   $('#laps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; laps = +b.dataset.n; localStorage.setItem('cg_laps', laps); [...$('#laps').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#start').onclick = startRace;
