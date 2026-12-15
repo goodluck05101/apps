@@ -9,5 +9,5 @@
 ## Cloudflare 연결 (처음 한 번)
 Workers & Pages → Create application → GitHub → `apps` 저장소 고르기
 - 이름: `class-games`
-- Root directory(폴더): `game-server`
+- Root directory(폴더): `/game-server` (앞의 슬래시는 그대로 둬요)
 - Build watch paths(선택): `game-server/*`
