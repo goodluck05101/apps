@@ -1,8 +1,8 @@
 /* 상장·증서 만들기 — 앱 파일을 기억해 두고 인터넷 없이도 열려요 */
-const CACHE = 'cert-v7';
+const CACHE = 'cert-v8';
 const FILES = ['./', './index.html', './app-core.js', './app-ui.js', './app-out.js', './hwpx.js', './hwpx-skel.js',
   'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
-  '../install.js?v=1', './manifest.webmanifest', './icon-192.png?v=2', './icon-512.png?v=2'];
+  '../install.js?v=2', './manifest.webmanifest', './icon-192.png?v=2', './icon-512.png?v=2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

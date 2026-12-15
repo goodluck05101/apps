@@ -38,7 +38,7 @@
 </style>
 <script>try{if(localStorage.getItem('pwa_th_v')!=='2'){localStorage.setItem('pwa_theme','minimal');localStorage.setItem('pwa_th_v','2')}var t=localStorage.getItem('pwa_theme')||'minimal';document.documentElement.dataset.theme=t;if(!/^(neon|glass|retro)$/.test(t)){var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#f6f8fb'}}catch(e){}</script>
 <script>window.INSTALL = { id: 'home', name: '우리 앱 모음', desc: '우리 반·학년·차계부·책나무·상장 앱을 한곳에서', ver: '2026-12-14' };</script>
-<script src="install.js?v=1"></script>
+<script src="install.js?v=2"></script>
 </head>
 <body>
 <div class="wrap">
@@ -77,6 +77,8 @@
   function paint(){var d=document.getElementById('dots'),cur=document.documentElement.dataset.theme;d.innerHTML=Object.keys(TH).map(function(k){return '<b title="'+NM[k]+'" data-t="'+k+'" class="'+(cur===k?'on':'')+'" style="background:'+TH[k]+'"></b>'}).join('');
     Array.prototype.forEach.call(d.children,function(b){b.onclick=function(){document.documentElement.dataset.theme=b.dataset.t;try{localStorage.setItem('pwa_theme',b.dataset.t)}catch(e){}paint()}})}
   paint();
+  // 앱 모음을 설치해서 열었을 때는 앱을 새 창으로 열어요 (앱 모음 창이 다른 앱으로 바뀌지 않게)
+  if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true)Array.prototype.forEach.call(document.querySelectorAll('a.app'),function(a){a.target='_blank';a.rel='noopener'});
   if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 </script>
 </body>

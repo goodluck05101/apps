@@ -9,7 +9,8 @@
 
    쓰는 법 (앱 폴더의 index.html <head> 안, core.js 다음 줄):
      <script>window.INSTALL = { ver: '2026-12-14' };</script>
-     <script src="../install.js?v=1"></script>
+     <script src="../install.js?v=2"></script>
+   manifest.webmanifest 의 id 는 앱마다 달라야 해요 (예: "/apps/hub/"). 같으면 한 앱이 다른 앱으로 바뀌어요.
    설정(모두 고르기): ver, name, desc, icon, pal:[색1,색2,색3], id
    다시 열기: 주소 뒤에 ?install 을 붙이거나 PWAInstall.open()
    ========================================================= */
@@ -40,6 +41,7 @@
   var IOS_CHROME = IOS && /CriOS/i.test(UA);
   var MAC_SAFARI = !IOS && /Macintosh/.test(UA) && /Safari/.test(UA) && !/Chrome|Chromium|Edg|Firefox|Whale/.test(UA);
   var FIREFOX = !IOS && /Firefox/i.test(UA);
+  var EDGE = !IOS && /Edg\//.test(UA);
   function standalone() {
     try { if (N.standalone === true) return true; } catch (e) { }
     if (!W.matchMedia) return false;
@@ -244,9 +246,18 @@
       t: '크롬이나 엣지에서 열면 설치할 수 있어요',
       li: ['아래 <b>‘주소 복사’</b>를 눌러요', '<b>크롬</b>이나 <b>엣지</b>를 열고 주소창에 붙여 넣어요', '이 화면이 다시 뜨면 <b>‘설치하기’</b>를 눌러요'], copy: true
     };
+    if (EDGE) return {
+      t: '엣지는 이렇게 설치해요',
+      li: ['주소창 오른쪽 끝의 ' + k('dl', '앱 설치') + ' 아이콘을 눌러요<div class="pi-note">안 보이면 오른쪽 위 ' + k('more') + ' → <b>‘앱’</b> → <b>‘이 사이트를 앱으로 설치’</b></div>', '<b>‘설치’</b>를 누르면 끝!'],
+      arrow: [true, '여기 메뉴']
+    };
     return {
-      t: 'PC는 이렇게 설치해요',
-      li: ['주소창 오른쪽 끝의 ' + k('dl', '설치') + ' 아이콘을 눌러요<div class="pi-note">안 보이면 ' + k('more') + ' 메뉴 → <b>‘앱 설치’</b> (엣지는 <b>‘앱’ → ‘이 사이트를 앱으로 설치’</b>)</div>', '<b>‘설치’</b>를 누르면 끝!']
+      t: 'PC 크롬은 이렇게 설치해요',
+      li: ['오른쪽 위 ' + k('vmore') + ' 단추를 눌러요<div class="pi-note">맨 위의 구글 계정 칸은 그냥 두고 아래로 내려가요</div>',
+        '<b>‘전송, 저장 및 공유’</b>에 마우스를 올려요',
+        '<b>‘페이지를 앱으로 설치’</b>(또는 ‘앱 설치’)를 누르고 <b>‘설치’</b>를 누르면 끝!'],
+      note: '주소창 오른쪽 끝에 ' + k('dl', '설치') + ' 아이콘이 보이면 그걸 눌러도 돼요. ' + k(null, '앱에서 열기') + '가 보이면 이미 설치된 거예요.',
+      arrow: [true, '여기 단추']
     };
   }
   function copyBtn() {
@@ -292,10 +303,10 @@
     }
     if (name === 'steps') {
       var s = steps();
-      paint(head('') + '<div class="pi-card"><h3>' + s.t + '</h3><ol class="pi-st">' + s.li.map(function (x) { return '<li><div>' + x + '</div></li>'; }).join('') + '</ol></div>' +
+      paint(head('') + '<div class="pi-card"><h3>' + s.t + '</h3><ol class="pi-st">' + s.li.map(function (x) { return '<li><div>' + x + '</div></li>'; }).join('') + '</ol>' + (s.note ? '<div class="pi-note">' + s.note + '</div>' : '') + '</div>' +
         (s.copy ? copyBtn() : '') +
         '<button class="pi-sk" data-back>← 처음 화면</button> <button class="pi-sk" data-skip>그냥 웹에서 쓰기</button>', function (b) {
-          bindCopy(b); if (s.arrow && MOBILE) point(s.arrow[0], s.arrow[1]);
+          bindCopy(b); if (s.arrow) point(s.arrow[0], s.arrow[1]);
         });
       return;
     }
