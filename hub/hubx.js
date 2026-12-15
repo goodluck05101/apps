@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (window.__hubx) return;
-  window.__hubx = '2026-12-15a';
+  window.__hubx = '2026-12-15b';
 
   const doc0 = document;
   const T = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -407,86 +407,124 @@
   /* =========================================================
      진도표
      ========================================================= */
-  const KEYS = /날짜|일자|요일|교시|과목|교과|단원|차시|내용|주제|학습|시수|주차|비고/;
-  const FIXRE = /날짜|일자|요일|교시|주차|^\s*주\s*$|^\s*(월|일)\s*$|순번|^\s*번호\s*$|^\s*no\.?\s*$|시간|기간/i;
+  const KEYS = /날짜|일자|요일|교시|과목|교과|편제|단원|차시|내용|주제|학습|시수|주차|비고|쪽수|준비물|순번|학년|학기/;
+  const hc = h => String(h == null ? '' : h).replace(/[\s*]/g, '');
+  const SLOTRE = /날짜|일자|요일|교시|주차|^주$|^월$|^일$|시간|기간/;
+  const CNTRE = /^(순번|번호|no\.?)$/i;
+  const GRPRE = /^(학년|학기|편제|과목|교과|교과목|과목명|교과명)$/;
   const hn = (p, j) => norm(p.head[j]) || ('열' + (j + 1));
-  const subjCol = p => p.head.findIndex(h => /과목|교과/.test(String(h)));
-  function defFixed(head) {
-    const f = head.map(h => FIXRE.test(String(h)));
-    if (f.some(Boolean)) head.forEach((h, j) => { if (/과목|교과/.test(String(h))) f[j] = true; });
-    return f;
+  function kindOf(h) { const x = hc(h); if (CNTRE.test(x)) return 'cnt'; if (GRPRE.test(x)) return 'grp'; if (SLOTRE.test(x)) return 'slot'; return 'con'; }
+  const colKind = (p, j) => kindOf(p.head[j]);
+  const subjCol = p => p.head.findIndex(h => /^(편제|과목|교과|교과목|과목명|교과명)$/.test(hc(h)));
+  const defFixed = head => head.map(h => kindOf(h) !== 'con');
+  /* 날짜·교시처럼 '자리'를 뜻하는 고정 칸이 있으면 내용만 옮기고, 없으면(스쿨마스터 서식) 줄을 통째로 옮겨요 */
+  const slotLike = (p, j) => !!p.fixed[j] && !/cnt|grp/.test(colKind(p, j));
+  const anyFix = p => p.head.some((h, j) => slotLike(p, j));
+  const grpCols = p => p.head.map((h, j) => colKind(p, j) === 'grp' ? j : -1).filter(j => j >= 0);
+  const gkey = (p, r) => grpCols(p).map(j => norm(r.c[j])).join('|');
+  function groups(p) {
+    const G = grpCols(p), m = new Map();
+    p.rows.forEach(r => { const k = gkey(p, r); const g = m.get(k); if (g) g.n++; else m.set(k, { k, n: 1, r }); });
+    const L = [...m.values()];
+    if (L.length < 2) { L.forEach(g => { g.label = ''; }); return L; }
+    const vary = G.filter(j => new Set(L.map(g => norm(g.r.c[j]))).size > 1);
+    L.forEach(g => { g.label = vary.map(j => { const v = norm(g.r.c[j]), h = hc(p.head[j]); return !v ? '(빈 칸)' : h === '학기' ? v + '학기' : h === '학년' ? v + '학년' : v; }).join(' ') || '(빈 칸)'; });
+    return L;
   }
+  function curGroup(p) { const L = groups(p); if (L.length < 2) return null; if (!L.some(g => g.k === S.planF)) S.planF = L[0].k; return S.planF; }
+  const groupRows = (p, k) => { const out = []; p.rows.forEach((r, i) => { if (k == null || gkey(p, r) === k) out.push(i); }); return out; };
   function planVis(p) {
-    const sj = subjCol(p), tm = terms(S.planQ), out = [];
-    p.rows.forEach((r, i) => {
-      if (S.planF && sj >= 0 && norm(r.c[sj]) !== S.planF) return;
-      if (tm.length && !match(r.c.join(' '), tm)) return;
-      out.push(i);
-    });
-    return out;
+    const tm = terms(S.planQ);
+    if (tm.length) { const out = []; p.rows.forEach((r, i) => { if (match(r.c.join(' '), tm)) out.push(i); }); return out; }
+    return groupRows(p, curGroup(p));
+  }
+  const moveSet = (p, i) => groups(p).length < 2 ? groupRows(p, null) : groupRows(p, gkey(p, p.rows[i]));
+  /* 순번을 과목마다(또는 파일 전체로) 다시 매겨요 */
+  function cntMode(p) {
+    const j = p.head.findIndex(h => kindOf(h) === 'cnt'); if (j < 0 || !p.rows.length) return '';
+    const num = r => parseInt(norm(r.c[j]), 10), seen = {}; let okG = true;
+    p.rows.forEach(r => { const k = gkey(p, r); seen[k] = (seen[k] || 0) + 1; if (num(r) !== seen[k]) okG = false; });
+    if (okG && Object.keys(seen).length > 1) return 'group';
+    const s0 = num(p.rows[0]); if (!isNaN(s0) && p.rows.every((r, i) => num(r) === s0 + i)) { p.cnt0 = s0; return 'global'; }
+    return '';
+  }
+  function renumber(p) {
+    if (!p.cnt) return; const j = p.head.findIndex(h => kindOf(h) === 'cnt'); if (j < 0) return;
+    if (p.cnt === 'group') { const seen = {}; p.rows.forEach(r => { const k = gkey(p, r); seen[k] = (seen[k] || 0) + 1; r.c[j] = String(seen[k]); }); }
+    else { let n = p.cnt0 || 1; p.rows.forEach(r => { r.c[j] = String(n++); }); }
   }
   const takeC = (p, r) => ({ o: r.o, v: p.fixed.map((f, j) => f ? null : r.c[j]) });
   const putC = (p, r, x) => { p.fixed.forEach((f, j) => { if (!f) r.c[j] = x ? (x.v[j] == null ? '' : x.v[j]) : ''; }); r.o = x ? x.o : -1; };
-  const anyFix = p => p.fixed.some(Boolean);
-  const blankRow = p => ({ c: p.head.map(() => ''), o: -1 });
+  const blankLike = (p, ref) => ({ c: p.head.map((h, j) => ref && colKind(p, j) === 'grp' ? ref.c[j] : ''), o: -1 });
   function moveIn(p, V, a, b) {
     if (a === b || a < 0 || b < 0 || a >= V.length || b >= V.length) return;
-    if (!anyFix(p)) { const items = V.map(i => p.rows[i]); const [x] = items.splice(a, 1); items.splice(b, 0, x); V.forEach((i, k) => { p.rows[i] = items[k]; }); return; }
+    if (!anyFix(p)) { const items = V.map(i => p.rows[i]); const [x] = items.splice(a, 1); items.splice(b, 0, x); V.forEach((i, k) => { p.rows[i] = items[k]; }); renumber(p); return; }
     const parts = V.map(i => takeC(p, p.rows[i])); const [x] = parts.splice(a, 1); parts.splice(b, 0, x);
     V.forEach((i, k) => putC(p, p.rows[i], parts[k]));
   }
-  /* k번째(보이는 줄 기준)에 빈 내용을 끼우고 아래를 한 칸씩 밀어요. 새 줄 번호를 돌려줘요. */
+  /* k번째(같은 과목 안에서)에 빈 줄을 끼워요. 새 줄 번호를 돌려줘요. */
   function shiftIn(p, V, k) {
-    if (!anyFix(p)) { const at = k < V.length ? V[k] : (V.length ? V[V.length - 1] + 1 : p.rows.length); p.rows.splice(at, 0, blankRow(p)); return at; }
-    if (k >= V.length) { p.rows.push(blankRow(p)); return p.rows.length - 1; }
+    const ref = p.rows[V[Math.min(k, V.length - 1)]] || p.rows[p.rows.length - 1];
+    const after = V.length ? V[V.length - 1] + 1 : p.rows.length;
+    if (!anyFix(p) || k >= V.length) { const at = k < V.length ? V[k] : after; p.rows.splice(at, 0, blankLike(p, ref)); renumber(p); return at; }
     const parts = V.map(i => takeC(p, p.rows[i])); parts.splice(k, 0, null);
     const last = parts.pop();
     V.forEach((i, n) => putC(p, p.rows[i], parts[n]));
-    if (last && last.v.some(x => norm(x))) { const r = blankRow(p); putC(p, r, last); p.rows.push(r); S.grew = true; }
+    if (last && last.v.some(x => norm(x))) { const r = blankLike(p, p.rows[V[V.length - 1]]); putC(p, r, last); p.rows.splice(after, 0, r); renumber(p); S.grew = true; }
     return V[k];
   }
   function shiftOut(p, V, k) {
-    if (!anyFix(p)) { p.rows.splice(V[k], 1); return; }
+    if (!anyFix(p)) { p.rows.splice(V[k], 1); renumber(p); return; }
     const parts = V.map(i => takeC(p, p.rows[i])); parts.splice(k, 1); parts.push(null);
     V.forEach((i, n) => putC(p, p.rows[i], parts[n]));
+  }
+  /* 목록에 보여 줄 모양: 작은 글씨(자리·순번·차시), 굵은 글씨(학습 내용), 옅은 글씨(단원·쪽수) */
+  function rowView(p, r) {
+    const H = p.head.map(hc), f = re => H.findIndex(h => re.test(h)), g = j => j >= 0 ? norm(r.c[j]) : '';
+    const jm = f(/학습내용|^내용$|주제|제재|활동내용/), ju = f(/단원/), jp = f(/^쪽수$|^쪽$/), ja = f(/해당차시|^차시$/), jt = f(/전체차시/), jc = f(CNTRE);
+    const meta = p.head.map((h, j) => slotLike(p, j) ? g(j) : '').filter(Boolean);
+    if (!meta.length && g(jc)) meta.push(g(jc) + '.');
+    if (g(ja)) meta.push(g(ja) + (g(jt) ? '/' + g(jt) : '') + '차시');
+    if (jm < 0) { const con = p.head.map((h, j) => !p.fixed[j] && j !== ja && j !== jt ? g(j) : '').filter(Boolean); return { meta: meta.join(' · '), main: con[0] || '', sub: con.slice(1).join(' · ') }; }
+    return { meta: meta.join(' · '), main: g(jm), sub: [g(ju), g(jp) ? g(jp) + '쪽' : ''].filter(Boolean).join(' · ') };
   }
 
   function vPlan() {
     const id = planId(S.cls), d = need(id);
-    const head = `<div class="hx-h1"><h2>진도표</h2><p>반을 고르고, 줄을 위아래로 끌어 순서를 바꿔요. 다 맞추면 엑셀로 받아 나이스에 올려요.</p></div>` + clsBar('plan');
+    const head = `<div class="hx-h1"><h2>진도표</h2><p>반과 과목을 고르고, 줄을 위아래로 끌어 순서를 바꿔요. 다 맞추면 엑셀로 받아 나이스에 올려요.</p></div>` + clsBar('plan');
     if (!d) return head + LOADING;
     const p = d.data;
     if (!p || !Array.isArray(p.rows)) {
       const others = CLS().filter(c => c !== S.cls && S.items[planId(c)]);
       return head + `<div class="hx-card"><b>${E(S.cls)}반 진도표가 아직 없어요</b>
-        <p class="hx-p">나이스에서 내려받은 진도표 엑셀 파일을 올려 주세요. 한글 파일이면 한글에서 [다른 이름으로 저장 → 엑셀]로 바꿔서 올리면 돼요. 한 사람이 모든 반에 한꺼번에 올릴 수도 있어요.</p>
+        <p class="hx-p">스쿨마스터나 나이스에서 받은 진도표 엑셀 파일을 올려 주세요. 과목과 창체가 한 파일에 모두 들어 있으면 과목별로 나눠서 보여 줘요. 파일이 여러 개면 한꺼번에 골라 올리면 돼요. 한 사람이 모든 반에 한꺼번에 넣을 수도 있어요.</p>
         <div class="hx-col"><button class="btn pri" data-x="planUp">${I('up')}진도표 파일 올리기</button>
         ${others.length ? `<button class="btn" data-x="copyFrom" data-k="plan">${I('copy')}다른 반 진도표 복사해 오기</button>` : ''}
-        <button class="btn" data-x="planBlank">${I('down')}빈 서식 받기</button></div></div>`;
+        <button class="btn" data-x="planBlank">${I('down')}빈 서식 받기</button></div>
+        <p class="hx-tip">한글 파일은 한글에서 [다른 이름으로 저장 → 엑셀]로 바꿔서 올려 주세요.</p></div>`;
     }
-    const sj = subjCol(p);
-    const subs = sj >= 0 ? uniq(p.rows.map(r => norm(r.c[sj])).filter(Boolean)) : [];
+    const L = groups(p), cur = curGroup(p);
     return head + `<div class="hx-card hx-tool">
       <div class="hx-row"><button class="btn pri" data-x="planDown">${I('down')}엑셀로 받기</button><button class="btn" data-x="undo" data-id="${E(id)}" ${d.undo.length ? '' : 'disabled'}>${I('undo')}되돌리기</button><button class="btn" data-x="planMore">더 보기</button></div>
-      <div class="hx-meta">${E(p.name || '진도표')} · ${p.rows.length}줄${p.at ? ` · ${E(p.by || '')} ${E(p.at)} 고침` : ''}</div>
-      ${subs.length > 1 ? `<div class="chips hx-scroll"><button class="chip ${!S.planF ? 'on' : ''}" data-x="planF" data-v="">모든 과목</button>${subs.map(s => `<button class="chip ${S.planF === s ? 'on' : ''}" data-x="planF" data-v="${E(s)}">${E(s)}</button>`).join('')}</div>` : ''}
-      <input class="in hx-search" id="hxpq" data-xi="planQ" placeholder="이 반 진도표에서 찾기 (예: 3단원)" value="${E(S.planQ)}" autocomplete="off">
-      <p class="hx-tip">왼쪽 ⋮⋮ 손잡이를 잡고 위아래로 끌면 순서가 바뀌어요. ${anyFix(p) ? '🔒 날짜·교시·과목 같은 칸은 제자리에 있고 단원·내용만 움직여요. 과목을 골라 두고 끌면 같은 과목끼리만 움직여요.' : ''} 줄을 누르면 바로 고쳐요.</p>
+      <div class="hx-meta">${E(p.name || '진도표')} · ${L.length > 1 ? L.length + '개 과목 · ' : ''}${p.rows.length}줄${p.at ? ` · ${E(p.by || '')} ${E(p.at)} 고침` : ''}</div>
+      ${L.length > 1 ? `<div class="chips hx-scroll">${L.map((g, n) => `<button class="chip ${g.k === cur && !S.planQ ? 'on' : ''}" data-x="planF" data-v="${n}">${E(g.label)} <small class="hx-n">${g.n}</small></button>`).join('')}</div>` : ''}
+      <input class="in hx-search" id="hxpq" data-xi="planQ" placeholder="이 반 진도표 모든 과목에서 찾기 (예: 3단원)" value="${E(S.planQ)}" autocomplete="off">
+      <p class="hx-tip">${anyFix(p) ? '왼쪽 ⋮⋮ 손잡이를 잡고 위아래로 끌면 순서가 바뀌어요. 🔒 날짜·교시 같은 칸은 제자리에 있고 내용만 움직여요.' : '왼쪽 ⋮⋮ 손잡이를 잡고 위아래로 끌면 그 과목 안에서 순서가 바뀌고, 순번은 저절로 다시 매겨져요.'} 줄을 누르면 바로 고쳐요.</p>
       </div><div class="hx-list" id="hxlist">${planList(d)}</div>`;
   }
   function planList(d) {
     if (!d || !d.data || !d.data.rows) return '';
-    const p = d.data, V = planVis(p);
+    const p = d.data, V = planVis(p), searching = terms(S.planQ).length > 0, G = groups(p), lab = {};
+    G.forEach(g => { lab[g.k] = g.label; });
     if (!V.length) return '<div class="hx-empty2">맞는 줄이 없어요</div>';
     return V.map(i => {
-      const r = p.rows[i];
-      const fixT = p.head.map((h, j) => p.fixed[j] ? norm(r.c[j]) : '').filter(Boolean).join(' · ');
-      const con = p.head.map((h, j) => !p.fixed[j] && norm(r.c[j]) ? r.c[j] : null).filter(x => x != null);
-      return `<div class="hx-r ${S.hit === i ? 'hit' : ''}" data-i="${i}"><span class="hx-h" aria-hidden="true">⋮⋮</span><button class="hx-rb" data-x="rowEd" data-i="${i}">${fixT ? `<small>${E(fixT)}</small>` : ''}<span>${con.length ? con.map((x, n) => n === 0 ? `<b>${E(x)}</b>` : E(x)).join(' · ') : '<em>(빈 칸)</em>'}</span></button></div>`;
+      const r = p.rows[i], v = rowView(p, r), tag = searching && G.length > 1 ? lab[gkey(p, r)] : '';
+      const sm = [tag, v.meta].filter(Boolean).join(' · ');
+      return `<div class="hx-r ${S.hit === i ? 'hit' : ''}" data-i="${i}"><span class="hx-h ${searching ? 'off' : ''}" aria-hidden="true">⋮⋮</span><button class="hx-rb" data-x="rowEd" data-i="${i}">${sm ? `<small>${E(sm)}</small>` : ''}<span>${v.main ? `<b>${E(v.main)}</b>` : '<em>(빈 칸)</em>'}${v.sub ? ` <i class="hx-sub">${E(v.sub)}</i>` : ''}</span></button></div>`;
     }).join('');
   }
-  XI.planQ = t => { S.planQ = t.value; part('hxlist', () => planList(S.docs[planId(S.cls)])); };
-  X.planF = t => { S.planF = t.dataset.v; paint(); };
+  XI.planQ = t => { const was = !!S.planQ; S.planQ = t.value; if (was !== !!S.planQ) { [...doc0.querySelectorAll('#hx [data-x="planF"]')].forEach(b => b.classList.toggle('on', false)); } part('hxlist', () => planList(S.docs[planId(S.cls)])); };
+  X.planF = t => { const d = S.docs[planId(S.cls)]; if (!d || !d.data) return; const g = groups(d.data)[+t.dataset.v]; if (g) S.planF = g.k; S.planQ = ''; S.hit = null; paint(); };
 
   /* 끌어서 옮기기 (손가락·마우스 모두) */
   function dragStart(e, h) {
@@ -494,6 +532,7 @@
     const row = h.closest('.hx-r'), list = row && row.parentElement; if (!list) return;
     const id = planId(S.cls), d = S.docs[id]; if (!d || !d.data) return;
     e.preventDefault();
+    if (terms(S.planQ).length) { say('찾는 중에는 끌 수 없어요. 줄을 누르면 위로·아래로로 옮길 수 있어요.', 3000); return; }
     const rows = [...list.children].filter(x => x.classList.contains('hx-r'));
     const from = rows.indexOf(row); if (from < 0) return;
     const sc = doc0.getElementById('hxb'), st0 = sc.scrollTop, scR = sc.getBoundingClientRect();
@@ -539,11 +578,12 @@
   X.rowEd = t => rowSheet(+t.dataset.i);
   function rowSheet(i) {
     const id = planId(S.cls), d = S.docs[id]; if (!d || !d.data || !d.data.rows[i]) return;
-    const p = d.data, r = p.rows[i], V = planVis(p), k = V.indexOf(i);
+    const p = d.data, r = p.rows[i], M = moveSet(p, i), k = M.indexOf(i), G = groups(p);
+    const lab = G.length > 1 ? ((G.find(g => g.k === gkey(p, r)) || {}).label || '') : '';
     S.hit = i;
-    sheet(`<h3>${k >= 0 ? (k + 1) + '번째 줄' : '줄'} 고치기</h3>${anyFix(p) ? '<p class="hx-tip">🔒 칸(날짜·교시 등)은 그 자리에 남고, 나머지 칸만 움직여요.</p>' : ''}
-      <div class="hx-fields">${p.head.map((h, j) => `<label class="hx-f"><span>${p.fixed[j] ? '🔒 ' : ''}${E(hn(p, j))}</span><input class="in" data-xi="cell" data-i="${i}" data-j="${j}" value="${E(r.c[j])}"></label>`).join('')}</div>
-      <div class="hx-row"><button class="btn s" data-x="rowMv" data-i="${i}" data-v="-1" ${k > 0 ? '' : 'disabled'}>${I('up')}위로</button><button class="btn s" data-x="rowMv" data-i="${i}" data-v="1" ${k >= 0 && k < V.length - 1 ? '' : 'disabled'}>${I('down')}아래로</button></div>
+    sheet(`<h3>${E(lab ? lab + ' ' : '')}${k + 1}번째 줄 고치기</h3>${anyFix(p) ? '<p class="hx-tip">🔒 칸(날짜·교시 등)은 그 자리에 남고, 나머지 칸만 움직여요.</p>' : '<p class="hx-tip">위로·아래로를 누르면 한 줄이 통째로 움직이고, 순번은 저절로 맞춰져요.</p>'}
+      <div class="hx-fields">${p.head.map((h, j) => `<label class="hx-f"><span>${slotLike(p, j) ? '🔒 ' : ''}${E(hn(p, j))}</span><input class="in" data-xi="cell" data-i="${i}" data-j="${j}" value="${E(r.c[j])}" ${colKind(p, j) === 'cnt' && p.cnt ? 'readonly title="저절로 매겨져요"' : ''}></label>`).join('')}</div>
+      <div class="hx-row"><button class="btn s" data-x="rowMv" data-i="${i}" data-v="-1" ${k > 0 ? '' : 'disabled'}>${I('up')}위로</button><button class="btn s" data-x="rowMv" data-i="${i}" data-v="1" ${k >= 0 && k < M.length - 1 ? '' : 'disabled'}>${I('down')}아래로</button></div>
       <div class="hx-row"><button class="btn s" data-x="rowIns" data-i="${i}" data-v="0">위에 빈 줄 끼우기</button><button class="btn s" data-x="rowIns" data-i="${i}" data-v="1">아래에 빈 줄 끼우기</button></div>
       <div class="hx-row"><button class="btn s" data-x="rowClr" data-i="${i}">내용 비우기</button><button class="btn s bad" data-x="rowOut" data-i="${i}">${anyFix(p) ? '빼고 뒤를 당기기' : '이 줄 지우기'}</button><span class="hx-sp"></span><button class="btn pri" data-x="shClose">다 됐어요</button></div>`,
       { onClose: () => { S.hit = null; paint(); } });
@@ -551,49 +591,52 @@
   XI.cell = t => { const i = +t.dataset.i, j = +t.dataset.j; edit(planId(S.cls), d => { if (d.data.rows[i]) d.data.rows[i].c[j] = t.value; }, true, 'c' + i + '-' + j); };
   X.rowMv = t => {
     const id = planId(S.cls), d = S.docs[id], i = +t.dataset.i, dir = +t.dataset.v;
-    const V = planVis(d.data), k = V.indexOf(i), nk = k + dir; if (k < 0 || nk < 0 || nk >= V.length) return;
-    edit(id, dd => moveIn(dd.data, V, k, nk), true);
-    S.sheet.onClose = null; rowSheet(V[nk]); paint(); scrollHit();
+    const M = moveSet(d.data, i), k = M.indexOf(i), nk = k + dir; if (k < 0 || nk < 0 || nk >= M.length) return;
+    edit(id, dd => moveIn(dd.data, M, k, nk), true);
+    if (S.sheet) S.sheet.onClose = null; rowSheet(M[nk]); paint(); scrollHit();
   };
   X.rowIns = t => {
     const id = planId(S.cls), d = S.docs[id], i = +t.dataset.i, below = t.dataset.v === '1';
-    const V = planVis(d.data), k = V.indexOf(i); let ni = -1; S.grew = false;
-    edit(id, dd => {
-      if (!anyFix(dd.data)) {
-        const at = below ? i + 1 : i; const r = blankRow(dd.data);
-        const sj = subjCol(dd.data); if (S.planF && sj >= 0) r.c[sj] = S.planF;
-        dd.data.rows.splice(at, 0, r); ni = at;
-      } else ni = shiftIn(dd.data, V, below ? k + 1 : k);
-    }, true);
+    const M = moveSet(d.data, i), k = M.indexOf(i); let ni = -1; S.grew = false;
+    edit(id, dd => { ni = shiftIn(dd.data, M, below ? k + 1 : k); }, true);
     if (S.grew) say('맨 끝 내용이 밀려서 마지막에 한 줄이 늘었어요', 3500);
     if (S.sheet) S.sheet.onClose = null;
     if (ni >= 0) rowSheet(ni); paint(); scrollHit();
   };
   X.rowClr = t => {
     const id = planId(S.cls), i = +t.dataset.i;
-    edit(id, d => { const p = d.data, r = p.rows[i]; if (!r) return; p.head.forEach((h, j) => { if (!anyFix(p) || !p.fixed[j]) r.c[j] = ''; }); }, true);
-    S.sheet.onClose = null; rowSheet(i);
+    edit(id, d => { const p = d.data, r = p.rows[i]; if (!r) return; p.head.forEach((h, j) => { if (!p.fixed[j]) r.c[j] = ''; }); }, true);
+    if (S.sheet) S.sheet.onClose = null; rowSheet(i);
   };
   X.rowOut = t => {
-    const id = planId(S.cls), d = S.docs[id], i = +t.dataset.i, V = planVis(d.data), k = V.indexOf(i);
-    if (k < 0) return;
-    edit(id, dd => shiftOut(dd.data, V, k), true);
-    closeSheet(); say(anyFix(d.data) ? '빼고 뒤 내용을 한 칸씩 당겼어요' : '줄을 지웠어요');
+    const id = planId(S.cls), d = S.docs[id], i = +t.dataset.i, M = moveSet(d.data, i), k = M.indexOf(i);
+    if (k < 0) return; const slot = anyFix(d.data);
+    edit(id, dd => shiftOut(dd.data, M, k), true);
+    closeSheet(); say(slot ? '빼고 뒤 내용을 한 칸씩 당겼어요' : '줄을 지웠어요. [되돌리기]로 돌아갈 수 있어요.');
   };
   function scrollHit() { setTimeout(() => { const el = doc0.querySelector('#hx .hx-r.hit, #hx .hx-c.hit'); if (el) el.scrollIntoView({ block: 'center' }); }, 30); }
 
-  /* 진도표 올리기 */
+  /* 진도표 올리기 — 파일 여러 개를 한꺼번에 골라도 돼요 (스쿨마스터·나이스 서식) */
+  const headScore = h => h.filter(v => KEYS.test(hc(v))).length;
+  const sameHead = (A, B) => A.head.map(hc).join('|') === B.head.map(hc).join('|');
+  async function readPlanFile(f, X_) {
+    const wb = X_.read(await readBuf(f), { type: 'array' });
+    const F = { file: f, wb, name: f.name }; let best = null;
+    wb.SheetNames.forEach(sn => { F.sheet = sn; upParse(F); const sc = headScore(F.head), body = F.aoa.length - F.hr - 1; if (body > 0 && (!best || sc > best.sc)) best = { sn, sc }; });
+    F.sheet = best ? best.sn : wb.SheetNames[0]; upParse(F); return F;
+  }
   X.planUp = async () => {
-    const [f] = await pick('.xlsx,.xls,.xlsm,.csv', false); if (!f) return;
-    if (/\.(hwp|hwpx)$/i.test(f.name)) { say('한글 파일은 바로 못 읽어요. 한글에서 [다른 이름으로 저장 → 엑셀(xlsx)]로 바꿔서 올려 주세요.', 6000); return; }
+    const fs = await pick('.xlsx,.xls,.xlsm,.csv', true); if (!fs.length) return;
+    const isH = f => /\.(hwp|hwpx)$/i.test(f.name), list = fs.filter(f => !isH(f));
+    if (!list.length) { say('한글 파일은 바로 못 읽어요. 한글에서 [다른 이름으로 저장 → 엑셀(xlsx)]로 바꿔서 올려 주세요.', 6000); return; }
     sheet('<h3>파일을 읽는 중…</h3>');
-    const X_ = await needXLSX(); const buf = await readBuf(f);
-    let wb; try { wb = X_.read(buf, { type: 'array' }); } catch (e) { closeSheet(); say('엑셀로 읽을 수 없는 파일이에요. 엑셀(xlsx) 파일인지 확인해 주세요.', 5000); return; }
-    S.up = { file: f, wb, name: f.name, sheet: wb.SheetNames[0], targets: [S.cls] };
-    upParse(); upSheet();
+    const X_ = await needXLSX(), files = [], bad = fs.filter(isH).map(f => f.name);
+    for (const f of list) { try { files.push(await readPlanFile(f, X_)); } catch (e) { bad.push(f.name); } }
+    if (!files.length) { closeSheet(); say('엑셀로 읽을 수 없는 파일이에요. 엑셀(xlsx) 파일인지 확인해 주세요.', 5000); return; }
+    S.up = { files, bad, targets: [S.cls] }; upSheet();
   };
-  function upParse(hr) {
-    const u = S.up, X_ = window.XLSX, ws = u.wb.Sheets[u.sheet];
+  function upParse(u, hr) {
+    const X_ = window.XLSX, ws = u.wb.Sheets[u.sheet];
     const rg = ws && ws['!ref'] ? X_.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 } };
     const aoa = ws ? X_.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '', blankrows: true }).map(r => (r || []).map(v => String(v == null ? '' : v))) : [];
     while (aoa.length && !aoa[aoa.length - 1].some(v => v.trim())) aoa.pop();
@@ -601,8 +644,8 @@
     if (hr == null) {
       let best = -1, bs = 0;
       for (let i = 0; i < Math.min(25, aoa.length); i++) {
-        const s = aoa[i].filter(v => v.trim() && v.trim().length <= 12 && KEYS.test(v)).length;
-        if (s > bs) { bs = s; best = i; }
+        const sc = aoa[i].filter(v => v.trim() && v.trim().length <= 12 && KEYS.test(hc(v))).length;
+        if (sc > bs) { bs = sc; best = i; }
       }
       if (best < 0) best = Math.max(0, aoa.findIndex(r => r.some(v => v.trim())));
       hr = best;
@@ -613,38 +656,47 @@
     u.head = head; u.fixed = defFixed(head);
   }
   function upSheet(busy) {
-    const u = S.up; if (!u) return;
-    const rows = u.aoa.slice(u.hr + 1).filter(r => r.some(v => String(v).trim()));
+    const U0 = S.up; if (!U0) return;
+    const u = U0.files[0], more = U0.files.slice(1), ok = more.filter(F => sameHead(u, F));
+    const tmp = buildPlan(u, null, ok), G = groups(tmp), slot = anyFix(tmp);
     const prev = u.aoa.slice(u.hr + 1, u.hr + 6);
     const hd = j => norm(u.head[j]) || ('열' + (j + 1));
-    sheet(`<h3>진도표 파일 확인</h3><p class="hx-p">${E(u.name)} · 내용 ${rows.length}줄</p>
+    sheet(`<h3>진도표 파일 확인</h3><p class="hx-p">${more.length ? `파일 ${U0.files.length}개 · ` : ''}${E(u.name)} · 모두 ${tmp.rows.length}줄</p>
+      ${more.length ? `<div class="hx-mini">${more.map(F => `<span class="tag ${sameHead(u, F) ? '' : 'bad'}">${E(F.name)} ${sameHead(u, F) ? '· 함께 넣어요' : '· 칸 모양이 달라 빼요'}</span>`).join('')}</div>` : ''}
+      ${U0.bad.length ? `<p class="hx-warn">읽지 못한 파일: ${E(U0.bad.join(', '))}</p>` : ''}
+      ${G.length > 1 ? `<div class="hx-lab">과목별로 나눠서 넣어요 (${G.length}개)</div><div class="hx-mini">${G.map(g => `<span class="tag">${E(g.label)} ${g.n}</span>`).join('')}</div>` : ''}
       ${u.wb.SheetNames.length > 1 ? `<div class="hx-lab">어느 시트예요?</div><div class="chips">${u.wb.SheetNames.map(n => `<button class="chip ${n === u.sheet ? 'on' : ''}" data-x="upSh" data-v="${E(n)}">${E(n)}</button>`).join('')}</div>` : ''}
-      <div class="hx-lab">머리글 줄 <span class="mut sm">(날짜·과목처럼 칸 이름이 있는 줄)</span></div>
+      <div class="hx-lab">머리글 줄 <span class="mut sm">(순번·편제처럼 칸 이름이 있는 줄)</span></div>
       <div class="hx-row"><button class="btn s" data-x="upHr" data-v="-1" ${u.hr > 0 ? '' : 'disabled'}>${I('up')}윗줄</button><b>${u.hr + 1}번째 줄</b><button class="btn s" data-x="upHr" data-v="1">${I('down')}아랫줄</button></div>
-      <div class="hx-lab">칸마다 정해 주세요 <span class="mut sm">🔒 고정 = 날짜·교시처럼 제자리에 남는 칸 · ↕ = 끌면 같이 움직이는 칸</span></div>
-      <div class="hx-colset">${u.head.map((h, j) => `<button class="chip ${u.fixed[j] ? 'on' : ''}" data-x="upFix" data-j="${j}">${u.fixed[j] ? '🔒 ' : '↕ '}${E(hd(j))}</button>`).join('')}</div>
+      ${slot ? `<div class="hx-lab">칸마다 정해 주세요 <span class="mut sm">🔒 고정 = 날짜·교시처럼 제자리에 남는 칸 · ↕ = 끌면 같이 움직이는 칸</span></div>
+      <div class="hx-colset">${u.head.map((h, j) => `<button class="chip ${u.fixed[j] ? 'on' : ''}" data-x="upFix" data-j="${j}">${u.fixed[j] ? '🔒 ' : '↕ '}${E(hd(j))}</button>`).join('')}</div>` : `<p class="hx-tip">줄을 끌면 한 줄이 통째로 움직이고, ${tmp.cnt ? '순번은 ' + (tmp.cnt === 'group' ? '과목마다 ' : '') + '저절로 다시 매겨져요.' : '다른 칸은 그대로예요.'} 받을 때는 이 파일과 똑같은 칸 모양으로 받아요.</p>`}
       <div class="hx-prev"><table><tr>${u.head.map((h, j) => `<th>${E(hd(j))}</th>`).join('')}</tr>${prev.map(r => `<tr>${u.head.map((_, j) => `<td>${E(r[j] || '')}</td>`).join('')}</tr>`).join('')}</table></div>
       <div class="hx-lab">어느 반에 넣을까요?</div>
-      <div class="chips">${CLS().map(c => `<button class="chip ${u.targets.includes(c) ? 'on' : ''}" data-x="upT" data-v="${E(c)}">${E(c)}반${S.items[planId(c)] ? ' •' : ''}</button>`).join('')}<button class="chip" data-x="upTAll">모든 반</button></div>
-      ${u.targets.some(c => S.items[planId(c)]) ? '<p class="hx-warn">• 표시 반은 이미 진도표가 있어서 새 파일 내용으로 바뀌어요. 바꾼 뒤 그 반에서 [되돌리기]를 누르면 돌아가요.</p>' : ''}
-      <div class="hx-row hx-end"><button class="btn" data-x="shClose">그만두기</button><button class="btn pri" data-x="upGo" ${busy || !u.targets.length ? 'disabled' : ''}>${busy ? E(busy) : u.targets.length + '개 반에 넣기'}</button></div>`, { wide: true });
+      <div class="chips">${CLS().map(c => `<button class="chip ${U0.targets.includes(c) ? 'on' : ''}" data-x="upT" data-v="${E(c)}">${E(c)}반${S.items[planId(c)] ? ' •' : ''}</button>`).join('')}<button class="chip" data-x="upTAll">모든 반</button></div>
+      ${U0.targets.some(c => S.items[planId(c)]) ? '<p class="hx-warn">• 표시 반은 이미 진도표가 있어서 새 파일 내용으로 바뀌어요. 바꾼 뒤 그 반에서 [되돌리기]를 누르면 돌아가요.</p>' : ''}
+      <div class="hx-row hx-end"><button class="btn" data-x="shClose">그만두기</button><button class="btn pri" data-x="upGo" ${busy || !U0.targets.length ? 'disabled' : ''}>${busy ? E(busy) : U0.targets.length + '개 반에 넣기'}</button></div>`, { wide: true });
   }
-  X.upSh = t => { S.up.sheet = t.dataset.v; upParse(); upSheet(); };
-  X.upHr = t => { upParse(S.up.hr + (+t.dataset.v)); upSheet(); };
-  X.upFix = t => { const j = +t.dataset.j; S.up.fixed[j] = !S.up.fixed[j]; upSheet(); };
+  X.upSh = t => { const u = S.up.files[0]; u.sheet = t.dataset.v; upParse(u); upSheet(); };
+  X.upHr = t => { const u = S.up.files[0]; upParse(u, u.hr + (+t.dataset.v)); S.up.files.slice(1).forEach(F => { if (F.hr !== u.hr && F.aoa.length > u.hr) upParse(F, u.hr); }); upSheet(); };
+  X.upFix = t => { const j = +t.dataset.j, u = S.up.files[0]; u.fixed[j] = !u.fixed[j]; upSheet(); };
   X.upT = t => { const v = t.dataset.v, u = S.up; u.targets = u.targets.includes(v) ? u.targets.filter(x => x !== v) : u.targets.concat(v); upSheet(); };
   X.upTAll = () => { const u = S.up, all = CLS(); u.targets = u.targets.length === all.length ? [S.cls] : all; upSheet(); };
-  function buildPlan(u, orig) {
-    const body = u.aoa.slice(u.hr + 1).map(r => u.head.map((_, j) => String(r[j] == null ? '' : r[j])));
-    const ext = ((u.name.match(/\.(\w+)$/) || [])[1] || 'xlsx').toLowerCase();
-    return {
-      v: 1, name: u.name, sheet: u.sheet, type: /^(xls|xlsx|xlsm|csv)$/.test(ext) ? ext : 'xlsx', orig: orig || null,
-      r0: u.r0 || 0, c0: u.c0 || 0, top: u.aoa.slice(0, u.hr), head: u.head.slice(), fixed: u.fixed.slice(),
-      n0: body.length, rows: body.map((c, i) => ({ c, o: i }))
+  function buildPlan(u, orig, extra) {
+    const row = r => u.head.map((_, j) => String(r[j] == null ? '' : r[j]));
+    const body = u.aoa.slice(u.hr + 1).map(row);
+    const rows = body.map((c, i) => ({ c, o: i }));
+    (extra || []).forEach(F => F.aoa.slice(F.hr + 1).forEach(r => { const c = row(r); if (c.some(v => norm(v))) rows.push({ c, o: -1 }); }));
+    const ext = ((String(u.name).match(/\.(\w+)$/) || [])[1] || 'xlsx').toLowerCase();
+    const p = {
+      v: 2, name: u.name, sheet: u.sheet, type: /^(xls|xlsx|xlsm|csv)$/.test(ext) ? ext : 'xlsx', orig: orig || null,
+      r0: u.r0 || 0, c0: u.c0 || 0, top: u.aoa.slice(0, u.hr), head: u.head.slice(), fixed: u.fixed.slice(), n0: body.length, rows
     };
+    p.cnt = cntMode(p);
+    return p;
   }
   X.upGo = async () => {
-    const u = S.up; if (!u || !u.targets.length) { say('반을 하나 이상 골라 주세요'); return; }
+    const U0 = S.up; if (!U0 || !U0.targets.length) { say('반을 하나 이상 골라 주세요'); return; }
+    const u = U0.files[0], extra = U0.files.slice(1).filter(F => sameHead(u, F));
     upSheet('원래 파일을 보관하는 중…');
     let orig = null;
     try {
@@ -653,16 +705,22 @@
         orig = { fid: f.fid, name: u.name };
       }
     } catch (e) { say('원래 파일은 보관하지 못했어요. 내용만 넣을게요. 엑셀로 받을 때는 새 서식으로 만들어져요.', 4500); }
-    const data = buildPlan(u, orig);
-    u.targets.forEach(c => { const id = planId(c); const d = ensureDoc(id); d.base = (S.items[id] || {}).ver || 0; edit(id, dd => { dd.data = clone(data); }, true); flush(id); });
-    const n = u.targets.length; S.up = null; closeSheet(); S.planQ = ''; S.planF = ''; paint();
-    say(n + '개 반에 진도표를 넣었어요');
+    const data = buildPlan(u, orig, extra), G = groups(data).length, list = U0.targets.slice();
+    for (let n = 0; n < list.length; n++) {
+      const c = list[n], id = planId(c);
+      upSheet(`${c}반 저장 중 (${n + 1}/${list.length})`);
+      const d = ensureDoc(id); d.base = (S.items[id] || {}).ver || 0;
+      edit(id, dd => { dd.data = clone(data); }, true);
+      await flush(id);
+    }
+    S.up = null; closeSheet(); S.planQ = ''; S.planF = ''; S.hit = null; paint();
+    say(`${list.length}개 반에 진도표를 넣었어요${G > 1 ? ` (${G}개 과목·${data.rows.length}줄)` : ''}`, 3500);
   };
   X.planBlank = async () => {
     const X_ = await needXLSX(); const wb = X_.utils.book_new();
-    const ws = X_.utils.aoa_to_sheet([['날짜', '요일', '교시', '과목', '단원', '차시', '학습 내용'], ['2027-03-02', '화', 1, '국어', '1. 대화와 공감', '1/10', '(예시) 이 줄은 지우고 써요']]);
-    ws['!cols'] = [11, 5, 5, 7, 18, 7, 30].map(w => ({ wch: w }));
-    X_.utils.book_append_sheet(wb, ws, '진도표'); saveBook(X_, wb, '진도표_빈서식.xlsx');
+    const ws = X_.utils.aoa_to_sheet([['순번', '*학년', '*학기', '*편제', '단원', '학습내용', '쪽수', '보조쪽수', '해당차시', '전체차시', '준비물'], [1, 1, 1, '국어', '1. (예시) 단원 이름', '(예시) 이 줄은 지우고 써요', '8~15', '', 1, 10, '']]);
+    ws['!cols'] = [5, 5, 5, 12, 30, 36, 8, 8, 7, 7, 16].map(w => ({ wch: w }));
+    X_.utils.book_append_sheet(wb, ws, 'Sheet1'); saveBook(X_, wb, '진도표_빈서식.xlsx');
   };
   async function origBuf(fid) {
     if (S.orig[fid]) return S.orig[fid];
@@ -674,16 +732,17 @@
     const n = Math.max(n0, p.rows.length);
     for (let i = 0; i < n; i++) for (let j = 0; j < ncol; j++) delete ws[U.encode_cell({ r: start + i, c: c0 + j })];
     p.rows.forEach((r, i) => r.c.forEach((v, j) => {
-      const src = p.fixed[j] && anyFix(p) ? (i < n0 ? i : -1) : r.o;
-      const oc = src >= 0 && src < n0 ? O[U.encode_cell({ r: start + src, c: c0 + j })] : null;
       const s = String(v == null ? '' : v), addr = U.encode_cell({ r: start + i, c: c0 + j });
-      if (oc && cellText(oc) === s) { ws[addr] = Object.assign({}, oc); return; }
+      for (const src of (slotLike(p, j) ? [i] : [r.o, i])) {
+        const oc = src >= 0 && src < n0 ? O[U.encode_cell({ r: start + src, c: c0 + j })] : null;
+        if (oc && cellText(oc) === s) { ws[addr] = Object.assign({}, oc); return; }
+      }
       if (s === '') return;
       ws[addr] = /^-?(0|[1-9]\d*)(\.\d+)?$/.test(s) ? { t: 'n', v: Number(s) } : { t: 's', v: s };
     }));
-    const rg = U.decode_range(ws['!ref'] || 'A1');
-    rg.e.r = Math.max(rg.e.r, start + p.rows.length - 1); rg.e.c = Math.max(rg.e.c, c0 + ncol - 1);
-    ws['!ref'] = U.encode_range(rg);
+    let sr = Infinity, sc = Infinity, er = 0, ec = 0;
+    Object.keys(ws).forEach(k => { if (k[0] === '!') return; const a = U.decode_cell(k); sr = Math.min(sr, a.r); sc = Math.min(sc, a.c); er = Math.max(er, a.r); ec = Math.max(ec, a.c); });
+    if (isFinite(sr)) ws['!ref'] = U.encode_range({ s: { r: sr, c: sc }, e: { r: er, c: ec } });
   }
   function planAoa(p) { return p.top.concat([p.head], p.rows.map(r => r.c.map(cellVal))); }
   X.planDown = async () => {
@@ -703,7 +762,7 @@
     const d = S.docs[planId(S.cls)]; if (!d || !d.data) return; const p = d.data;
     sheet(`<h3>${E(S.cls)}반 진도표</h3><div class="hx-col">
       <button class="btn" data-x="planUp">${I('up')}새 파일 올리기 (바꾸기)</button>
-      <button class="btn" data-x="planCols">🔒 고정 칸 정하기</button>
+      ${anyFix(p) || groups(p).length < 2 ? `<button class="btn" data-x="planCols">🔒 고정 칸 정하기</button>` : ""}
       <button class="btn" data-x="copyTo" data-k="plan">${I('copy')}다른 반에 복사하기</button>
       <button class="btn" data-x="planAll">${I('down')}모든 반 한 파일로 받기 (반마다 시트)</button>
       ${p.orig ? `<button class="btn" data-x="planReset">${I('undo')}처음 올린 파일 그대로 되돌리기</button>` : ''}
@@ -721,9 +780,9 @@
     const id = planId(S.cls), d = S.docs[id], p = d && d.data; if (!p || !p.orig) return;
     if (!await ask('처음 올린 파일로 되돌릴까요?', `${E(S.cls)}반에서 고친 순서와 내용이 모두 처음 파일대로 돌아가요.`, '되돌리기', true)) return;
     const X_ = await needXLSX(); const wb = X_.read(await origBuf(p.orig.fid), { type: 'array' });
-    S.up = { wb, name: p.name, sheet: wb.Sheets[p.sheet] ? p.sheet : wb.SheetNames[0], targets: [S.cls] };
-    upParse(p.top.length); S.up.fixed = p.fixed.slice();
-    const data = buildPlan(S.up, p.orig); S.up = null;
+    const F = { wb, name: p.name, sheet: wb.Sheets[p.sheet] ? p.sheet : wb.SheetNames[0] };
+    upParse(F, p.top.length); F.fixed = p.fixed.slice();
+    const data = buildPlan(F, p.orig);
     edit(id, dd => { dd.data = data; }); say('처음 올린 파일대로 되돌렸어요');
   };
   X.planAll = async () => {
@@ -945,6 +1004,7 @@
     const subs = uniq(Object.keys(tg).concat(d ? Object.keys(countHours(d.data)) : []));
     sheet(`<h3>목표 시수 (학년 공통)</h3><p class="hx-p">이 기간에 과목마다 몇 시간을 해야 하는지 적어 주세요. 모든 반이 같이 써요. 빈칸이면 목표 없음이에요.</p>
       <div class="hx-fields">${subs.map(s => `<label class="hx-f"><span>${E(s)}</span><input class="in" type="number" inputmode="numeric" min="0" data-xi="tgt" data-v="${E(s)}" value="${tg[s] != null ? E(tg[s]) : ''}"></label>`).join('')}</div>
+      ${S.items[planId(S.cls)] ? `<div class="hx-row"><button class="btn s" data-x="tgtPlan">${I('note')}${E(S.cls)}반 진도표 줄 수로 채우기</button></div><p class="hx-tip">진도표의 과목(편제)마다 줄 수를 목표 시수로 넣어요. 시간표의 과목 이름과 다르면 그 과목은 따로 적어 주세요.</p>` : ''}
       <div class="hx-lab">과목 더하기</div><div class="hx-row"><input class="in hx-grow" id="hxns" placeholder="과목 이름"><input class="in" id="hxnn" type="number" inputmode="numeric" min="0" placeholder="시수" style="width:90px"><button class="btn" data-x="tgtAdd">더하기</button></div>
       <div class="hx-row hx-end"><button class="btn pri" data-x="shClose">다 됐어요</button></div>`, { onClose: paint });
   };
@@ -953,6 +1013,13 @@
     edit(TGT, d => { if (!d.data || !d.data.t) d.data = { t: {} }; if (v === '' || v == null || isNaN(Number(v))) delete d.data.t[s]; else d.data.t[s] = Number(v); }, true, 'tgt-' + s);
   }
   XI.tgt = t => tgtSet(t.dataset.v, t.value.trim());
+  X.tgtPlan = async () => {
+    const id = planId(S.cls); let p = S.docs[id] && S.docs[id].data; if (!p) { try { p = await loadData(id); } catch (e) { } }
+    if (!p || !p.rows) { say('진도표를 불러오지 못했어요'); return; }
+    const j = subjCol(p); if (j < 0) { say('진도표에 과목(편제) 칸이 없어요'); return; }
+    const cnt = {}; p.rows.forEach(r => { const v = norm(r.c[j]); if (v) cnt[v] = (cnt[v] || 0) + 1; });
+    Object.keys(cnt).forEach(k => tgtSet(k, cnt[k])); X.tgtEdit(); say(Object.keys(cnt).length + '개 과목의 목표 시수를 넣었어요');
+  };
   X.tgtAdd = () => { const s = norm(val('hxns')), n = val('hxnn').trim(); if (!s) { say('과목 이름을 써 주세요'); return; } tgtSet(s, n === '' ? 0 : n); X.tgtEdit(); };
   X.hoursAll = async () => {
     sheet('<h3>모든 반 시간표를 불러오는 중…</h3>'); await loadKind('hx-tt-');
@@ -1267,12 +1334,13 @@
     if (sc === 'all' || sc === 'plan') {
       const L = []; let n = 0;
       CLS().forEach(c => {
-        const d = S.docs[planId(c)]; if (!d || !d.data || !d.data.rows) return; const p = d.data;
+        const d = S.docs[planId(c)]; if (!d || !d.data || !d.data.rows) return; const p = d.data, G = groups(p), lab = {};
+        G.forEach(g => { lab[g.k] = g.label; });
         p.rows.forEach((r, i) => {
-          if (!match(c + '반 ' + r.c.join(' '), tm)) return; n++; if (L.length >= 80) return;
-          const fixT = p.head.map((h, j) => p.fixed[j] ? norm(r.c[j]) : '').filter(Boolean).join(' · ');
-          const con = r.c.filter((v, j) => !p.fixed[j] && norm(v)).join(' · ');
-          L.push(`<button class="hx-res" data-x="goPlan" data-c="${E(c)}" data-i="${i}"><small>${E(c)}반${fixT ? ' · ' + hl(fixT, tm) : ''}</small><span>${hl(con || '(빈 칸)', tm)}</span></button>`);
+          const gl = G.length > 1 ? lab[gkey(p, r)] : '';
+          if (!match(c + '반 ' + gl + ' ' + r.c.join(' '), tm)) return; n++; if (L.length >= 80) return;
+          const v = rowView(p, r), sm = [gl, v.meta].filter(Boolean).join(' · ');
+          L.push(`<button class="hx-res" data-x="goPlan" data-c="${E(c)}" data-i="${i}"><small>${E(c)}반${sm ? ' · ' + hl(sm, tm) : ''}</small><span>${hl(v.main || '(빈 칸)', tm)}${v.sub ? ` <i class="hx-sub">${hl(v.sub, tm)}</i>` : ''}</span></button>`);
         });
       });
       out += sec('진도표', L.length ? [`<div class="hx-fl">${L.join('')}</div>`] : [], n > L.length ? `${L.length}개만 보여요 (모두 ${n}개)` : n);
@@ -1312,7 +1380,7 @@
   X.qSave = () => { saveRec(); const i = doc0.getElementById('hxq'); if (i) i.blur(); };
   X.recQ = t => { S.q = t.dataset.v; paint(); };
   X.scope = t => { S.scope = t.dataset.v; [...doc0.querySelectorAll('#hx [data-x="scope"]')].forEach(b => b.classList.toggle('on', b === t)); part('hxres', findRes); };
-  X.goPlan = t => { saveRec(); S.tab = 'plan'; S.cls = t.dataset.c; S.planQ = ''; S.planF = ''; const i = +t.dataset.i; S.hit = i; paint(); scrollHit(); setTimeout(() => rowSheet(i), 60); };
+  X.goPlan = t => { saveRec(); S.tab = 'plan'; S.cls = t.dataset.c; S.planQ = ''; const i = +t.dataset.i, d = S.docs[planId(S.cls)]; S.planF = d && d.data && d.data.rows[i] ? gkey(d.data, d.data.rows[i]) : ''; S.hit = i; paint(); scrollHit(); setTimeout(() => rowSheet(i), 60); };
   X.goTT = t => { saveRec(); S.tab = 'tt'; S.cls = t.dataset.c; S.ttView = 'week'; S.week = monOf(t.dataset.d); const dt = t.dataset.d, p = +t.dataset.p; S.hit = { date: dt, p }; paint(); scrollHit(); setTimeout(() => cellSheet(dt, p), 60); };
   X.goFile = t => { saveRec(); const f = fileById(t.dataset.id); S.tab = 'files'; S.ff = ''; S.fq = f ? f.name : ''; paint(); if (f) X.fMenu(t); };
   X.goEv = t => {
@@ -1413,6 +1481,10 @@ html.hx-on,html.hx-on body{overflow:hidden}
 #hx .hx-rb small{color:var(--mute);font-size:12px}
 #hx .hx-rb span{font-size:14px;line-height:1.45}
 #hx .hx-rb em{color:var(--mute);font-style:normal}
+#hx .hx-sub{font-style:normal;color:var(--mute);font-size:12.5px}
+#hx .hx-h.off{visibility:hidden}
+#hx .hx-n{opacity:.7;font-size:11px;margin-left:2px}
+#hx .tag.bad{color:var(--bad)}
 #hx .hx-wk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 #hx .hx-date{width:auto;max-width:170px}
 #hx .hx-grid{display:grid;grid-template-columns:30px repeat(5,minmax(0,1fr));gap:4px}
@@ -1492,5 +1564,5 @@ html.hx-on,html.hx-on body{overflow:hidden}
   start();
 
   /* 시험용 (화면에는 쓰이지 않아요) */
-  window.__hubxT = { S, X, XI, XC, openX, closeX, paint, flush, edit, need, moveIn, shiftIn, shiftOut, writeInto, buildPlan, upParse, diffs, countHours, ttBook, findRes, planVis, grab, anyDate, monthChunks, weekdays, neisFetch, fixWords, decorate };
+  window.__hubxT = { S, X, XI, XC, groups, gkey, rowView, cntMode, renumber, moveSet, readPlanFile, slotLike, anyFix, openX, closeX, paint, flush, edit, need, moveIn, shiftIn, shiftOut, writeInto, buildPlan, upParse, diffs, countHours, ttBook, findRes, planVis, grab, anyDate, monthChunks, weekdays, neisFetch, fixWords, decorate };
 })();
