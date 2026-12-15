@@ -9,15 +9,15 @@ iframe{flex:1;border:0;background:#000}
 #log{width:300px;padding:10px;overflow:auto;border-left:1px solid #334}
 #log div{margin:2px 0}.ok{color:#5ef0a0}.bad{color:#ff7a8a}
 </style></head><body>
-<div id="wrap"><iframe id="bf" src="board.html?v=chk"></iframe><div id="log"><b>연결 점검 (가짜 친구 6명)</b></div></div>
+<div id="wrap"><iframe id="bf" src="board.html?v=chk"></iframe><div id="log"><b>연결 점검 (가짜 친구 5명)</b></div></div>
 <script type="module">
 import { Net } from './net.js?v=chk';
 import { track } from './games/track.js';
 import { spawn, push } from './games/arena.js';
-import { socSpawn, socClamp, paintSpawn, paintClamp, FX } from './games/fields.js?v=2';
+import { socSpawn, socClamp, paintSpawn, paintClamp, FX } from './games/fields.js?v=3';
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' ' + t; if (c) d.className = c; const L = document.getElementById('log'); L.appendChild(d); L.scrollTop = 1e9; };
 const T = track(), N = T.x.length;
-const names = ['하늘', '바다', '산들', '별빛', '노을', '이슬'];
+const names = ['하늘', '바다', '산들', '별빛', '노을'];
 let snaps = 0, game = null, bsnap = null;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 setTimeout(start, 2500);
@@ -90,6 +90,21 @@ function start() {
           p.bt -= dt; if (p.bt <= 0) { p.bt = 6.5; p.net.send({ t: 'ev', d: { bomb: [+p.x.toFixed(1), +p.z.toFixed(1)] } }); }
         }
         p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, q: 60 });
+      } else if (g.g === 'boss3d' && me != null) {
+        const B = bsnap && bsnap.b;
+        if (g.ph === 'play' && B) {
+          const dx = B[0] - p.x, dz = B[1] - p.z, L = Math.hypot(dx, dz);
+          if (L > 22) { p.x += (dx / L) * 10 * dt; p.z += (dz / L) * 10 * dt; [p.x, p.z] = push(p.x, p.z, 0.9); }
+          p.ht = (p.ht || 0) + dt; if (L < 40 && p.ht > 0.35) { p.ht = 0; p.shots++; p.net.send({ t: 'ev', d: { hit: 1 } }); }
+          if (k(p) === 0 && bsnap.hp !== p.lhp && bsnap.hp % 100 === 0) { p.lhp = bsnap.hp; log('보스 체력 ' + bsnap.hp + ' / 팀 피해 ' + bsnap.dm.join(' : ')); }
+        }
+        p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, k: p.shots, q: 60 });
+      } else if (g.g === 'duel') {
+        if (g.ph === 'play' && g.rn !== p.rn && (g.pr || {})[p.id] && !(g.done || []).includes(p.id)) {
+          p.rn = g.rn; const rn = g.rn, early = Math.random() < 0.08;
+          setTimeout(() => p.net.send({ t: 'ev', d: { r: rn, ms: early ? -1 : 200 + Math.floor(Math.random() * 300) } }), early ? 400 : g.dl + 250);
+        }
+        if (g.ph === 'show' && g.rn !== p.srn && k(p) === 0) { p.srn = g.rn; log(g.rn + '번째: ' + Object.entries(g.sc || {}).map(([id, v]) => (g.nm[id] || id) + ' ' + v).join(', ')); }
       } else if (g.g === 'jam' && me != null) {
         const run = (g.runners || {})[me] === p.id;
         if (run) {

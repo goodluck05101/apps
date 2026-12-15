@@ -4,7 +4,7 @@ import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } f
 import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=1';
-import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=2';
+import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells, BOSS_R, RAID_RANGE, SW_SPEED, SW_MAX, SW_GAP, HP_PER, SHOT_GAP, bossPos } from './games/fields.js?v=3';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view');
@@ -20,12 +20,14 @@ const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsMin = +(localStorage.getItem('cg_hsmin') || 2), jNt = +(localStorage.getItem('cg_jnt') || 2);
-let scMin = +(localStorage.getItem('cg_scmin') || 3), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2);
+let scMin = +(localStorage.getItem('cg_scmin') || 3), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2), bNt = +(localStorage.getItem('cg_bnt') || 2);
 const HIDE_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f2a2a"/><circle cx="62" cy="18" r="9" fill="#fde68a"/><path d="M10 70 Q24 40 38 70Z" fill="#1fd1a5"/><path d="M30 70 Q46 30 62 70Z" fill="#16a37f"/><circle cx="44" cy="58" r="6" fill="#3b82f6"/><circle cx="42" cy="57" r="1.4" fill="#fff"/><circle cx="46.5" cy="57" r="1.4" fill="#fff"/><rect x="0" y="70" width="84" height="14" fill="#123b33"/><path d="M66 40l10-6v14z" fill="#fff3b0" opacity=".7"/><circle cx="66" cy="46" r="6" fill="#ef4444"/></svg>`;
 const JAM_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#24123d"/><path d="M30 84 L40 20 h4 L54 84Z" fill="#3a2a5e"/><path d="M10 84 L38 20 h8 L74 84Z" fill="none" stroke="#22d3ee" stroke-width="2"/><rect x="36" y="38" width="12" height="6" fill="#facc15"/><rect x="50" y="50" width="8" height="14" fill="#ef4444"/><circle cx="38" cy="62" r="5" fill="#3b82f6"/><rect x="33" y="66" width="10" height="12" rx="5" fill="#3b82f6"/><path d="M62 20l8 8M70 20l-8 8" stroke="#ff3df2" stroke-width="3" stroke-linecap="round"/></svg>`;
 const BR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0f3d"/><stop offset="1" stop-color="#3a1d6e"/></linearGradient></defs><rect width="84" height="84" fill="url(#bg1)"/><circle cx="42" cy="50" r="30" fill="none" stroke="#ff3df2" stroke-width="3" stroke-dasharray="5 4"/><ellipse cx="42" cy="62" rx="34" ry="10" fill="#22d3ee" opacity=".25"/><g transform="translate(24 26)"><circle cx="8" cy="6" r="6" fill="#ef4444"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#ef4444"/><rect x="12" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><g transform="translate(46 26)"><circle cx="8" cy="6" r="6" fill="#3b82f6"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#3b82f6"/><rect x="-5" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><path d="M36 44h12" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
 const SOC_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#14532d"/><rect x="0" y="0" width="14" height="84" fill="#166534"/><rect x="28" y="0" width="14" height="84" fill="#166534"/><rect x="56" y="0" width="14" height="84" fill="#166534"/><rect x="6" y="14" width="72" height="56" fill="none" stroke="#fff" stroke-width="2"/><path d="M42 14v56" stroke="#fff" stroke-width="2"/><circle cx="42" cy="42" r="9" fill="none" stroke="#fff" stroke-width="2"/><rect x="2" y="32" width="4" height="20" fill="#ef4444"/><rect x="78" y="32" width="4" height="20" fill="#3b82f6"/><circle cx="54" cy="46" r="6" fill="#fff" stroke="#111" stroke-width="1.5"/><path d="M51 43l3 2 3-2M54 45v4" stroke="#111" stroke-width="1.2" fill="none"/></svg>`;
 const PAINT_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><g opacity=".95"><rect x="6" y="6" width="18" height="18" fill="#ef4444"/><rect x="24" y="6" width="18" height="18" fill="#ef4444"/><rect x="6" y="24" width="18" height="18" fill="#ef4444"/><rect x="42" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="60" width="18" height="18" fill="#3b82f6"/><rect x="42" y="60" width="18" height="18" fill="#3b82f6"/><rect x="60" y="24" width="18" height="18" fill="#22c55e"/><rect x="6" y="60" width="18" height="18" fill="#facc15"/></g><circle cx="38" cy="38" r="12" fill="#ef4444" opacity=".55"/><circle cx="38" cy="38" r="6" fill="#fff"/></svg>`;
+const BOSS_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1b0f3d"/><ellipse cx="42" cy="74" rx="34" ry="7" fill="#22d3ee" opacity=".25"/><circle cx="42" cy="40" r="22" fill="#6d28d9"/><path d="M26 24l-6-12 12 7zM58 24l6-12-12 7z" fill="#fde68a"/><circle cx="34" cy="36" r="5" fill="#fff"/><circle cx="50" cy="36" r="5" fill="#fff"/><circle cx="34" cy="37" r="2.4" fill="#ef4444"/><circle cx="50" cy="37" r="2.4" fill="#ef4444"/><path d="M33 50q9 -6 18 0" stroke="#111" stroke-width="3" fill="none"/><circle cx="42" cy="40" r="32" fill="none" stroke="#ff3df2" stroke-width="2" stroke-dasharray="4 4"/><path d="M8 70l14-10M76 70l-14-10" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
+const DUEL_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f172a"/><rect x="8" y="14" width="30" height="56" rx="6" fill="#7f1d1d" stroke="#fff" stroke-width="2"/><rect x="46" y="14" width="30" height="56" rx="6" fill="#16a34a" stroke="#fff" stroke-width="2"/><circle cx="23" cy="42" r="8" fill="#ef4444"/><circle cx="61" cy="42" r="8" fill="#bbf7d0"/><path d="M38 30l8 12-8 12" stroke="#facc15" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
 function netDot(s) { $('#net').className = 'dot ' + ({ ok: 'ok', wait: 'wait', lost: 'lost' }[s] || ''); }
@@ -48,6 +50,8 @@ function onEv(m) {
   if (game.g === 'jam') return jmEv(m);
   if (game.g === 'soc3d') return scEv(m);
   if (game.g === 'paint3d') return ptEv(m);
+  if (game.g === 'boss3d') return bsEv(m);
+  if (game.g === 'duel') return duEv(m);
   if (m.d && m.d.fin && game.ph === 'race' && !fins.find((f) => f[0] === m.id)) {
     fins.push([m.id, m.n, m.c, m.d.fin]);
     beep(1000 + fins.length * 40, 0.12, 'triangle');
@@ -129,6 +133,23 @@ function lobby() {
         </div>
         <button class="bt main big" id="startPt">시작</button>
       </div>
+      <div class="gcard bs">
+        <div class="ic">${BOSS_SVG}</div>
+        <div style="flex:1">
+          <h3>3D 레이드 보스전 <small>팀전</small></h3>
+          <div class="mut">모든 팀이 같은 보스를 때려요. 피해를 가장 많이 준 팀이 이겨요. 보라색 충격파는 점프로 피해요.</div>
+          <div class="seg" id="bnt">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === bNt ? 'on' : ''}">${n}팀</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startBs">시작</button>
+      </div>
+      <div class="gcard du">
+        <div class="ic">${DUEL_SVG}</div>
+        <div style="flex:1">
+          <h3>1:1 짝 대결</h3>
+          <div class="mut">둘씩 짝을 지어요. 폰 화면이 초록색이 되면 먼저 누르는 친구가 1점, 3점 먼저 내면 이겨요.</div>
+        </div>
+        <button class="bt main big" id="startDu">시작</button>
+      </div>
       </div>
       <div class="cnt">들어온 친구 <b id="cnt">0</b>명</div>
       <div class="chips who" id="who"></div>
@@ -141,8 +162,9 @@ function lobby() {
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hsmin', (n) => (hsMin = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
-  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = startSc; $('#startPt').onclick = startPt;
-  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt' }[Q.get('g')];
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = startSc; $('#startPt').onclick = startPt; $('#startBs').onclick = startBs; $('#startDu').onclick = () => startDu();
+  seg('#bnt', 'cg_bnt', (n) => (bNt = n));
+  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', duel: '.gcard.du' }[Q.get('g')];
   if (pick) $('.glist').insertBefore($(pick), $('.glist').firstChild);
   lobbyWho();
   if (game.ph !== 'lobby') setG({ g: game.g || 'race3d', ph: 'lobby', round: game.round }, true);
@@ -810,5 +832,200 @@ function endPt() {
   </div></div>`;
   $('#again').onclick = () => { lobby(); startPt(); };
   $('#reset').onclick = () => { ptKeep = null; lobby(); };
+  $('#home').onclick = lobby;
+}
+
+// ───────── 3D 레이드 보스전 (팀전) — 보스에게 피해를 가장 많이 준 팀이 이겨요 ─────────
+let bs = null, bsKeep = null;
+function startBs() {
+  if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
+  const nt = Math.min(bNt, list.length);
+  if (!bsKeep || bsKeep.nt !== nt) bsKeep = { nt, wins: new Array(nt).fill(0), teams: null };
+  const teams = keepTeams(bsKeep.teams, nt); bsKeep.teams = teams;
+  const mx = HP_PER * Object.keys(teams).length;
+  bs = { teams, nt, hp: mx, mx, dm: new Array(nt).fill(0), pd: {}, lastHit: {}, dur: 180, t0: 0, ph: 'count', pubT: 0, swN: 0, swT: 0, sw: null, x: 0, z: 0 };
+  snap = {};
+  setG({ g: 'boss3d', ph: 'count', round: (game.round || 0) + 1, teams, nt, dur: bs.dur }, true);
+  beep(520, 0.12);
+  bsView();
+  clearTimeout(phaseT);
+  phaseT = setTimeout(() => { bs.ph = 'play'; bs.t0 = performance.now(); bs.swT = bs.t0 + 4000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
+}
+function bsEv(m) {
+  if (!bs || bs.ph !== 'play' || !m.d || !m.d.hit) return;
+  const id = m.id, t = bs.teams[id], d = scPos(id), now = performance.now();
+  if (t == null || now - (bs.lastHit[id] || 0) < SHOT_GAP * 800) return;
+  if (d && (d.st || Math.hypot(d.x - bs.x, d.z - bs.z) > RAID_RANGE + BOSS_R + 10)) return;
+  bs.lastHit[id] = now; bs.hp--; bs.dm[t]++; bs.pd[id] = (bs.pd[id] || 0) + 1;
+  if (bs.hp <= 0) endBs(true);
+}
+function bsPub(now) {
+  const sw = bs.sw && now - bs.sw[3] < 3000 ? [bs.sw[0], bs.sw[1], bs.sw[2], Math.round(now - bs.sw[3])] : null;
+  send({ t: 's', d: { b: [Math.round(bs.x * 10) / 10, Math.round(bs.z * 10) / 10], hp: bs.hp, mx: bs.mx, dm: bs.dm, sw } });
+}
+function bsView() {
+  page = 'bs';
+  $('#ttl').textContent = '3D 레이드 보스전 · ' + bs.nt + '팀';
+  view.innerHTML = `<div class="bwrap race">
+    <div class="panel mapbox"><canvas id="map"></canvas><div class="timer" id="tm">3</div></div>
+    <div class="panel rank"><h3>보스 체력</h3><div style="height:22px;border-radius:11px;background:var(--line);overflow:hidden"><div id="bhp" style="height:100%;width:100%;background:linear-gradient(90deg,#a855f7,#ef4444);transition:width .3s"></div></div>
+      <h3 style="margin-top:12px">팀이 준 피해</h3><div id="bbars" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div></div>
+  </div>`;
+  $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요? 피해를 많이 준 팀이 이겨요.')) endBs(false); };
+  const cv = $('#map'), g = cv.getContext('2d'), obs = obstacles();
+  let uiT = 0;
+  const draw = (now) => {
+    raf = requestAnimationFrame(draw);
+    if (bs.ph === 'play') {
+      const ts = (now - bs.t0) / 1000; [bs.x, bs.z] = bossPos(ts);
+      if (now > bs.swT) { bs.swN++; bs.sw = [bs.swN, Math.round(bs.x * 10) / 10, Math.round(bs.z * 10) / 10, now]; bs.swT = now + SW_GAP * 1000; beep(140, 0.2, 'sawtooth', 0.04); }
+      bs.pubT += 1; if (bs.pubT >= 6) { bs.pubT = 0; bsPub(now); }
+      if (ts > bs.dur) return endBs(false);
+    }
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const W = cv.width, H = cv.height, sc = (Math.min(W, H) / 2 - 16 * dpr) / (AR + 4), cx = W / 2, cz = H / 2;
+    const X = (x) => cx + x * sc, Z = (z) => cz + z * sc;
+    const css = getComputedStyle(document.documentElement);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = css.getPropertyValue('--line'); g.beginPath(); g.arc(cx, cz, AR * sc, 0, 7); g.fill();
+    g.fillStyle = css.getPropertyValue('--mut'); g.globalAlpha = 0.45;
+    for (const o of obs) { g.beginPath(); g.arc(X(o[0]), Z(o[1]), Math.max(2, o[2] * sc), 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    if (bs.sw && now - bs.sw[3] < 3000) { const rr = ((now - bs.sw[3]) / 1000) * SW_SPEED; if (rr < SW_MAX) { g.strokeStyle = '#ff3df2'; g.lineWidth = 4 * dpr; g.globalAlpha = 1 - rr / SW_MAX; g.beginPath(); g.arc(X(bs.sw[1]), Z(bs.sw[2]), rr * sc, 0, 7); g.stroke(); g.globalAlpha = 1; } }
+    g.fillStyle = '#7c3aed'; g.strokeStyle = '#fde68a'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(X(bs.x), Z(bs.z), BOSS_R * sc + 4 * dpr, 0, 7); g.fill(); g.stroke();
+    g.font = `700 ${13 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
+    for (const id in bs.teams) {
+      const d = scPos(id); if (!d) continue;
+      const px = X(d.x), pz = Z(d.z);
+      g.globalAlpha = d.st ? 0.45 : 1;
+      g.fillStyle = teamColor(bs.teams[id]); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.arc(px, pz, 8 * dpr, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = css.getPropertyValue('--tx'); g.fillText(nameOf(id), px, pz - 13 * dpr); g.globalAlpha = 1;
+    }
+    $('#tm').textContent = bs.ph === 'play' ? fmtClock(Math.max(0, bs.dur - (now - bs.t0) / 1000)) : Math.max(1, 3 - Math.floor((now - (bs.cT || (bs.cT = now))) / 1000));
+    if (now - uiT > 300) {
+      uiT = now;
+      $('#bhp').style.width = Math.max(0, (bs.hp * 100) / bs.mx) + '%';
+      const mx = Math.max(1, ...bs.dm);
+      $('#bbars').innerHTML = bs.dm.map((v, t) => `<div class="tcard" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span>${v}</span><div style="height:10px;border-radius:5px;background:var(--line);margin-top:4px"><div style="height:100%;width:${(v * 100) / mx}%;background:${teamColor(t)};border-radius:5px"></div></div></div>`).join('');
+    }
+  };
+  raf = requestAnimationFrame(draw);
+}
+function endBs(dead) {
+  if (page !== 'bs') return;
+  clearTimeout(phaseT); cancelAnimationFrame(raf);
+  const mx = Math.max(...bs.dm), win = bs.dm.filter((v) => v === mx).length > 1 ? -1 : bs.dm.indexOf(mx);
+  if (win >= 0) bsKeep.wins[win]++;
+  bsPub(performance.now());
+  setG({ ...game, ph: 'end', res: { win, dead: !!dead, dm: bs.dm } });
+  beep(1200, 0.3, 'triangle');
+  page = 'res'; $('#ttl').textContent = '레이드 보스전 결과';
+  const order = bs.dm.map((v, t) => t).sort((a, b) => bs.dm[b] - bs.dm[a]);
+  const best = Object.entries(bs.pd).sort((a, b) => b[1] - a[1])[0];
+  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
+    <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요'}</div>
+    <div class="mvp">${dead ? '보스를 물리쳤어요!' : '시간이 끝났어요. 보스 체력 ' + Math.round((bs.hp * 100) / bs.mx) + '% 남음'}</div>
+    <div class="reslist">${order.map((t, i) => `<div class="tcard ${i === 0 && win >= 0 ? 'win' : ''}" style="--c:${teamColor(t)}"><b>${i + 1}등 ${teamName(t)}</b><span>피해 ${bs.dm[t]}</span></div>`).join('')}</div>
+    ${best ? `<div class="mvp">가장 많이 때린 친구: <b>${esc(nameOf(best[0]))} (${best[1]}번)</b></div>` : ''}
+    <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(bsKeep.wins, '판')}
+    <div class="btns"><button class="bt main big" id="again">한 판 더</button><button class="bt big" id="reset">팀 다시 나누기</button><button class="bt big" id="home">처음으로</button></div>
+  </div></div>`;
+  $('#again').onclick = () => { lobby(); startBs(); };
+  $('#reset').onclick = () => { bsKeep = null; lobby(); };
+  $('#home').onclick = lobby;
+}
+
+// ───────── 1:1 짝 대결 — 폰 화면이 초록이 되면 먼저 누르기, 3점 먼저 ─────────
+let du = null;
+const DU_WIN = 3, DU_MAX = 9;
+function startDu(only) {
+  const here = list.map((p) => p[0]);
+  const ids = (only || here).filter((id) => here.includes(id));
+  if (ids.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
+  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+  const pr = {}, nm = { bot: '칠판 로봇' }, pairs = [];
+  for (let i = 0; i < ids.length; i += 2) { const a = ids[i], b = ids[i + 1] || 'bot'; pr[a] = b; if (b !== 'bot') pr[b] = a; pairs.push([a, b]); }
+  for (const id of ids) nm[id] = nameOf(id);
+  du = { pr, pairs, sc: {}, rn: 0, ph: 'count', resp: {}, last: {}, rw: {}, done: [], dl: 0, decT: 0, bot: 0 };
+  setG({ g: 'duel', ph: 'count', round: (game.round || 0) + 1, pr, nm, sc: {}, rn: 0, done: [] }, true);
+  beep(520, 0.12);
+  duView();
+  clearTimeout(phaseT); phaseT = setTimeout(duNext, 3000);
+}
+const duOpen = () => du.pairs.filter(([a]) => !du.done.includes(a));
+function duNext() {
+  if (page !== 'du') return;
+  if (!duOpen().length || du.rn >= DU_MAX) return endDu();
+  du.rn++; du.resp = {}; du.ph = 'play'; du.dl = 1500 + Math.floor(Math.random() * 2500);
+  du.bot = 250 + Math.floor(Math.random() * 200);
+  setG({ ...game, ph: 'play', rn: du.rn, dl: du.dl, sc: du.sc, done: du.done });
+  clearTimeout(du.decT); du.decT = setTimeout(duDecide, du.dl + 3000);
+  duDraw();
+}
+function duEv(m) {
+  if (!du || du.ph !== 'play' || !m.d || m.d.r !== du.rn || du.pr[m.id] == null || du.done.includes(m.id) || du.resp[m.id] != null) return;
+  let ms = Number(m.d.ms); if (!isFinite(ms)) return;
+  du.resp[m.id] = ms < 90 ? -1 : Math.min(ms, 5000);
+  const need = duOpen().flatMap(([a, b]) => (b === 'bot' ? [a] : [a, b]));
+  if (need.every((id) => du.resp[id] != null)) { clearTimeout(du.decT); du.decT = setTimeout(duDecide, 400); }
+}
+function duDecide() {
+  if (page !== 'du' || du.ph !== 'play') return;
+  du.ph = 'show'; du.last = {}; du.rw = {};
+  const val = (id) => (id === 'bot' ? du.bot : du.resp[id]);
+  for (const [a, b] of duOpen()) {
+    const ra = val(a), rb = val(b); du.last[a] = ra; if (b !== 'bot') du.last[b] = rb;
+    const sa = ra == null ? 1e9 : ra < 0 ? 2e9 : ra, sb = rb == null ? 1e9 : rb < 0 ? 2e9 : rb;
+    const w = sa === sb ? null : sa < sb ? a : b;
+    du.rw[a] = w == null ? 0 : w === a ? 1 : -1; du.rw[b] = -du.rw[a] || 0;
+    if (w) { du.sc[w] = (du.sc[w] || 0) + 1; if (du.sc[w] >= DU_WIN) du.done.push(a, b); }
+  }
+  setG({ ...game, ph: 'show', rn: du.rn, sc: du.sc, last: du.last, rw: du.rw, done: du.done });
+  beep(900, 0.1, 'triangle');
+  duDraw();
+  clearTimeout(phaseT); phaseT = setTimeout(duNext, 2600);
+}
+function duWin(a, b) { const x = du.sc[a] || 0, y = du.sc[b] || 0; return x === y ? null : x > y ? a : b; }
+function duView() {
+  page = 'du';
+  $('#ttl').textContent = '1:1 짝 대결';
+  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
+    <div class="winban" id="dut" style="--c:var(--ac)">곧 시작해요</div>
+    <div class="mvp">폰 화면이 초록색이 되면 먼저 누르는 친구가 1점! 먼저 ${DU_WIN}점 내면 이겨요.</div>
+    <div class="dugrid" id="dug"></div>
+    <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div>
+  </div></div>`;
+  $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요?')) endDu(); };
+  duDraw();
+}
+function duCards(fin) {
+  const t = (v) => (v == null ? '' : v < 0 ? '먼저 누름' : (v / 1000).toFixed(3) + '초');
+  return du.pairs.map(([a, b]) => {
+    const w = fin ? duWin(a, b) : du.done.includes(a) ? duWin(a, b) : null;
+    const side = (id) => `<div class="dus ${w === id ? 'win' : ''}"><b>${esc(id === 'bot' ? '칠판 로봇' : nameOf(id))}</b><span>${du.sc[id] || 0}</span><small>${du.ph === 'show' ? t(du.last[id]) : ''}</small></div>`;
+    return `<div class="dupair ${w ? 'fin' : ''}">${side(a)}<i>VS</i>${side(b)}</div>`;
+  }).join('');
+}
+function duDraw() {
+  if (page !== 'du') return;
+  $('#dut').textContent = du.rn ? du.rn + '번째 대결' + (du.ph === 'play' ? ' · 초록을 기다려요' : '') : '곧 시작해요';
+  $('#dug').innerHTML = duCards(false);
+}
+function endDu() {
+  if (page !== 'du') return;
+  clearTimeout(phaseT); clearTimeout(du.decT);
+  const w = du.pairs.map(([a, b]) => duWin(a, b)).filter((id) => id && id !== 'bot');
+  setG({ ...game, ph: 'end', res: { w }, sc: du.sc, done: du.done });
+  beep(1200, 0.3, 'triangle');
+  page = 'res'; $('#ttl').textContent = '1:1 짝 대결 결과';
+  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
+    <div class="winban" style="--c:var(--ac)">대결 끝!</div>
+    <div class="dugrid">${duCards(true)}</div>
+    <div class="btns">${w.length >= 2 ? '<button class="bt main big" id="win2">이긴 친구끼리 한 판 더</button>' : ''}<button class="bt big" id="again">모두 한 판 더</button><button class="bt big" id="home">처음으로</button></div>
+  </div></div>`;
+  if ($('#win2')) $('#win2').onclick = () => { lobby(); startDu(w); };
+  $('#again').onclick = () => { lobby(); startDu(); };
   $('#home').onclick = lobby;
 }

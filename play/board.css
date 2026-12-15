@@ -63,3 +63,12 @@ body.board{overflow:hidden}
 .hsteams .big{font-size:clamp(60px,9vw,120px);font-weight:900;color:var(--c);line-height:1.1}
 .score.big2 span{font-size:34px;padding:8px 20px}
 .res .panel{overflow-x:hidden!important}
+.dugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:12px;margin:12px 0}
+.dupair{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px}
+.dupair.fin{opacity:.85}
+.dupair i{font-style:normal;font-weight:900;color:var(--mut)}
+.dus{flex:1;min-width:0;text-align:center;border-radius:14px;padding:6px}
+.dus b{display:block;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dus span{display:block;font-size:44px;font-weight:900;line-height:1.1}
+.dus small{display:block;min-height:1.2em;color:var(--mut);font-weight:700}
+.dus.win{background:linear-gradient(135deg,rgba(168,85,247,.35),rgba(245,158,11,.35))}

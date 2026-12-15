@@ -79,17 +79,17 @@ function waitView() {
     <button class="bt" id="edit" style="margin-top:16px">이름·차 바꾸기</button>
   </div></div>`;
   $('#edit').onclick = () => { net && net.close(); net = null; joinView(); };
-  $('#back').onclick = () => { if (game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play'].includes(game.ph)) { gameKey = ''; setGame(game); } };
+  $('#back').onclick = () => { if (game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show'].includes(game.ph)) { gameKey = ''; setGame(game); } };
   waitInfo();
 }
 function waitInfo() {
   const w = $('#who'); if (!w) return;
   w.innerHTML = list.length ? list.map(([id, n, c]) => `<span class="chip">${carSvg(c, 24)}${esc(n)}</span>`).join('') : '';
   if (game && game.ph === 'end' && game.res) $('#wmsg').innerHTML = resultsHtml(game.res);
-  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play'].includes(game.ph) && !solo));
+  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show'].includes(game.ph) && !solo));
 }
 function resultsHtml(res) {
-  if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
+  if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d' || game.g === 'boss3d' || game.g === 'duel')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
   if (game && game.g === 'br3d') { const w = res.win, t = (game.teams || {})[me.id]; return `<b style="font-size:20px;color:var(--tx)">${w == null || w < 0 ? '경기 끝!' : (w === t ? '우리 팀 승리!' : TEAMS[w][0] + '팀 승리!')}</b>`; }
   const mine = res.findIndex((r) => r[0] === me.id);
   const top = res.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(r[1])} ${r[3] ? fmtTime(r[3]) : ''}`).join('<br>');
@@ -115,8 +115,10 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return team3d(g, 'soc3d', './games/soccer3d.js?v=2', '우리 반 축구');
-  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=2', '우리 반 땅따먹기');
+  if (g.g === 'soc3d') return team3d(g, 'soc3d', './games/soccer3d.js?v=3', '우리 반 축구');
+  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=3', '우리 반 땅따먹기');
+  if (g.g === 'boss3d') return team3d(g, 'boss3d', './games/boss3d.js?v=1', '우리 반 레이드 보스전');
+  if (g.g === 'duel') return duel(g);
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
   if (!sessionStorage.getItem('cg_rl')) { sessionStorage.setItem('cg_rl', '1'); location.reload(); }
 }
@@ -160,6 +162,13 @@ async function team3d(g, name, file, title) {
   G._ph = g.ph;
   if (g.ph === 'count') G.countdown(3000);
   else if (g.ph === 'play') G.play(g.dur * 1000 - Math.max(0, Date.now() - (g.t0 || Date.now())));
+}
+
+// 1:1 짝 대결: 폰 화면 게임 (3D 아님)
+async function duel(g) {
+  const key = 'duel:' + g.round;
+  await open(key, './games/duel.js?v=1', '1:1 짝 대결', () => base(key));
+  if (G && G.update) G.update(g);
 }
 
 async function jam(g) {
