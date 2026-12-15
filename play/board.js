@@ -1,7 +1,9 @@
 // 칠판: QR로 반 친구들 모으기 → 게임 시작 → 순위·지도 → 결과
-import { Net } from './net.js';
+import { Net } from './net.js?v=4';
 import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } from './common.js';
 import { track, N } from './games/track.js';
+import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
+import { LEN as JLEN, course } from './games/jam.js?v=1';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view');
@@ -16,6 +18,10 @@ localStorage.setItem('cg_board_room', room);
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
+let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsMin = +(localStorage.getItem('cg_hsmin') || 2), jNt = +(localStorage.getItem('cg_jnt') || 2);
+const HIDE_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f2a2a"/><circle cx="62" cy="18" r="9" fill="#fde68a"/><path d="M10 70 Q24 40 38 70Z" fill="#1fd1a5"/><path d="M30 70 Q46 30 62 70Z" fill="#16a37f"/><circle cx="44" cy="58" r="6" fill="#3b82f6"/><circle cx="42" cy="57" r="1.4" fill="#fff"/><circle cx="46.5" cy="57" r="1.4" fill="#fff"/><rect x="0" y="70" width="84" height="14" fill="#123b33"/><path d="M66 40l10-6v14z" fill="#fff3b0" opacity=".7"/><circle cx="66" cy="46" r="6" fill="#ef4444"/></svg>`;
+const JAM_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#24123d"/><path d="M30 84 L40 20 h4 L54 84Z" fill="#3a2a5e"/><path d="M10 84 L38 20 h8 L74 84Z" fill="none" stroke="#22d3ee" stroke-width="2"/><rect x="36" y="38" width="12" height="6" fill="#facc15"/><rect x="50" y="50" width="8" height="14" fill="#ef4444"/><circle cx="38" cy="62" r="5" fill="#3b82f6"/><rect x="33" y="66" width="10" height="12" rx="5" fill="#3b82f6"/><path d="M62 20l8 8M70 20l-8 8" stroke="#ff3df2" stroke-width="3" stroke-linecap="round"/></svg>`;
+const BR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0f3d"/><stop offset="1" stop-color="#3a1d6e"/></linearGradient></defs><rect width="84" height="84" fill="url(#bg1)"/><circle cx="42" cy="50" r="30" fill="none" stroke="#ff3df2" stroke-width="3" stroke-dasharray="5 4"/><ellipse cx="42" cy="62" rx="34" ry="10" fill="#22d3ee" opacity=".25"/><g transform="translate(24 26)"><circle cx="8" cy="6" r="6" fill="#ef4444"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#ef4444"/><rect x="12" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><g transform="translate(46 26)"><circle cx="8" cy="6" r="6" fill="#3b82f6"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#3b82f6"/><rect x="-5" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><path d="M36 44h12" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
 function netDot(s) { $('#net').className = 'dot ' + ({ ok: 'ok', wait: 'wait', lost: 'lost' }[s] || ''); }
@@ -33,6 +39,9 @@ function onMsg(m) {
   else if (m.t === 'ev') onEv(m);
 }
 function onEv(m) {
+  if (game.g === 'br3d') return brEv(m);
+  if (game.g === 'hide3d') return hsEv(m);
+  if (game.g === 'jam') return jmEv(m);
   if (m.d && m.d.fin && game.ph === 'race' && !fins.find((f) => f[0] === m.id)) {
     fins.push([m.id, m.n, m.c, m.d.fin]);
     beep(1000 + fins.length * 40, 0.12, 'triangle');
@@ -57,6 +66,7 @@ function lobby() {
       <div class="code">방 코드 ${room}</div>
     </div>
     <div class="panel">
+      <div class="glist">
       <div class="gcard">
         <div class="ic"><img src="icon-192.png" alt="" width="84" height="84"></div>
         <div style="flex:1">
@@ -66,6 +76,35 @@ function lobby() {
         </div>
         <button class="bt main big" id="start">시작</button>
       </div>
+      <div class="gcard br">
+        <div class="ic">${BR_SVG}</div>
+        <div style="flex:1">
+          <h3>3D 배틀로얄 <small>팀전</small></h3>
+          <div class="mut">팀끼리 섬에서 겨뤄요. 줄어드는 원 안에서 마지막까지 남는 팀이 이겨요.</div>
+          <div class="seg" id="nt">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === nTeams ? 'on' : ''}">${n}팀</button>`).join('')}</div>
+          <div class="seg" id="brmin">${[3, 5].map((n) => `<button data-n="${n}" class="${n === brMin ? 'on' : ''}">${n}분</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startBr">시작</button>
+      </div>
+      <div class="gcard hs">
+        <div class="ic">${HIDE_SVG}</div>
+        <div style="flex:1">
+          <h3>3D 숨바꼭질 <small>팀전</small></h3>
+          <div class="mut">한 팀은 숨고 한 팀은 찾아요. 판마다 역할이 바뀌어요. 칠판엔 숨은 곳이 안 나와요.</div>
+          <div class="seg" id="hsmin">${[2, 3].map((n) => `<button data-n="${n}" class="${n === hsMin ? 'on' : ''}">찾기 ${n}분</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startHs">시작</button>
+      </div>
+      <div class="gcard jm">
+        <div class="ic">${JAM_SVG}</div>
+        <div style="flex:1">
+          <h3>대표 방해하기 <small>팀전</small></h3>
+          <div class="mut">팀마다 대표 한 명이 달리고, 다른 팀은 폰으로 장애물을 던져요. 판마다 대표가 바뀌어요.</div>
+          <div class="seg" id="jnt">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === jNt ? 'on' : ''}">${n}팀</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startJm">시작</button>
+      </div>
+      </div>
       <div class="cnt">들어온 친구 <b id="cnt">0</b>명</div>
       <div class="chips who" id="who"></div>
       ${noServer ? '<div class="warn">게임 서버가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.</div>' : ''}
@@ -73,8 +112,14 @@ function lobby() {
   </div>`;
   $('#laps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; laps = +b.dataset.n; localStorage.setItem('cg_laps', laps); [...$('#laps').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#start').onclick = startRace;
+  const seg = (sel, key, set) => { $(sel).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; set(+b.dataset.n); localStorage.setItem(key, b.dataset.n); [...$(sel).children].forEach((x) => x.classList.toggle('on', x === b)); }; };
+  seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
+  seg('#hsmin', 'cg_hsmin', (n) => (hsMin = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm;
+  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm' }[Q.get('g')];
+  if (pick) $('.glist').insertBefore($(pick), $('.glist').firstChild);
   lobbyWho();
-  if (game.ph !== 'lobby') setG({ g: 'race3d', ph: 'lobby', round: game.round }, true);
+  if (game.ph !== 'lobby') setG({ g: game.g || 'race3d', ph: 'lobby', round: game.round }, true);
 }
 function lobbyWho() {
   const w = $('#who'); if (!w) return;
@@ -92,7 +137,7 @@ function startRace() {
   beep(520, 0.12);
   raceView();
   raceT0 = performance.now() + 3000;
-  setTimeout(() => { if (game.ph === 'count') setG({ ...game, ph: 'race' }); }, 3000);
+  setTimeout(() => { if (game.ph === 'count') setG({ ...game, ph: 'race', t0: Date.now() }); }, 3000);
 }
 
 function raceView() {
@@ -207,9 +252,324 @@ function startDemo() {
   netDot('ok');
 }
 
-$('#exit').onclick = () => { if (page === 'race') { if (confirm('경기를 끝내고 나갈까요?')) { endRace(); lobby(); } } else if (page === 'res') lobby(); else history.length > 1 ? history.back() : window.close(); };
+$('#exit').onclick = () => { if (page === 'race') { if (confirm('경기를 끝내고 나갈까요?')) { endRace(); lobby(); } } else if (page === 'br') { if (confirm('경기를 끝내고 나갈까요?')) { endBr(-1); lobby(); } } else if (page === 'hs' || page === 'jm') { if (confirm('지금 판을 끝내고 나갈까요?')) { clearTimeout(phaseT); cancelAnimationFrame(raf); setG({ ...game, ph: 'end', res: null }); lobby(); } } else if (page === 'res') lobby(); else history.length > 1 ? history.back() : window.close(); };
 $('#fs').onclick = () => { const d = document; if (!d.fullscreenElement) d.documentElement.requestFullscreen && d.documentElement.requestFullscreen().catch(() => {}); else d.exitFullscreen(); };
 const muteB = $('#mute'); const mm = () => (muteB.textContent = localStorage.getItem('cg_mute') === '1' ? '🔇' : '🔊'); mm();
 muteB.onclick = () => { localStorage.setItem('cg_mute', localStorage.getItem('cg_mute') === '1' ? '0' : '1'); mm(); };
 
 lobby();
+
+// ───────── 3D 배틀로얄 (팀전) ─────────
+let br = null;   // {teams, dead:Set, kills, hits, feed, t0, dur}
+function startBr() {
+  if (list.length < 2 && !Q.has('demo')) { alert('두 명 넘게 들어와야 팀을 나눌 수 있어요.'); return; }
+  const ids = list.map((p) => p[0]).sort(() => Math.random() - 0.5), nt = Math.min(nTeams, Math.max(2, ids.length));
+  const teams = {}; ids.forEach((id, i) => (teams[id] = i % nt));
+  br = { teams, nt, dead: new Set(), kills: {}, hits: {}, feed: [], t0: 0, dur: brMin * 60, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
+  snap = {}; fps = {};
+  setG({ g: 'br3d', ph: 'count', round: (game.round || 0) + 1, teams, nt, dur: br.dur, dead: [] }, true);
+  beep(520, 0.12);
+  brView();
+  setTimeout(() => { if (game.g === 'br3d' && game.ph === 'count') { br.t0 = performance.now(); setG({ ...game, ph: 'fight', t0: Date.now() }); } }, 3000);
+}
+function nameOf(id) { const s = snap[id], p = list.find((x) => x[0] === id); return (s && s[0]) || (p && p[1]) || (br && br.names[id]) || '친구'; }
+function brAlive(id) {
+  if (br.dead.has(id)) return false;
+  const s = snap[id], here = s || list.some((p) => p[0] === id);
+  if (!here) return false;
+  return !(s && s[2] && s[2].hp === 0);
+}
+function brEv(m) {
+  if (!br || game.ph !== 'fight') return;
+  const d = m.d || {}, id = m.id, T = br.teams;
+  if (d.hit) {
+    const tg = d.hit;
+    if (T[id] == null || T[tg] == null || T[id] === T[tg] || !brAlive(id) || !brAlive(tg)) return;
+    const now = performance.now(), h = (br.hits[id] = (br.hits[id] || []).filter((t) => now - t < 1000)); if (h.length >= 4) return; h.push(now);
+    const a = snap[id] && snap[id][2], b = snap[tg] && snap[tg][2];
+    if (a && b && Math.hypot(a.x - b.x, a.z - b.z) > RANGE + 8) return;
+    send({ t: 'to', id: tg, d: { hit: 1, by: id, bn: nameOf(id) } });
+  } else if (d.dead) {
+    if (T[id] == null || br.dead.has(id)) return;
+    br.dead.add(id);
+    const by = d.by && T[d.by] != null && T[d.by] !== T[id] ? d.by : '';
+    if (by) { br.kills[by] = (br.kills[by] || 0) + 1; send({ t: 'to', id: by, d: { kill: nameOf(id) } }); }
+    br.feed.unshift([by ? nameOf(by) : '', by ? T[by] : -1, nameOf(id), T[id]]); br.feed.length = Math.min(br.feed.length, 8);
+    beep(300, 0.15, 'sawtooth');
+    setG({ ...game, dead: [...br.dead] });
+    brCheck();
+  }
+}
+function brTeamAlive() { const a = new Array(br.nt).fill(0), all = new Array(br.nt).fill(0); for (const id in br.teams) { all[br.teams[id]]++; if (brAlive(id)) a[br.teams[id]]++; } return [a, all]; }
+function brTeamKills() { const k = new Array(br.nt).fill(0); for (const id in br.kills) if (br.teams[id] != null) k[br.teams[id]] += br.kills[id]; return k; }
+function brCheck(force) {
+  if (!br || game.ph !== 'fight' || page !== 'br') return;
+  const [a] = brTeamAlive(), live = a.map((n, t) => [n, t]).filter((x) => x[0] > 0);
+  const tSec = (performance.now() - br.t0) / 1000;
+  if (live.length <= 1 && tSec > 3) return endBr(live.length ? live[0][1] : -1);
+  if (force || tSec > br.dur + 25) {
+    const k = brTeamKills(), rank = a.map((n, t) => [n, k[t], t]).sort((x, y) => (y[0] - x[0]) || (y[1] - x[1]));
+    endBr(rank[0][0] === rank[1][0] && rank[0][1] === rank[1][1] ? -1 : rank[0][2]);
+  }
+}
+function brView() {
+  page = 'br';
+  $('#ttl').textContent = '3D 배틀로얄 · ' + br.nt + '팀';
+  view.innerHTML = `<div class="bwrap race">
+    <div class="panel mapbox"><canvas id="map"></canvas><div class="timer" id="tm">3</div></div>
+    <div class="panel rank"><h3>팀 현황</h3><div id="tmx" style="display:flex;flex-direction:column;gap:8px"></div>
+      <h3 style="margin-top:12px">소식</h3><div id="feed" class="feed"></div>
+      <div class="btns"><button class="bt" id="stop">경기 끝내기</button></div></div>
+  </div>`;
+  $('#stop').onclick = () => { if (confirm('지금 경기를 끝낼까요? 남은 사람이 많은 팀이 이겨요.')) brCheck(true); };
+  const cv = $('#map'), g = cv.getContext('2d'), obs = obstacles();
+  let uiT = 0, chkT = 0;
+  const draw = (now) => {
+    raf = requestAnimationFrame(draw);
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const W = cv.width, H = cv.height, sc = (Math.min(W, H) / 2 - 16 * dpr) / (AR + 4), cx = W / 2, cz = H / 2;
+    const X = (x) => cx + x * sc, Z = (z) => cz + z * sc;
+    const css = getComputedStyle(document.documentElement);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = css.getPropertyValue('--line'); g.beginPath(); g.arc(cx, cz, AR * sc, 0, 7); g.fill();
+    g.fillStyle = css.getPropertyValue('--mut'); g.globalAlpha = 0.45;
+    for (const o of obs) { g.beginPath(); g.arc(X(o[0]), Z(o[1]), Math.max(2, o[2] * sc), 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+    const tSec = br.t0 ? (now - br.t0) / 1000 : 0, zn = zone(tSec, br.dur, game.round || 1);
+    g.strokeStyle = '#ff3df2'; g.lineWidth = 4 * dpr; g.setLineDash([12 * dpr, 8 * dpr]); g.beginPath(); g.arc(X(zn.x), Z(zn.z), zn.r * sc, 0, 7); g.stroke(); g.setLineDash([]);
+    g.font = `700 ${13 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
+    for (const id in br.teams) {
+      const s = snap[id], d = s && s[2]; if (!d || d.x == null) continue;
+      const px = X(d.x), pz = Z(d.z), al = brAlive(id), col = teamColor(br.teams[id]);
+      if (!al) { g.strokeStyle = col; g.lineWidth = 3 * dpr; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(px - 6 * dpr, pz - 6 * dpr); g.lineTo(px + 6 * dpr, pz + 6 * dpr); g.moveTo(px + 6 * dpr, pz - 6 * dpr); g.lineTo(px - 6 * dpr, pz + 6 * dpr); g.stroke(); g.globalAlpha = 1; continue; }
+      g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.arc(px, pz, 8 * dpr, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = css.getPropertyValue('--tx'); g.fillText(s[0], px, pz - 13 * dpr);
+    }
+    $('#tm').textContent = br.t0 ? '남은 시간 ' + fmtClock(Math.max(0, br.dur - tSec)) : Math.max(1, 3 - Math.floor((now - (br.cT || (br.cT = now))) / 1000));
+    if (now - uiT > 300) { uiT = now; brSide(); }
+    if (now - chkT > 1000) { chkT = now; brCheck(); }
+  };
+  raf = requestAnimationFrame(draw);
+}
+function fmtClock(s) { s = Math.ceil(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function brSide() {
+  const [a, all] = brTeamAlive(), k = brTeamKills();
+  $('#tmx').innerHTML = a.map((n, t) => `<div class="tcard ${n ? '' : 'out'}" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span class="bar"><i style="width:${all[t] ? (n / all[t]) * 100 : 0}%"></i></span><span>${n}/${all[t]}명 · ${k[t]}명 물리침</span></div>`).join('');
+  $('#feed').innerHTML = br.feed.map(([a1, t1, b1, t2]) => `<div>${a1 ? `<b style="color:${teamColor(t1)}">${esc(a1)}</b> → ` : ''}<b style="color:${teamColor(t2)}">${esc(b1)}</b> 탈락</div>`).join('') || '<div class="mut">아직 소식이 없어요.</div>';
+}
+function endBr(win) {
+  if (page !== 'br') return;
+  cancelAnimationFrame(raf);
+  const [a, all] = brTeamAlive(), k = brTeamKills();
+  const top = Object.entries(br.kills).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([id, n]) => [id, nameOf(id), n]);
+  const res = { win, alive: a, kills: k, top };
+  setG({ ...game, ph: 'end', res });
+  beep(1200, 0.3, 'triangle');
+  page = 'res';
+  $('#ttl').textContent = '경기 결과';
+  const members = (t) => Object.keys(br.teams).filter((id) => br.teams[id] === t).map((id) => `<span class="chip" style="${br.dead.has(id) ? 'opacity:.5' : ''}">${esc(nameOf(id))}${br.kills[id] ? ` <small>${br.kills[id]}</small>` : ''}</span>`).join('');
+  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
+    <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요!'}</div>
+    ${top.length ? `<div class="mvp">가장 많이 물리친 친구: ${top.map((x, i) => `<b>${i + 1}. ${esc(x[1])} (${x[2]}명)</b>`).join(' ')}</div>` : ''}
+    <div class="reslist">${a.map((n, t) => `<div class="tcard ${t === win ? 'win' : ''}" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span>남은 ${n}/${all[t]}명 · ${k[t]}명 물리침</span><div class="chips" style="justify-content:flex-start;margin-top:6px">${members(t)}</div></div>`).join('')}</div>
+    <div class="btns"><button class="bt main big" id="again">한 번 더</button><button class="bt big" id="home">처음으로</button></div>
+  </div></div>`;
+  $('#again').onclick = () => { lobby(); startBr(); };
+  $('#home').onclick = lobby;
+}
+
+// 팀 나누기: 이미 팀이 있으면 그대로 두고, 새로 온 친구만 사람이 적은 팀에
+let phaseT = 0;
+function keepTeams(old, nt) {
+  const teams = {}, cnt = new Array(nt).fill(0);
+  const here = list.map((p) => p[0]);
+  for (const id of here) if (old && old[id] != null && old[id] < nt) { teams[id] = old[id]; cnt[old[id]]++; }
+  for (const id of here.filter((x) => teams[x] == null).sort(() => Math.random() - 0.5)) { const t = cnt.indexOf(Math.min(...cnt)); teams[id] = t; cnt[t]++; }
+  return teams;
+}
+function scoreBoard(score) { return `<div class="score">${score.map((v, t) => `<span style="--c:${teamColor(t)}"><b>${TEAMS[t][0]}</b>${v}점</span>`).join('')}</div>`; }
+
+// ───────── 3D 숨바꼭질 (팀전) ─────────
+let hs = null, hsKeep = null;   // hsKeep: 판이 바뀌어도 남는 팀·점수
+function startHs() {
+  if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
+  const teams = keepTeams(hsKeep && hsKeep.teams, 2);
+  hsKeep = hsKeep || { score: [0, 0], n: 0 }; hsKeep.teams = teams;
+  const hideTeam = hsKeep.n % 2; hsKeep.n++;
+  hs = { teams, hideTeam, caught: new Set(), feed: [], got: {}, dur: hsMin * 60, hideSec: 25, ph: 'count', tEnd: 0, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
+  snap = {};
+  setG({ g: 'hide3d', ph: 'count', round: (game.round || 0) + 1, teams, hideTeam, hideSec: hs.hideSec, dur: hs.dur, caught: [] }, true);
+  beep(520, 0.12);
+  hsView();
+  clearTimeout(phaseT);
+  phaseT = setTimeout(() => {
+    setG({ ...game, ph: 'hide', tHide: Date.now() }); hs.ph = 'hide'; hs.tEnd = performance.now() + hs.hideSec * 1000; beep(700, 0.2);
+    phaseT = setTimeout(() => { setG({ ...game, ph: 'seek', tSeek: Date.now() }); hs.ph = 'seek'; hs.tEnd = performance.now() + hs.dur * 1000; beep(900, 0.25); }, hs.hideSec * 1000);
+  }, 3000);
+}
+function hsHiders() { return Object.keys(hs.teams).filter((id) => hs.teams[id] === hs.hideTeam); }
+function hsLeft() { return hsHiders().filter((id) => !hs.caught.has(id) && (snap[id] || list.some((p) => p[0] === id))).length; }
+function hsEv(m) {
+  if (!hs || game.ph !== 'seek' || !m.d || !m.d.catch) return;
+  const id = m.id, tg = m.d.catch;
+  if (hs.teams[id] !== 1 - hs.hideTeam || hs.teams[tg] !== hs.hideTeam || hs.caught.has(tg)) return;
+  const a = snap[id] && snap[id][2], b = snap[tg] && snap[tg][2];
+  if (a && b && Math.hypot(a.x - b.x, a.z - b.z) > 10) return;
+  hs.caught.add(tg); hs.got[id] = (hs.got[id] || 0) + 1;
+  hs.feed.unshift([nameOf(id), nameOf(tg)]); hs.feed.length = Math.min(hs.feed.length, 8);
+  send({ t: 'to', id: tg, d: { caught: 1, bn: nameOf(id) } }); send({ t: 'to', id, d: { got: 1 } });
+  setG({ ...game, caught: [...hs.caught] });
+  beep(1100, 0.15, 'triangle');
+  if (hsLeft() === 0) endHs();
+}
+function hsView() {
+  page = 'hs';
+  $('#ttl').textContent = '3D 숨바꼭질';
+  view.innerHTML = `<div class="bwrap res"><div class="panel hsb">
+    <div class="hsph" id="hsph">준비</div><div class="hstm" id="hstm"></div>
+    <div class="hsteams">
+      <div class="tcard" style="--c:${teamColor(hs.hideTeam)}"><b>${teamName(hs.hideTeam)} · 숨는 팀</b><div class="big" id="hsl">0</div><span>명 숨어 있어요</span></div>
+      <div class="tcard" style="--c:${teamColor(1 - hs.hideTeam)}"><b>${teamName(1 - hs.hideTeam)} · 찾는 팀</b><div class="big" id="hsg">0</div><span>명 찾았어요</span></div>
+    </div>
+    <div id="hsfeed" class="feed" style="align-items:center"></div>
+    <div id="hssc"></div>
+    <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div>
+  </div></div>`;
+  $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요?')) endHs(); };
+  const tick = (now) => {
+    raf = requestAnimationFrame(tick);
+    const left = Math.max(0, (hs.tEnd - now) / 1000);
+    $('#hsph').textContent = { count: '곧 시작해요', hide: '숨는 시간', seek: '찾는 시간' }[hs.ph] || '';
+    $('#hstm').textContent = hs.ph === 'count' ? '' : fmtClock(left);
+    $('#hsl').textContent = hsLeft(); $('#hsg').textContent = hs.caught.size;
+    $('#hsfeed').innerHTML = hs.feed.map(([a, b]) => `<div><b style="color:${teamColor(1 - hs.hideTeam)}">${esc(a)}</b>이(가) <b style="color:${teamColor(hs.hideTeam)}">${esc(b)}</b>을(를) 찾았어요</div>`).join('');
+    $('#hssc').innerHTML = scoreBoard(hsKeep.score);
+    if (hs.ph === 'seek' && left <= 0) endHs();
+  };
+  raf = requestAnimationFrame(tick);
+}
+function endHs() {
+  if (page !== 'hs') return;
+  clearTimeout(phaseT); cancelAnimationFrame(raf);
+  const left = hsLeft(), got = hs.caught.size, pts = [0, 0];
+  pts[hs.hideTeam] = left; pts[1 - hs.hideTeam] = got;
+  hsKeep.score[0] += pts[0]; hsKeep.score[1] += pts[1];
+  const win = pts[0] === pts[1] ? -1 : (pts[0] > pts[1] ? 0 : 1);
+  setG({ ...game, ph: 'end', res: { win, hidLeft: left, got, pts } });
+  beep(1200, 0.3, 'triangle');
+  page = 'res'; $('#ttl').textContent = '숨바꼭질 결과';
+  const best = Object.entries(hs.got).sort((a, b) => b[1] - a[1])[0];
+  const survivors = hsHiders().filter((id) => !hs.caught.has(id)).map(nameOf);
+  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
+    <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 이번 판 승리!' : '이번 판은 비겼어요'}</div>
+    <div class="mvp">${teamName(hs.hideTeam)}: 끝까지 숨은 친구 ${left}명 = ${pts[hs.hideTeam]}점 · ${teamName(1 - hs.hideTeam)}: 찾은 친구 ${got}명 = ${pts[1 - hs.hideTeam]}점</div>
+    ${survivors.length ? `<div class="mvp">끝까지 숨은 친구: ${survivors.map((n) => `<b>${esc(n)}</b>`).join(' ')}</div>` : ''}
+    ${best ? `<div class="mvp">가장 많이 찾은 친구: <b>${esc(nameOf(best[0]))} (${best[1]}명)</b></div>` : ''}
+    <h3 style="text-align:center;margin:14px 0 6px">전체 점수</h3>${scoreBoard(hsKeep.score)}
+    <div class="btns"><button class="bt main big" id="again">역할 바꿔 다음 판</button><button class="bt big" id="reset">점수 처음부터</button><button class="bt big" id="home">처음으로</button></div>
+  </div></div>`;
+  $('#again').onclick = () => { lobby(); startHs(); };
+  $('#reset').onclick = () => { if (confirm('팀과 점수를 처음부터 다시 할까요?')) { hsKeep = null; lobby(); } };
+  $('#home').onclick = lobby;
+}
+
+// ───────── 상대 팀 대표 방해하기 ─────────
+let jm = null, jmKeep = null;   // jmKeep: 팀, 점수, 대표 순서
+function startJm() {
+  if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
+  const nt = Math.min(jNt, list.length);
+  if (!jmKeep || jmKeep.nt !== nt) jmKeep = { nt, score: new Array(nt).fill(0), heat: 0, teams: null };
+  const teams = keepTeams(jmKeep.teams, nt); jmKeep.teams = teams;
+  const runners = {};
+  for (let t = 0; t < nt; t++) { const mem = Object.keys(teams).filter((id) => teams[id] === t).sort(); if (mem.length) runners[t] = mem[jmKeep.heat % mem.length]; }
+  jmKeep.heat++;
+  const names = Object.fromEntries(list.map((p) => [p[0], p[1]]));
+  jm = { teams, nt, runners, names, fins: [], cd: {}, ch: {}, flash: [], t0: 0, ph: 'count' };
+  snap = {};
+  setG({ g: 'jam', ph: 'count', round: (game.round || 0) + 1, teams, nt, runners, names }, true);
+  beep(520, 0.12);
+  jmView();
+  clearTimeout(phaseT);
+  phaseT = setTimeout(() => { jm.ph = 'run'; jm.t0 = performance.now(); setG({ ...game, ph: 'run', t0: Date.now() }); beep(880, 0.25); }, 3000);
+}
+function jmEv(m) {
+  if (!jm || game.ph !== 'run') return;
+  const d = m.d || {}, id = m.id, my = jm.teams[id], now = performance.now();
+  if (d.fin) { const t = Object.keys(jm.runners).find((k) => jm.runners[k] === id); if (t != null && !jm.fins.some((f) => f[0] == t)) { jm.fins.push([+t, d.fin]); beep(1000 + jm.fins.length * 60, 0.15, 'triangle'); if (jm.fins.length === 1) { clearTimeout(phaseT); phaseT = setTimeout(endJm, 25000); } if (jm.fins.length >= Object.keys(jm.runners).length) setTimeout(endJm, 1200); } return; }
+  if (my == null || Object.values(jm.runners).includes(id)) return;
+  if (d.cheer) { if (now - (jm.ch[id] || 0) < 4500) return; jm.ch[id] = now; const r = jm.runners[my]; if (r) send({ t: 'to', id: r, d: { boost: 1 } }); return; }
+  if (d.thr != null) {
+    const t = +d.thr, r = jm.runners[t]; if (!r || t === my || now - (jm.cd[id] || 0) < 2300) return;
+    jm.cd[id] = now;
+    const p = (snap[r] && snap[r][2] && snap[r][2].p) || 0; if (p > JLEN - 50 || jm.fins.some((f) => f[0] === t)) return;
+    const lane = Math.max(0, Math.min(2, d.lane | 0)), kind = Math.random() < 0.5 ? 0 : 1;
+    send({ t: 'to', id: r, d: { obs: [lane, Math.round(p + 45), kind], bn: nameOf(id) } });
+    jm.flash.push([t, p + 45, lane, now, nameOf(id), my]);
+  }
+}
+function jmView() {
+  page = 'jm';
+  $('#ttl').textContent = '대표 방해하기';
+  view.innerHTML = `<div class="bwrap race">
+    <div class="panel mapbox"><canvas id="map"></canvas><div class="timer" id="tm">3</div></div>
+    <div class="panel rank"><h3>이번 판 대표</h3><div id="jrun" style="display:flex;flex-direction:column;gap:8px"></div>
+      <h3 style="margin-top:12px">전체 점수</h3><div id="jsc"></div>
+      <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div></div>
+  </div>`;
+  $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요?')) endJm(); };
+  const cv = $('#map'), g = cv.getContext('2d'), fixed = course(game.round || 1);
+  let uiT = 0;
+  const draw = (now) => {
+    raf = requestAnimationFrame(draw);
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const W = cv.width, H = cv.height, css = getComputedStyle(document.documentElement);
+    g.clearRect(0, 0, W, H);
+    const ts = Object.keys(jm.runners).map(Number), rowH = (H - 60 * dpr) / Math.max(1, ts.length), x0 = 70 * dpr, x1 = W - 30 * dpr;
+    const X = (d) => x0 + (x1 - x0) * Math.min(1, d / JLEN);
+    ts.forEach((t, k) => {
+      const y = 50 * dpr + k * rowH, lh = (rowH - 18 * dpr) / 3, col = teamColor(t);
+      g.fillStyle = css.getPropertyValue('--bg'); g.fillRect(x0, y, x1 - x0, lh * 3);
+      g.strokeStyle = col; g.lineWidth = 3 * dpr; g.strokeRect(x0, y, x1 - x0, lh * 3);
+      g.fillStyle = css.getPropertyValue('--line'); for (const l of [1, 2]) g.fillRect(x0, y + lh * l - 1, x1 - x0, 2);
+      for (const o of fixed) { g.fillStyle = o[2] ? '#64748b' : '#facc15'; g.fillRect(X(o[0]) - 3 * dpr, y + lh * o[1] + lh * 0.2, 6 * dpr, lh * 0.6); }
+      for (const f of jm.flash) if (f[0] === t) { const age = (now - f[3]) / 1000; g.fillStyle = teamColor(f[5]); g.globalAlpha = Math.max(0.35, 1 - age / 4); g.fillRect(X(f[1]) - 5 * dpr, y + lh * f[2] + lh * 0.1, 10 * dpr, lh * 0.8); g.globalAlpha = 1; }
+      g.fillStyle = '#fff'; g.fillRect(x1 - 4 * dpr, y, 4 * dpr, lh * 3);
+      const rid = jm.runners[t], d = (snap[rid] && snap[rid][2]) || {};
+      const px = X(d.p || 0), py = y + lh * ((d.ln != null ? d.ln : 1) + 0.5) - (d.j ? lh * 0.4 : 0);
+      g.fillStyle = col; g.strokeStyle = d.st ? '#f87171' : '#fff'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(px, py, Math.min(16 * dpr, lh * 0.42), 0, 7); g.fill(); g.stroke();
+      g.font = `800 ${15 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'right'; g.fillStyle = col; g.fillText(TEAMS[t][0], x0 - 10 * dpr, y + lh * 1.6);
+      g.textAlign = 'center'; g.fillStyle = css.getPropertyValue('--tx'); g.fillText(nameOf(rid), px, py - 20 * dpr);
+    });
+    jm.flash = jm.flash.filter((f) => now - f[3] < 8000);
+    $('#tm').textContent = jm.t0 ? fmtTime(now - jm.t0) : Math.max(1, 3 - Math.floor((now - (jm.cT || (jm.cT = now))) / 1000));
+    if (jm.t0 && now - jm.t0 > 120000) endJm();
+    if (now - uiT > 300) {
+      uiT = now;
+      $('#jrun').innerHTML = ts.map((t) => { const f = jm.fins.findIndex((x) => x[0] === t); return `<div class="tcard" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span>${esc(nameOf(jm.runners[t]))} ${f >= 0 ? `· ${f + 1}등 도착 (${fmtTime(jm.fins[f][1])})` : ''}</span></div>`; }).join('');
+      $('#jsc').innerHTML = scoreBoard(jmKeep.score);
+    }
+  };
+  raf = requestAnimationFrame(draw);
+}
+function endJm() {
+  if (page !== 'jm') return;
+  clearTimeout(phaseT); cancelAnimationFrame(raf);
+  const ts = Object.keys(jm.runners).map(Number);
+  const rest = ts.filter((t) => !jm.fins.some((f) => f[0] === t)).sort((a, b) => ((snap[jm.runners[b]] || [])[2] || {}).p - ((snap[jm.runners[a]] || [])[2] || {}).p || 0);
+  const order = jm.fins.map((f) => f[0]).concat(rest), pts = new Array(jm.nt).fill(0);
+  order.forEach((t, i) => { pts[t] = jm.fins.some((f) => f[0] === t) ? ts.length - i : Math.max(0, ts.length - i - 1); jmKeep.score[t] += pts[t]; });
+  setG({ ...game, ph: 'end', res: { order, pts } });
+  beep(1200, 0.3, 'triangle');
+  page = 'res'; $('#ttl').textContent = '대표 방해하기 결과';
+  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
+    <div class="winban" style="--c:${teamColor(order[0])}">${teamName(order[0])} 1등!</div>
+    <div class="reslist">${order.map((t, i) => `<div class="tcard ${i === 0 ? 'win' : ''}" style="--c:${teamColor(t)}"><b>${i + 1}등 ${teamName(t)}</b><span>${esc(nameOf(jm.runners[t]))} · +${pts[t]}점</span></div>`).join('')}</div>
+    <h3 style="text-align:center;margin:14px 0 6px">전체 점수</h3>${scoreBoard(jmKeep.score)}
+    <div class="btns"><button class="bt main big" id="again">다음 대표로 한 판 더</button><button class="bt big" id="reset">점수 처음부터</button><button class="bt big" id="home">처음으로</button></div>
+  </div></div>`;
+  $('#again').onclick = () => { lobby(); startJm(); };
+  $('#reset').onclick = () => { if (confirm('팀과 점수를 처음부터 다시 할까요?')) { jmKeep = null; lobby(); } };
+  $('#home').onclick = lobby;
+}

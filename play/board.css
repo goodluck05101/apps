@@ -37,3 +37,27 @@ body.board{overflow:hidden}
 .btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .warn{font-size:13px;color:var(--mut);text-align:center;margin-top:8px}
 @media (max-width:820px){.lobby,.race{grid-template-columns:1fr;overflow:auto}.bwrap{position:absolute;min-height:100%}.mapbox{min-height:55vh}}
+.gcard+.gcard{margin-top:12px}
+.gcard.br{border-color:var(--ac2);background:color-mix(in srgb,var(--ac2) 10%,transparent)}
+.gcard h3 small{font-size:14px;color:var(--mut);font-weight:700}
+.gcard .seg+.seg{margin-left:8px}
+.tcard{border:2px solid var(--c);border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--c) 12%,transparent);display:flex;flex-direction:column;gap:4px;font-weight:700}
+.tcard b{color:var(--c);font-size:20px}
+.tcard.out{opacity:.45}
+.tcard.win{box-shadow:0 0 0 3px var(--c),0 0 30px var(--c)}
+.tcard .bar{height:10px;border-radius:6px;background:var(--bg);overflow:hidden}.tcard .bar i{display:block;height:100%;background:var(--c)}
+.feed{display:flex;flex-direction:column;gap:4px;font-size:15px;overflow:auto;max-height:30vh}
+.winban{font-size:clamp(40px,7vw,84px);font-weight:900;text-align:center;color:var(--c);text-shadow:0 0 30px var(--c);animation:pop .6s both;margin:10px 0}
+.mvp{text-align:center;margin-bottom:14px;font-size:18px}.mvp b{margin:0 6px}
+.glist{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px;overflow:auto;max-height:64vh;padding:2px}
+.gcard+.gcard{margin-top:0}
+.gcard.hs{border-color:#1fd1a5;background:color-mix(in srgb,#1fd1a5 10%,transparent)}
+.gcard.jm{border-color:#ff3df2;background:color-mix(in srgb,#ff3df2 10%,transparent)}
+.gcard .mut{font-size:14px}
+.score{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.score span{border:2px solid var(--c);border-radius:14px;padding:6px 14px;font-weight:900;font-size:22px;display:flex;gap:8px;align-items:center}.score b{color:var(--c)}
+.hsb{align-items:center;justify-content:center;gap:14px;text-align:center}
+.hsph{font-size:clamp(24px,3vw,36px);font-weight:900;color:var(--mut)}
+.hstm{font-size:clamp(60px,10vw,130px);font-weight:900;line-height:1}
+.hsteams{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(900px,100%)}
+.hsteams .big{font-size:clamp(60px,9vw,120px);font-weight:900;color:var(--c);line-height:1.1}

@@ -236,6 +236,9 @@ export function create(opt) {
   const car = { x: T.x[si] - T.tz[si] * lat0, z: T.z[si] + T.tx[si] * lat0, h: Math.atan2(T.tx[si], T.tz[si]), v: 0, i: si, lap: 0, boost: 0, fin: 0, bump: 0 };
   // 출발선 뒤에서 시작하니 첫 번째로 선을 넘을 때 1랩이 시작돼요
   car.lap = 0; car.started = false;
+  // 폰을 닫았다 다시 들어오면 하던 자리에서 이어요
+  const R0 = opt.resume;
+  if (R0 && R0.x != null) { car.x = R0.x; car.z = R0.z; car.h = R0.h || car.h; car.i = R0.i || car.i; car.lap = R0.l || 0; car.started = car.lap > 0; car.fin = R0.f || 0; }
   const me = makeCar(opt.me.c); scene.add(me);
 
   const ghosts = new Map();   // id -> {g, x,z,h, tx,tz,th}
@@ -248,9 +251,11 @@ export function create(opt) {
   // 조작
   let steer = 0, keyL = 0, keyR = 0, tilt = false, tiltV = 0;
   const hold = (b, set) => {
-    const on = (e) => { e.preventDefault(); set(1); b.classList.add('on'); };
-    const off = (e) => { e.preventDefault(); set(0); b.classList.remove('on'); };
-    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+    // 손가락을 꾹 누르는 동안 확실히 눌려 있게 (손가락이 조금 미끄러져도 그대로)
+    const on = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) {} set(1); b.classList.add('on'); };
+    const off = (e) => { set(0); b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
   };
   hold(el.querySelector('#r3L'), (v) => (keyL = v));
   hold(el.querySelector('#r3R'), (v) => (keyR = v));
@@ -279,7 +284,8 @@ export function create(opt) {
   let phase = 'wait', t0 = 0, goAt = 0, raceMs = 0, lastCount = -1;
   const big = el.querySelector('#r3big'), msg = el.querySelector('#r3msg');
   function bigText(s, cls = '') { big.className = 'r3-big ' + cls; big.textContent = s; void big.offsetWidth; big.classList.add('show'); }
-  function countdown(ms = 3000) { phase = 'count'; goAt = performance.now() + ms; }
+  let late = 0;
+  function countdown(ms = 3000, elapsed = 0) { phase = 'count'; goAt = performance.now() + ms; late = opt.resume ? elapsed : 0; }
 
   function progress(lap, i) { return lap * N + ((i - 0 + N) % N); }
 
@@ -324,7 +330,7 @@ export function create(opt) {
     if (phase === 'count') {
       const left = goAt - now, n = Math.ceil(left / 1000);
       if (n !== lastCount && n > 0 && n <= 3) { lastCount = n; bigText(String(n)); beep(520, 0.12); vibrate(30); }
-      if (left <= 0) { phase = 'race'; t0 = now; bigText('출발!', 'go'); beep(880, 0.25); vibrate(80); }
+      if (left <= 0) { phase = 'race'; t0 = now - late; bigText(late ? '이어서 달려요!' : '출발!', 'go'); beep(880, 0.25); vibrate(80); }
     }
     if (phase === 'race' || phase === 'done') raceMs = now - t0;
 

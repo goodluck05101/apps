@@ -12,40 +12,80 @@ iframe{flex:1;border:0;background:#000}
 <div id="wrap"><iframe id="bf" src="board.html?v=chk"></iframe><div id="log"><b>연결 점검 (가짜 친구 6명)</b></div></div>
 <script type="module">
 import { Net } from './net.js?v=chk';
-import { track, nearest } from './games/track.js';
-const log = (t, c) => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' ' + t; if (c) d.className = c; document.getElementById('log').appendChild(d); };
+import { track } from './games/track.js';
+import { spawn, push } from './games/arena.js';
+const log = (t, c) => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' ' + t; if (c) d.className = c; const L = document.getElementById('log'); L.appendChild(d); L.scrollTop = 1e9; };
 const T = track(), N = T.x.length;
 const names = ['하늘', '바다', '산들', '별빛', '노을', '이슬'];
 let snaps = 0, game = null;
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
 setTimeout(start, 2500);
 function start() {
   const room = localStorage.getItem('cg_board_room');
   log('방 코드 ' + room);
   const ph = names.map((n, k) => {
-    const p = { id: 'chk' + k, n, c: k, i: N - 6 - (k >> 1) * 3, lap: 0, fin: 0, t0: 0, sp: 0.9 + k * 0.05 };
+    const p = { id: 'chk' + k, n, c: k, i: N - 6 - (k >> 1) * 3, lap: 0, fin: 0, t0: 0, sp: 0.9 + k * 0.05, key: '' };
     p.net = new Net({ room, role: 'phone', id: p.id, n, c: k,
       status: (s) => log(n + ' ' + s, s === 'ok' ? 'ok' : (s === 'lost' ? 'bad' : '')),
       on: (m) => {
         if (m.t === 'snap') snaps++;
-        if ((m.t === 'g' || m.t === 'hi') && (m.d || m.g)) { const g = m.d || m.g; if (k === 0 && (!game || game.ph !== g.ph)) log('게임 단계: ' + g.ph); game = g; }
+        if ((m.t === 'g' || m.t === 'hi') && (m.d || m.g)) { const g = m.d || m.g; if (k === 0 && (!game || game.ph !== g.ph || game.g !== g.g)) log('게임 ' + g.g + ' 단계: ' + g.ph); game = g; }
+        if (m.t === 'to' && m.d) {
+          const d = m.d;
+          if (d.hit) { p.hp -= 20; if (p.hp <= 0 && !p.dead) { p.dead = 1; p.hp = 0; p.net.send({ t: 'ev', d: { dead: 1, by: d.by } }); log(n + ' 탈락 (' + d.bn + ')', 'bad'); } }
+          if (d.kill) log(n + ' 물리침: ' + d.kill, 'ok');
+          if (d.caught) { p.out = 1; log(n + ' 잡힘 (' + d.bn + ')', 'bad'); }
+          if (d.got) log(n + ' 찾음', 'ok');
+          if (d.obs) { p.stun = 0.9; log(n + ' 장애물 받음 (' + d.bn + ')'); }
+          if (d.boost) log(n + ' 응원 받음', 'ok');
+        }
       } });
     return p;
   });
-  let last = performance.now();
+  let last = performance.now(), act = 0;
   setInterval(() => {
-    const now = performance.now(), dt = (now - last) / 1000; last = now;
+    const now = performance.now(), dt = (now - last) / 1000; last = now; act += dt;
+    const doAct = act > 1; if (doAct) act = 0;
     for (const p of ph) {
-      if (game && game.ph === 'race' && !p.fin) {
-        if (!p.t0) p.t0 = now;
-        p.i += (28 * p.sp * dt) / T.step;
-        if (p.i >= N) { p.i -= N; p.lap++; }
-        if (p.lap > (game.laps || 2) && !p.fin) { p.fin = Math.round(now - p.t0); p.net.send({ t: 'ev', d: { fin: p.fin } }); log(p.n + ' 도착', 'ok'); }
+      const g = game || {}, teams = g.teams || {}, me = teams[p.id], key = g.g + g.round;
+      if (key !== p.key) { p.key = key; p.hp = 100; p.dead = 0; p.out = 0; p.shots = 0; p.jp = 0; p.fin = 0; p.stun = 0; if (me != null && g.g !== 'jam') { const s = spawn(g.g === 'hide3d' ? (me === g.hideTeam ? 0 : 1) : me, g.g === 'hide3d' ? 2 : (g.nt || 2), k(p)); p.x = s.x; p.z = s.z; } }
+      if (g.g === 'race3d' || !g.g) {
+        if (g.ph === 'race' && !p.fin) {
+          if (!p.t0) p.t0 = now;
+          p.i += (28 * p.sp * dt) / T.step;
+          if (p.i >= N) { p.i -= N; p.lap++; }
+          if (p.lap > (g.laps || 2) && !p.fin) { p.fin = Math.round(now - p.t0); p.net.send({ t: 'ev', d: { fin: p.fin } }); log(p.n + ' 도착', 'ok'); }
+        }
+        if (g.ph === 'lobby') { p.fin = 0; p.lap = 0; p.t0 = 0; p.i = N - 6; }
+        const j = Math.floor(p.i) % N, lat = (k(p) % 2 ? 3 : -3);
+        p.net.state({ x: +(T.x[j] - T.tz[j] * lat).toFixed(1), z: +(T.z[j] + T.tx[j] * lat).toFixed(1), h: +Math.atan2(T.tx[j], T.tz[j]).toFixed(2), i: j, l: p.lap, f: p.fin, q: 60 });
+      } else if (g.g === 'br3d' && me != null) {
+        if (g.ph === 'fight' && !p.dead) {
+          p.x += (Math.random() - 0.5 - p.x / 150) * 8 * dt * 10; p.z += (Math.random() - 0.5 - p.z / 150) * 8 * dt * 10; [p.x, p.z] = push(p.x, p.z, 0.9);
+          if (doAct && Math.random() < 0.6) { const en = Object.keys(teams).filter((id) => teams[id] !== me); if (en.length) { p.shots++; p.net.send({ t: 'ev', d: { hit: pick(en) } }); } }
+        }
+        p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, a: 0, s: p.shots, hp: p.hp, k: 0, q: 60 });
+      } else if (g.g === 'hide3d' && me != null) {
+        const hider = me === g.hideTeam;
+        if (hider && (g.ph === 'hide' || g.ph === 'seek') && !p.out) { p.x += (Math.random() - 0.5) * 3; p.z += (Math.random() - 0.5) * 3; [p.x, p.z] = push(p.x, p.z, 0.9); }
+        if (!hider && g.ph === 'seek' && doAct && Math.random() < 0.35) {
+          const hs = ph.filter((q) => teams[q.id] === g.hideTeam && !q.out && !(g.caught || []).includes(q.id));
+          if (hs.length) { const t = pick(hs); p.x = t.x + 2; p.z = t.z; p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, cr: 0, out: 0, k: 0, q: 60 }); setTimeout(() => p.net.send({ t: 'ev', d: { catch: t.id } }), 250); }
+        }
+        p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, cr: hider ? 1 : 0, out: p.out, k: 0, q: 60 });
+      } else if (g.g === 'jam' && me != null) {
+        const run = (g.runners || {})[me] === p.id;
+        if (run) {
+          if (g.ph === 'run' && !p.fin) { p.stun -= dt; if (p.stun <= 0) p.jp += 24 * p.sp * dt; if (p.jp >= 520) { p.jp = 520; p.fin = Math.round(p.jp / 24 * 1000); p.net.send({ t: 'ev', d: { fin: p.fin } }); log(p.n + ' 대표 도착', 'ok'); } }
+          p.net.state({ p: +p.jp.toFixed(1), ln: k(p) % 3, j: 0, st: p.stun > 0 ? 1 : 0, f: p.fin });
+        } else if (g.ph === 'run' && doAct) {
+          if (Math.random() < 0.4) { const ts = Object.keys(g.runners).map(Number).filter((t) => t !== me); if (ts.length) p.net.send({ t: 'ev', d: { thr: pick(ts), lane: Math.floor(Math.random() * 3) } }); }
+          else if (Math.random() < 0.2) p.net.send({ t: 'ev', d: { cheer: 1 } });
+        }
       }
-      if (game && game.ph === 'lobby') { p.fin = 0; p.lap = 0; p.t0 = 0; p.i = N - 6; }
-      const j = Math.floor(p.i) % N, lat = ((+p.id.slice(3)) % 2 ? 3 : -3);
-      p.net.state({ x: +(T.x[j] - T.tz[j] * lat).toFixed(1), z: +(T.z[j] + T.tx[j] * lat).toFixed(1), h: +Math.atan2(T.tx[j], T.tz[j]).toFixed(2), i: j, l: p.lap, f: p.fin, q: 60 });
     }
   }, 100);
-  setInterval(() => log('받은 묶음 ' + snaps + '개'), 5000);
+  function k(p) { return +p.id.slice(3); }
+  setInterval(() => log('받은 묶음 ' + snaps + '개'), 10000);
 }
 </script></body></html>

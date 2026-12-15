@@ -9,6 +9,18 @@ export class Net {
     this.closed = false;
     this.lastSend = 0;
     this.pend = null;
+    this.lastMsg = 0;
+    // 폰 화면을 껐다 켜면 통로가 끊겨 있어도 모를 때가 있어요 → 확인하고 다시 이어요
+    this.vis = () => {
+      if (document.visibilityState !== 'visible' || this.closed) return;
+      if (!this.ok) { clearTimeout(this.rt); this.tries = 0; this.connect(); return; }
+      const t = performance.now(); this.raw('{"t":"ping"}');
+      clearTimeout(this.vt);
+      this.vt = setTimeout(() => { if (this.lastMsg < t && !this.closed) { const w = this.ws; this.ws = null; try { w && w.close(); } catch (e) {} this.ok = false; this.tries = 0; this.connect(); } }, 2500);
+    };
+    document.addEventListener('visibilitychange', this.vis);
+    addEventListener('pageshow', this.vis);
+    addEventListener('online', this.vis);
     this.connect();
   }
   url() {
@@ -25,6 +37,7 @@ export class Net {
     this.st('wait');
     ws.onopen = () => { this.ok = true; this.tries = 0; this.st('ok'); };
     ws.onmessage = (e) => {
+      this.lastMsg = performance.now();
       let m; try { m = JSON.parse(e.data); } catch (er) { return; }
       if (m.t === 'pong') return;
       this.opt.on && this.opt.on(m);
@@ -59,9 +72,16 @@ export class Net {
       this.st2 = setTimeout(() => { this.st2 = null; if (this.pend) { this.lastSend = performance.now(); this.send({ t: 's', d: this.pend }); this.pend = null; } }, 100 - (now - this.lastSend));
     }
   }
-  close() { this.closed = true; clearInterval(this.pinger); clearTimeout(this.rt); try { this.ws && this.ws.close(); } catch (e) {} }
+  close() { this.closed = true; document.removeEventListener('visibilitychange', this.vis); removeEventListener('pageshow', this.vis); removeEventListener('online', this.vis); clearInterval(this.pinger); clearTimeout(this.rt); try { this.ws && this.ws.close(); } catch (e) {} }
 }
 
+// 같은 방에서 같은 이름이면 언제나 같은 번호 → 폰을 닫았다 다시 들어와도 그 사람으로 이어져요
+export function nameId(room, name) {
+  const s = String(room).toUpperCase() + '|' + String(name).trim();
+  let a = 0x811c9dc5, b = 0x12345;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ c, 2246822519) >>> 0; }
+  return 'n' + a.toString(36) + b.toString(36).slice(0, 4);
+}
 export function makeId() {
   let id = localStorage.getItem('cg_id');
   if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10); localStorage.setItem('cg_id', id); }

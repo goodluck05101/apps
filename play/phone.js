@@ -1,6 +1,7 @@
 // 학생 폰: 들어오기 → 기다리기 → 칠판이 고른 게임을 내 폰에서
-import { Net, makeId } from './net.js';
+import { Net, makeId, nameId } from './net.js?v=4';
 import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime } from './common.js';
+import { TEAMS } from './games/arena.js';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view'), gameEl = $('#game');
@@ -27,7 +28,7 @@ function joinView(err = '') {
   const needRoom = !room && !solo;
   view.innerHTML = `<div class="wrap"><div class="card">
     <h2>게임에 들어가요</h2>
-    <p class="mut" style="margin:0 0 14px">${solo ? '혼자 연습하기예요. 컴퓨터 차 3대와 달려요.' : '이름과 내 차 색을 골라요.'}</p>
+    <p class="mut" style="margin:0 0 14px">${solo ? '혼자 연습하기예요. 컴퓨터 차 3대와 달려요.' : '이름과 내 색을 골라요. 나갔다 와도 같은 이름을 쓰면 하던 대로 이어져요.'}</p>
     ${needRoom ? '<input class="inp" id="room" maxlength="8" placeholder="칠판에 보이는 방 코드" autocomplete="off" style="text-transform:uppercase;margin-bottom:10px">' : ''}
     <input class="inp" id="nm" maxlength="8" placeholder="내 이름" value="${esc(me.n)}" autocomplete="off">
     <div class="cars" id="cars">${CARS.map((c, i) => `<button data-c="${i}" class="${i === me.c ? 'on' : ''}">${carSvg(i, 38)}<span>${c[0]}</span></button>`).join('')}</div>
@@ -50,6 +51,7 @@ function joinView(err = '') {
 
 function connect() {
   joined = true;
+  if (room && me.n) me.id = nameId(room, me.n);
   if (solo) { waitView(); startSolo(); return; }
   net && net.close();
   net = new Net({ room, role: 'phone', id: me.id, n: me.n, c: me.c, on: onMsg, status: netDot });
@@ -61,7 +63,7 @@ function onMsg(m) {
   else if (m.t === 'list') { list = m.list || []; waitInfo(); }
   else if (m.t === 'snap') { snap = m.p || {}; }
   else if (m.t === 'g') setGame(m.d);
-  else if (m.t === 'to') { if (m.d && m.d.msg && G) G.message(m.d.msg); }
+  else if (m.t === 'to') { if (m.d && m.d.msg && G) G.message(m.d.msg); else if (m.d && G && G.onTo) G.onTo(m.d); }
 }
 
 // ── 기다리기 화면 ──
@@ -77,19 +79,31 @@ function waitView() {
     <button class="bt" id="edit" style="margin-top:16px">이름·차 바꾸기</button>
   </div></div>`;
   $('#edit').onclick = () => { net && net.close(); net = null; joinView(); };
-  $('#back').onclick = () => { if (game && (game.ph === 'race' || game.ph === 'count')) { gameKey = ''; race(game); } };
+  $('#back').onclick = () => { if (game && ['race', 'count', 'fight', 'hide', 'seek', 'run'].includes(game.ph)) { gameKey = ''; setGame(game); } };
   waitInfo();
 }
 function waitInfo() {
   const w = $('#who'); if (!w) return;
   w.innerHTML = list.length ? list.map(([id, n, c]) => `<span class="chip">${carSvg(c, 24)}${esc(n)}</span>`).join('') : '';
   if (game && game.ph === 'end' && game.res) $('#wmsg').innerHTML = resultsHtml(game.res);
-  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && (game.ph === 'race' || game.ph === 'count') && !solo));
+  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run'].includes(game.ph) && !solo));
 }
 function resultsHtml(res) {
+  if (game && (game.g === 'hide3d' || game.g === 'jam')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
+  if (game && game.g === 'br3d') { const w = res.win, t = (game.teams || {})[me.id]; return `<b style="font-size:20px;color:var(--tx)">${w == null || w < 0 ? '경기 끝!' : (w === t ? '우리 팀 승리!' : TEAMS[w][0] + '팀 승리!')}</b>`; }
   const mine = res.findIndex((r) => r[0] === me.id);
   const top = res.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(r[1])} ${r[3] ? fmtTime(r[3]) : ''}`).join('<br>');
   return `<b style="font-size:20px;color:var(--tx)">${mine >= 0 ? (mine + 1) + '등!' : '경기 끝!'}</b><br>${top}`;
+}
+
+// ── 하던 판 기억하기 (폰을 닫았다 와도 이어서) ──
+let saveT = 0;
+function saver(key, send) {
+  return (d) => { send(d); const now = Date.now(); if (now - saveT > 700) { saveT = now; try { localStorage.setItem('cg_save', JSON.stringify({ key, room, id: me.id, d, at: now })); } catch (e) {} } };
+}
+function saved(key) {
+  try { const s = JSON.parse(localStorage.getItem('cg_save') || 'null'); if (s && s.key === key && s.room === room && s.id === me.id && Date.now() - s.at < 15 * 60000) return s.d; } catch (e) {}
+  return null;
 }
 
 // ── 게임 ──
@@ -98,6 +112,73 @@ function setGame(g) {
   if (!joined) return;
   if (!g || !g.g || g.ph === 'lobby' || g.ph === 'off') { if (G) waitView(); else waitInfo(); return; }
   if (g.g === 'race3d') return race(g);
+  if (g.g === 'br3d') return br(g);
+  if (g.g === 'hide3d') return hide(g);
+  if (g.g === 'jam') return jam(g);
+}
+
+// 새 판이면 게임을 새로 열고, 같은 판이면 그대로 둬요
+async function open(key, file, title, make) {
+  if (gameKey === key) return false;
+  stopGame(); gameKey = key;
+  view.innerHTML = `<div class="wrap"><div class="card" style="text-align:center"><h2>${title} 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>`;
+  $('#ttl').textContent = title;
+  const mod = await import(file);
+  if (gameKey !== key) return false;
+  view.innerHTML = '';
+  G = mod.create(make());
+  document.body.classList.add('ingame');
+  return true;
+}
+const base = (key) => ({ el: gameEl, me, theme: theme(), send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap });
+
+async function hide(g) {
+  const key = 'hide3d:' + g.round;
+  if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
+  const teams = g.teams || {}, t = teams[me.id], role = t == null ? 'watch' : t === g.hideTeam ? 'hide' : 'seek';
+  await open(key, './games/hide3d.js?v=1', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
+    slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
+  if (!G || !G.setPhase || G._ph === g.ph) return;
+  G._ph = g.ph;
+  if (g.ph === 'count') { G.setPhase('count', 3000); G.message(role === 'hide' ? '숨는 팀이에요!' : role === 'seek' ? '찾는 팀이에요!' : ''); setTimeout(() => G && G.message && G.message(''), 2500); }
+  else if (g.ph === 'hide') G.setPhase('hide', g.hideSec * 1000 - Math.max(0, Date.now() - g.tHide));
+  else if (g.ph === 'seek') G.setPhase('seek', g.dur * 1000 - Math.max(0, Date.now() - g.tSeek));
+}
+
+async function jam(g) {
+  const key = 'jam:' + g.round;
+  if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
+  const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1, runner = t >= 0 && (g.runners || {})[t] === me.id;
+  await open(key, './games/jam.js?v=1', '대표 방해하기', () => ({ ...base(key), team: t, runner, runners: g.runners || {}, names: g.names || {}, nt: g.nt || 2, seed: g.round || 1, resume: g.ph === 'run' ? saved(key) : null }));
+  if (!G || !G.countdown || G._ph === g.ph) return;
+  G._ph = g.ph;
+  if (g.ph === 'count') { G.countdown(3000); G.message(runner ? '내가 우리 팀 대표예요!\n장애물을 피해 끝까지 달려요' : ''); setTimeout(() => G && G.message && G.message(''), 2600); }
+  else if (g.ph === 'run') G.countdown(500, g.t0 ? Math.max(0, Date.now() - g.t0) : 0);
+}
+
+async function br(g) {
+  const key = 'br3d:' + g.round;
+  if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
+  if (gameKey !== key) {
+    stopGame();
+    gameKey = key;
+    view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 배틀로얄 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
+    $('#ttl').textContent = '우리 반 배틀로얄';
+    const mod = await import('./games/br3d.js?v=1');
+    if (gameKey !== key) return;
+    view.innerHTML = '';
+    const teams = g.teams || {}, team = teams[me.id] != null ? teams[me.id] : -1;
+    const slot = Object.keys(teams).filter((id) => teams[id] === team).indexOf(me.id);
+    G = mod.create({
+      el: gameEl, me, team, nTeams: g.nt || 2, slot: Math.max(0, slot), dur: g.dur || 180, seed: g.round || 1, teams, theme: theme(), dead: (g.dead || []).includes(me.id),
+      resume: g.ph === 'fight' ? saved(key) : null,
+      send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap,
+    });
+    document.body.classList.add('ingame');
+    if (team >= 0 && !(g.dead || []).includes(me.id)) setTimeout(() => G && G.message && G.message(TEAMS[team][0] + '팀이에요!'), 50), setTimeout(() => G && G.message && G.message(''), 2400);
+  }
+  if (g.ph === 'count' && G && !G._counted) { G._counted = true; G.countdown(3000); }
+  else if (g.ph === 'fight' && G && !G._counted) { G._counted = true; G.countdown(1000, g.t0 ? Math.max(0, Math.min((g.dur || 180) * 1000, Date.now() - g.t0)) : 0); }
 }
 
 async function race(g) {
@@ -111,17 +192,18 @@ async function race(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 레이싱 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 3D 레이싱';
-    const mod = await import('./games/race3d.js?v=3');
+    const mod = await import('./games/race3d.js?v=4');
     if (gameKey !== key) return;
     view.innerHTML = '';
     G = mod.create({
       el: gameEl, me, laps: g.laps || 3, order: g.order || [], theme: theme(), solo: false,
-      send: (d) => net && net.state(d), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap,
+      resume: g.ph === 'race' ? saved(key) : null,
+      send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap,
     });
     document.body.classList.add('ingame');
   }
   if (g.ph === 'count' && G && !G._counted) { G._counted = true; G.countdown(3000); }
-  else if (g.ph === 'race' && G && !G._counted) { G._counted = true; G.countdown(1000); }
+  else if (g.ph === 'race' && G && !G._counted) { G._counted = true; G.countdown(1000, g.t0 ? Math.max(0, Date.now() - g.t0) : 0); }
 }
 function resultsText(res) {
   if (!res) return '경기 끝!';
@@ -131,7 +213,7 @@ function resultsText(res) {
 
 function startSolo() {
   stopGame();
-  import('./games/race3d.js?v=3').then((mod) => {
+  import('./games/race3d.js?v=4').then((mod) => {
     view.innerHTML = '';
     $('#ttl').textContent = '혼자 연습하기';
     G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });
