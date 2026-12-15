@@ -50,7 +50,7 @@ function joinView(err = '') {
 }
 
 function connect() {
-  joined = true;
+  joined = true; guard();
   if (room && me.n) me.id = nameId(room, me.n);
   if (solo) { waitView(); startSolo(); return; }
   net && net.close();
@@ -79,17 +79,17 @@ function waitView() {
     <button class="bt" id="edit" style="margin-top:16px">이름·차 바꾸기</button>
   </div></div>`;
   $('#edit').onclick = () => { net && net.close(); net = null; joinView(); };
-  $('#back').onclick = () => { if (game && ['race', 'count', 'fight', 'hide', 'seek', 'run'].includes(game.ph)) { gameKey = ''; setGame(game); } };
+  $('#back').onclick = () => { if (game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play'].includes(game.ph)) { gameKey = ''; setGame(game); } };
   waitInfo();
 }
 function waitInfo() {
   const w = $('#who'); if (!w) return;
   w.innerHTML = list.length ? list.map(([id, n, c]) => `<span class="chip">${carSvg(c, 24)}${esc(n)}</span>`).join('') : '';
   if (game && game.ph === 'end' && game.res) $('#wmsg').innerHTML = resultsHtml(game.res);
-  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run'].includes(game.ph) && !solo));
+  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play'].includes(game.ph) && !solo));
 }
 function resultsHtml(res) {
-  if (game && (game.g === 'hide3d' || game.g === 'jam')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
+  if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
   if (game && game.g === 'br3d') { const w = res.win, t = (game.teams || {})[me.id]; return `<b style="font-size:20px;color:var(--tx)">${w == null || w < 0 ? '경기 끝!' : (w === t ? '우리 팀 승리!' : TEAMS[w][0] + '팀 승리!')}</b>`; }
   const mine = res.findIndex((r) => r[0] === me.id);
   const top = res.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(r[1])} ${r[3] ? fmtTime(r[3]) : ''}`).join('<br>');
@@ -115,6 +115,10 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
+  if (g.g === 'soc3d') return team3d(g, 'soc3d', './games/soccer3d.js?v=1', '우리 반 축구');
+  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=1', '우리 반 땅따먹기');
+  // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
+  if (!sessionStorage.getItem('cg_rl')) { sessionStorage.setItem('cg_rl', '1'); location.reload(); }
 }
 
 // 새 판이면 게임을 새로 열고, 같은 판이면 그대로 둬요
@@ -143,6 +147,19 @@ async function hide(g) {
   if (g.ph === 'count') { G.setPhase('count', 3000); G.message(role === 'hide' ? '숨는 팀이에요!' : role === 'seek' ? '찾는 팀이에요!' : ''); setTimeout(() => G && G.message && G.message(''), 2500); }
   else if (g.ph === 'hide') G.setPhase('hide', g.hideSec * 1000 - Math.max(0, Date.now() - g.tHide));
   else if (g.ph === 'seek') G.setPhase('seek', g.dur * 1000 - Math.max(0, Date.now() - g.tSeek));
+}
+
+// 축구·땅따먹기: 팀 나누고 3초 세고 시작
+async function team3d(g, name, file, title) {
+  const key = name + ':' + g.round;
+  if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
+  const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1;
+  await open(key, file, title, () => ({ ...base(key), team: t, teams, nt: g.nt || 2, resume: g.ph === 'play' ? saved(key) : null,
+    slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
+  if (!G || !G.play || G._ph === g.ph) return;
+  G._ph = g.ph;
+  if (g.ph === 'count') G.countdown(3000);
+  else if (g.ph === 'play') G.play(g.dur * 1000 - Math.max(0, Date.now() - (g.t0 || Date.now())));
 }
 
 async function jam(g) {
@@ -225,9 +242,22 @@ function startSolo() {
 function stopGame() { if (G) { G.destroy(); G = null; } gameKey = ''; document.body.classList.remove('ingame'); }
 function showMsg(h, p) { stopGame(); view.innerHTML = `<div class="wrap"><div class="card" style="text-align:center"><h2>${esc(h)}</h2><p class="mut">${esc(p)}</p><button class="bt main" onclick="location.reload()">다시 들어가기</button></div></div>`; }
 
+// ── 폰의 '이전' 버튼 ──
+// 들어와 있는 동안엔 이전을 눌러도 앱이 닫히지 않아요. 나갈 땐 위쪽 나가기 버튼을 써요.
+let needGuard = false;
+function guard() { if (!joined || solo) return; if (!history.state || !history.state.cg || needGuard) { history.pushState({ cg: 1 }, ''); needGuard = false; } }
+addEventListener('popstate', () => {
+  if (!joined || solo) return;
+  needGuard = true;   // 다음에 화면을 누를 때 다시 막아 둬요 (브라우저가 손댄 뒤에만 막게 해서)
+  toast(G ? '게임 중이에요. 나가려면 위쪽 나가기를 눌러요.' : '나가려면 위쪽 나가기를 눌러요.');
+});
+addEventListener('pointerdown', () => { if (needGuard || (joined && !(history.state && history.state.cg))) guard(); }, true);
+function toast(t) { let d = document.getElementById('toast'); if (!d) { d = document.createElement('div'); d.id = 'toast'; d.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 200px);transform:translateX(-50%);z-index:60;background:rgba(0,0,0,.78);color:#fff;font-size:15px;font-weight:700;padding:10px 16px;border-radius:14px;max-width:86vw;text-align:center;pointer-events:none;transition:opacity .3s'; document.body.appendChild(d); } d.textContent = t; d.style.opacity = '1'; clearTimeout(d._t); d._t = setTimeout(() => (d.style.opacity = '0'), 2200); }
+
 $('#exit').onclick = () => {
   if (G) { stopGame(); if (solo) return joinView(); waitView(); return; }   // 게임 중이면 기다리기 화면으로
   net && net.close(); net = null; joinView();
+  if (history.state && history.state.cg) history.back();   // 붙잡아 둔 칸을 정리해요
 };
 addEventListener('theme', () => { if (solo && G) startSolo(); });
 

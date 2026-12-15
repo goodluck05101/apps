@@ -61,3 +61,4 @@ body.board{overflow:hidden}
 .hstm{font-size:clamp(60px,10vw,130px);font-weight:900;line-height:1}
 .hsteams{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(900px,100%)}
 .hsteams .big{font-size:clamp(60px,9vw,120px);font-weight:900;color:var(--c);line-height:1.1}
+.score.big2 span{font-size:34px;padding:8px 20px}

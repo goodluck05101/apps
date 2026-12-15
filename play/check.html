@@ -14,10 +14,11 @@ iframe{flex:1;border:0;background:#000}
 import { Net } from './net.js?v=chk';
 import { track } from './games/track.js';
 import { spawn, push } from './games/arena.js';
+import { socSpawn, socClamp, paintSpawn, paintClamp, FX } from './games/fields.js';
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' ' + t; if (c) d.className = c; const L = document.getElementById('log'); L.appendChild(d); L.scrollTop = 1e9; };
 const T = track(), N = T.x.length;
 const names = ['하늘', '바다', '산들', '별빛', '노을', '이슬'];
-let snaps = 0, game = null;
+let snaps = 0, game = null, bsnap = null;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 setTimeout(start, 2500);
 function start() {
@@ -28,7 +29,7 @@ function start() {
     p.net = new Net({ room, role: 'phone', id: p.id, n, c: k,
       status: (s) => log(n + ' ' + s, s === 'ok' ? 'ok' : (s === 'lost' ? 'bad' : '')),
       on: (m) => {
-        if (m.t === 'snap') snaps++;
+        if (m.t === 'snap') { snaps++; if (m.p && m.p._b) bsnap = m.p._b[2]; }
         if ((m.t === 'g' || m.t === 'hi') && (m.d || m.g)) { const g = m.d || m.g; if (k === 0 && (!game || game.ph !== g.ph || game.g !== g.g)) log('게임 ' + g.g + ' 단계: ' + g.ph); game = g; }
         if (m.t === 'to' && m.d) {
           const d = m.d;
@@ -48,7 +49,7 @@ function start() {
     const doAct = act > 1; if (doAct) act = 0;
     for (const p of ph) {
       const g = game || {}, teams = g.teams || {}, me = teams[p.id], key = g.g + g.round;
-      if (key !== p.key) { p.key = key; p.hp = 100; p.dead = 0; p.out = 0; p.shots = 0; p.jp = 0; p.fin = 0; p.stun = 0; if (me != null && g.g !== 'jam') { const s = spawn(g.g === 'hide3d' ? (me === g.hideTeam ? 0 : 1) : me, g.g === 'hide3d' ? 2 : (g.nt || 2), k(p)); p.x = s.x; p.z = s.z; } }
+      if (key !== p.key) { p.key = key; p.hp = 100; p.dead = 0; p.out = 0; p.shots = 0; p.jp = 0; p.fin = 0; p.stun = 0; if (me != null && g.g === 'soc3d') { const s = socSpawn(me, k(p) >> 1); p.x = s.x; p.z = s.z; } else if (me != null && g.g === 'paint3d') { const s = paintSpawn(me, g.nt || 2, k(p)); p.x = s.x; p.z = s.z; p.a = Math.random() * 6; p.bt = 3 + Math.random() * 3; } else if (me != null && g.g !== 'jam') { const s = spawn(g.g === 'hide3d' ? (me === g.hideTeam ? 0 : 1) : me, g.g === 'hide3d' ? 2 : (g.nt || 2), k(p)); p.x = s.x; p.z = s.z; } }
       if (g.g === 'race3d' || !g.g) {
         if (g.ph === 'race' && !p.fin) {
           if (!p.t0) p.t0 = now;
@@ -73,6 +74,22 @@ function start() {
           if (hs.length) { const t = pick(hs); p.x = t.x + 2; p.z = t.z; p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, cr: 0, out: 0, k: 0, q: 60 }); setTimeout(() => p.net.send({ t: 'ev', d: { catch: t.id } }), 250); }
         }
         p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, cr: hider ? 1 : 0, out: p.out, k: 0, q: 60 });
+      } else if (g.g === 'soc3d' && me != null) {
+        const B = bsnap && bsnap.b;
+        if (g.ph === 'play' && B) {
+          const tx = B[0] + (me ? 1.2 : -1.2), tz = B[1], d = Math.hypot(tx - p.x, tz - p.z);
+          if (d > 0.5) { p.x += ((tx - p.x) / d) * 8 * p.sp * dt; p.z += ((tz - p.z) / d) * 8 * p.sp * dt; [p.x, p.z] = socClamp(p.x, p.z); }
+          if (doAct && Math.hypot(B[0] - p.x, B[1] - p.z) < 2.6) { p.net.send({ t: 'ev', d: { kick: +Math.atan2((me ? -FX : FX) - p.x, -p.z).toFixed(2) } }); }
+          if (bsnap.n > (p.gn || 0)) { p.gn = bsnap.n; if (k(p) === 0) log('골! ' + bsnap.sc.join(' : '), 'ok'); }
+        }
+        p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, q: 60 });
+      } else if (g.g === 'paint3d' && me != null) {
+        if (g.ph === 'play') {
+          p.a += (Math.random() - 0.5) * 0.6; p.x += Math.sin(p.a) * 9 * dt; p.z += Math.cos(p.a) * 9 * dt;
+          const [cx, cz] = paintClamp(p.x, p.z); if (cx !== p.x || cz !== p.z) p.a += Math.PI * 0.8; p.x = cx; p.z = cz;
+          p.bt -= dt; if (p.bt <= 0) { p.bt = 6.5; p.net.send({ t: 'ev', d: { bomb: [+p.x.toFixed(1), +p.z.toFixed(1)] } }); }
+        }
+        p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, q: 60 });
       } else if (g.g === 'jam' && me != null) {
         const run = (g.runners || {})[me] === p.id;
         if (run) {
