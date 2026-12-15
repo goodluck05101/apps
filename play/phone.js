@@ -4,6 +4,10 @@ import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime } from 
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view'), gameEl = $('#game');
+// 문제가 생기면 화면 아래에 작게 보여 줘요 (고칠 때 도움이 돼요)
+function oops(msg) { let b = document.getElementById('oops'); if (!b) { b = document.createElement('div'); b.id = 'oops'; b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7f1d1d;color:#fff;font-size:12px;padding:8px 10px;border-radius:10px;white-space:pre-wrap'; document.body.appendChild(b); } b.textContent = '문제가 생겼어요: ' + msg; }
+addEventListener('error', (e) => oops((e.message || '') + ' ' + (e.filename || '').split('/').pop() + ':' + (e.lineno || '')));
+addEventListener('unhandledrejection', (e) => oops(String(e.reason && (e.reason.stack || e.reason.message) || e.reason).slice(0, 300)));
 $('#thm').innerHTML = themeDots(); setTheme(theme());
 
 const solo = Q.has('solo') || !window.GAME_SERVER;
