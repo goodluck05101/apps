@@ -58,7 +58,7 @@ function lobby() {
     </div>
     <div class="panel">
       <div class="gcard">
-        <div class="ic">${carSvg(0, 64)}</div>
+        <div class="ic"><img src="icon-192.png" alt="" width="84" height="84"></div>
         <div style="flex:1">
           <h3>3D 레이싱</h3>
           <div class="mut">내 폰에서 내 차를 몰아요. 칠판엔 지도와 순위가 나와요.</div>

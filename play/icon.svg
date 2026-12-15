@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1145"/>
+      <stop offset="0.55" stop-color="#3a1d7a"/>
+      <stop offset="1" stop-color="#0c1230"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="256" cy="232" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff8bd1" stop-opacity="0.95"/>
+      <stop offset="0.45" stop-color="#b44dff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#b44dff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2150"/>
+      <stop offset="1" stop-color="#0a0d22"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38f0ff" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#38f0ff"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a6e"/>
+      <stop offset="0.5" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#8a0f2c"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a8a"/>
+      <stop offset="1" stop-color="#c0183f"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fe8ff"/>
+      <stop offset="1" stop-color="#1d3d7a"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <clipPath id="sq"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <circle cx="256" cy="232" r="150" fill="url(#sun)"/>
+    <!-- 먼 산 -->
+    <path d="M0 250 L70 205 L130 238 L200 190 L256 232 L320 196 L392 240 L452 210 L512 244 L512 262 L0 262Z" fill="#241a5c" opacity="0.9"/>
+    <!-- 바닥 -->
+    <rect y="256" width="512" height="256" fill="#0b0f2a"/>
+    <!-- 바닥 격자 -->
+    <g stroke="#7b5cff" stroke-opacity="0.35" stroke-width="2">
+      <line x1="0" y1="282" x2="512" y2="282"/>
+      <line x1="0" y1="318" x2="512" y2="318"/>
+      <line x1="0" y1="372" x2="512" y2="372"/>
+      <line x1="0" y1="450" x2="512" y2="450"/>
+    </g>
+    <!-- 바닥 세로선 -->
+    <g stroke="#7b5cff" stroke-opacity="0.3" stroke-width="2">
+      <line x1="200" y1="256" x2="-80" y2="512"/><line x1="160" y1="256" x2="-260" y2="512"/>
+      <line x1="312" y1="256" x2="592" y2="512"/><line x1="352" y1="256" x2="772" y2="512"/>
+    </g>
+        <!-- 길 -->
+    <path d="M238 256 L274 256 L470 512 L42 512Z" fill="url(#road)"/>
+    <path d="M238 256 L42 512" stroke="url(#edge)" stroke-width="7" fill="none"/>
+    <path d="M274 256 L470 512" stroke="url(#edge)" stroke-width="7" fill="none"/>
+    <path d="M238 256 L42 512 M274 256 L470 512" stroke="#38f0ff" stroke-width="14" opacity="0.35" filter="url(#glow)"/>
+    <!-- 가운데 점선 -->
+    <g fill="#ffd34d">
+      <path d="M254 270 L258 270 L259 284 L253 284Z" opacity="0.6"/>
+      <path d="M252 300 L260 300 L262 326 L250 326Z" opacity="0.8"/>
+    </g>
+    <!-- 속도선 -->
+    <g stroke="#ffffff" stroke-linecap="round" opacity="0.55">
+      <line x1="24" y1="352" x2="74" y2="342" stroke-width="4"/>
+      <line x1="14" y1="404" x2="80" y2="390" stroke-width="5"/>
+      <line x1="488" y1="352" x2="438" y2="342" stroke-width="4"/>
+      <line x1="498" y1="404" x2="432" y2="390" stroke-width="5"/>
+    </g>
+<g transform="translate(256 470) scale(0.8) translate(-256 -440)">
+<!-- 차 그림자 -->
+    <ellipse cx="256" cy="452" rx="150" ry="22" fill="#000" opacity="0.55" filter="url(#soft)"/>
+    <!-- 바퀴 -->
+    <rect x="114" y="388" width="52" height="66" rx="14" fill="#11131c"/>
+    <rect x="346" y="388" width="52" height="66" rx="14" fill="#11131c"/>
+    <!-- 몸통 -->
+    <path d="M128 330 Q132 312 152 308 L360 308 Q380 312 384 330 L398 404 Q400 430 374 432 L138 432 Q112 430 114 404Z" fill="url(#body)"/>
+    <!-- 지붕 -->
+    <path d="M176 314 L196 262 Q200 252 212 252 L300 252 Q312 252 316 262 L336 314Z" fill="url(#roof)"/>
+    <!-- 뒷유리 -->
+    <path d="M190 310 L206 270 Q208 264 216 264 L296 264 Q304 264 306 270 L322 310Z" fill="url(#glass)"/>
+    <path d="M214 270 L232 270 L218 306 L200 306Z" fill="#fff" opacity="0.25"/>
+    <!-- 날개 -->
+    <rect x="120" y="318" width="272" height="14" rx="7" fill="#2a0a16"/>
+    <rect x="124" y="316" width="264" height="6" rx="3" fill="#ff8a98" opacity="0.6"/>
+    <!-- 미등 -->
+    <rect x="140" y="350" width="74" height="20" rx="10" fill="#ff2d55"/>
+    <rect x="298" y="350" width="74" height="20" rx="10" fill="#ff2d55"/>
+    <g filter="url(#glow)" opacity="0.9">
+      <rect x="140" y="350" width="74" height="20" rx="10" fill="#ff6a7f"/>
+      <rect x="298" y="350" width="74" height="20" rx="10" fill="#ff6a7f"/>
+    </g>
+    <rect x="148" y="355" width="58" height="6" rx="3" fill="#ffe0e6"/>
+    <rect x="306" y="355" width="58" height="6" rx="3" fill="#ffe0e6"/>
+    <!-- 번호판 -->
+    <rect x="222" y="380" width="68" height="26" rx="6" fill="#f3f6ff"/>
+    <text x="256" y="399" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="17" text-anchor="middle" fill="#1b2150">3D</text>
+    <!-- 범퍼 -->
+    <path d="M124 412 L388 412 Q392 428 374 432 L138 432 Q120 428 124 412Z" fill="#1a0610" opacity="0.8"/>
+    <!-- 배기 -->
+    <circle cx="176" cy="422" r="6" fill="#555b70"/>
+    <circle cx="336" cy="422" r="6" fill="#555b70"/>
+    <!-- 몸통 윤기 -->
+    <path d="M150 316 Q256 300 362 316" stroke="#fff" stroke-opacity="0.35" stroke-width="4" fill="none"/>
+  </g>
+</g>
+</svg>
