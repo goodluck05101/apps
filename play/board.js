@@ -135,7 +135,7 @@ function raceView() {
       g.fillStyle = css.getPropertyValue('--tx'); g.fillText(r.n, px, pz - 14 * dpr);
     }
     const left = raceT0 - now;
-    $('#tm').textContent = left > 0 ? Math.ceil(left / 1000) : fmtTime(now - raceT0);
+    $('#tm').textContent = left > 0 ? Math.min(3, Math.ceil(left / 1000)) : fmtTime(now - raceT0);
     if (now - rkT > 250) { rkT = now; rankList(rows); }
   };
   raf = requestAnimationFrame(draw);

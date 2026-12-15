@@ -73,15 +73,18 @@ function waitView() {
     <h2 style="margin-top:6px">${esc(me.n)}, 들어왔어요!</h2>
     <p class="mut" id="wmsg" style="margin:6px 0 14px">선생님이 게임을 시작하면 바로 바뀌어요.</p>
     <div class="chips" id="who"></div>
+    <button class="bt main hide" id="back" style="margin-top:16px">경기로 돌아가기</button>
     <button class="bt" id="edit" style="margin-top:16px">이름·차 바꾸기</button>
   </div></div>`;
   $('#edit').onclick = () => { net && net.close(); net = null; joinView(); };
+  $('#back').onclick = () => { if (game && (game.ph === 'race' || game.ph === 'count')) { gameKey = ''; race(game); } };
   waitInfo();
 }
 function waitInfo() {
   const w = $('#who'); if (!w) return;
   w.innerHTML = list.length ? list.map(([id, n, c]) => `<span class="chip">${carSvg(c, 24)}${esc(n)}</span>`).join('') : '';
   if (game && game.ph === 'end' && game.res) $('#wmsg').innerHTML = resultsHtml(game.res);
+  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && (game.ph === 'race' || game.ph === 'count') && !solo));
 }
 function resultsHtml(res) {
   const mine = res.findIndex((r) => r[0] === me.id);
@@ -108,7 +111,7 @@ async function race(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 레이싱 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 3D 레이싱';
-    const mod = await import('./games/race3d.js?v=2');
+    const mod = await import('./games/race3d.js?v=3');
     if (gameKey !== key) return;
     view.innerHTML = '';
     G = mod.create({
@@ -118,6 +121,7 @@ async function race(g) {
     document.body.classList.add('ingame');
   }
   if (g.ph === 'count' && G && !G._counted) { G._counted = true; G.countdown(3000); }
+  else if (g.ph === 'race' && G && !G._counted) { G._counted = true; G.countdown(1000); }
 }
 function resultsText(res) {
   if (!res) return '경기 끝!';
@@ -127,7 +131,7 @@ function resultsText(res) {
 
 function startSolo() {
   stopGame();
-  import('./games/race3d.js?v=2').then((mod) => {
+  import('./games/race3d.js?v=3').then((mod) => {
     view.innerHTML = '';
     $('#ttl').textContent = '혼자 연습하기';
     G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });

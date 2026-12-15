@@ -338,9 +338,9 @@ export function create(opt) {
       // 빨라지는 판
       for (const [pi, pl] of PADS) { const di = Math.abs(nn.i - pi); if ((di < 5 || di > N - 5) && Math.abs(nn.lat - pl) < 2.6 && car.boost <= 0) { car.boost = 1.3; beep(990, 0.15, 'sawtooth', 0.05); vibrate(40); } }
       if (car.boost > 0) { car.boost -= dt; maxv = BOOSTV; }
-      if (phase === 'done') { // 도착 뒤엔 천천히 알아서 달려요
+      if (phase === 'done' || opt.autopilot) { // 도착 뒤엔 천천히 알아서 달려요 (autopilot은 시험용)
         const ahead = (nn.i + 12) % N; const want = Math.atan2(T.x[ahead] - car.x, T.z[ahead] - car.z);
-        let d = want - car.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; car.h += d * dt * 2; maxv = 18;
+        let d = want - car.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; car.h += d * dt * (opt.autopilot && phase !== 'done' ? 4 : 2); if (phase === 'done') maxv = 18;
       } else {
         car.h -= steer * TURN * dt * Math.min(1, 0.35 + car.v / MAXV);
       }
