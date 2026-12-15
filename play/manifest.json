@@ -1,6 +1,6 @@
 {
-  "name": "우리 반 3D 레이싱",
-  "short_name": "3D 레이싱",
+  "name": "놀이터",
+  "short_name": "놀이터",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

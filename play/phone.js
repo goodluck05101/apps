@@ -24,7 +24,7 @@ function netDot(s) { const d = $('#net'); d.className = 'dot ' + ({ ok: 'ok', wa
 function joinView(err = '') {
   stopGame();
   joined = false;
-  $('#ttl').textContent = '우리 반 게임';
+  $('#ttl').textContent = '놀이터';
   const needRoom = !room && !solo;
   view.innerHTML = `<div class="wrap"><div class="card">
     <h2>게임에 들어가요</h2>
@@ -69,7 +69,7 @@ function onMsg(m) {
 // ── 기다리기 화면 ──
 function waitView() {
   stopGame();
-  $('#ttl').textContent = solo ? '혼자 연습하기' : '우리 반 게임';
+  $('#ttl').textContent = solo ? '혼자 연습하기' : '놀이터';
   view.innerHTML = `<div class="wrap"><div class="card" style="text-align:center">
     <div style="animation:pop .5s">${carSvg(me.c, 84)}</div>
     <h2 style="margin-top:6px">${esc(me.n)}, 들어왔어요!</h2>

@@ -64,7 +64,7 @@ function racers() { return (game.order || []).filter((id) => list.some((p) => p[
 // ── 대기실 ──
 function lobby() {
   page = 'lobby'; cancelAnimationFrame(raf);
-  $('#ttl').textContent = '우리 반 게임';
+  $('#ttl').textContent = '놀이터';
   const url = new URL('./?r=' + room, location.href).href;
   let qr = '';
   try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) {}
