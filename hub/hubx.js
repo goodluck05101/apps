@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (window.__hubx) return;
-  window.__hubx = '2026-12-15b';
+  window.__hubx = '2026-12-16a';
 
   const doc0 = document;
   const T = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -126,7 +126,7 @@
 
   /* ---------- 상태 ---------- */
   const S = {
-    open: false, tab: 'plan', cls: '', items: {}, cache: {}, docs: {}, loading: {}, saving: 0, saveErr: '', everSaved: false,
+    open: false, tab: 'files', cls: '', items: {}, cache: {}, docs: {}, loading: {}, saving: 0, saveErr: '', everSaved: false,
     sheet: null, ttView: 'week', week: '', swap: null, hit: null, planQ: '', planF: '', fq: '', ff: '', q: '', scope: 'all',
     copySel: [], up: null, orig: {}, clip: null, after: [], wantPaint: false, dragging: false, ttRange: null
   };
@@ -309,16 +309,16 @@
     el.textContent = S.saving ? '저장 중…' : (S.saveErr && dirty) ? '저장 못 함 · 다시 해 볼게요' : dirty ? '곧 저장해요' : S.everSaved ? '저장됨 ✓' : '';
     el.className = 'hx-save' + (S.saveErr && dirty ? ' bad' : '');
   }
-  const TABX = [['plan', '진도표', 'note'], ['tt', '시간표', 'tt'], ['files', '자료함', 'folder'], ['find', '찾기', 'search']];
+  const TABX = [['files', '자료함', 'folder']];
   function openX(tab) {
     if (!tok()) { say('먼저 업무허브에 들어와 주세요'); return; }
     strip();
-    S.tab = tab || S.tab || 'plan';
+    S.tab = 'files';
     const cl = CLS(); if (!S.cls || (cl.length && !cl.includes(S.cls))) S.cls = MYC() || cl[0] || '1';
     let o = doc0.getElementById('hx');
     if (!o) {
       o = doc0.createElement('div'); o.id = 'hx'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', '업무 도구');
-      o.innerHTML = `<div class="hx-top"><button class="ib" data-x="close" aria-label="닫기" title="허브로 돌아가기">${I('left') || '←'}</button><b class="hx-ttl">업무 도구</b><span class="hx-save" id="hxsave"></span><span class="hx-sp"></span><button class="ib" data-x="tab" data-v="find" aria-label="찾기" title="찾기">${I('search') || '🔍'}</button></div>
+      o.innerHTML = `<div class="hx-top"><button class="ib" data-x="close" aria-label="닫기" title="허브로 돌아가기">${I('left') || '←'}</button><b class="hx-ttl">자료함</b><span class="hx-save" id="hxsave"></span><span class="hx-sp"></span></div>
         <div class="hx-tabs" id="hxtabs"></div><div id="hxb"></div><div id="hxs" hidden></div>`;
       doc0.body.appendChild(o); bind(o);
     }
@@ -343,6 +343,7 @@
     if (!S.open) return;
     const tabs = doc0.getElementById('hxtabs'), b = doc0.getElementById('hxb'); if (!b) return;
     S.wantPaint = false;
+    tabs.hidden = TABX.length < 2;
     tabs.innerHTML = TABX.map(t => `<button class="hx-tab ${S.tab === t[0] ? 'on' : ''}" data-x="tab" data-v="${t[0]}">${I(t[2])}<span>${t[1]}</span></button>`).join('');
     const y = b.scrollTop, keep = S.tab === S.lastTab;
     let html = '';
@@ -1403,20 +1404,15 @@
       const v = x.getAttribute(a); if (v && /학년\s*부장/.test(v)) x.setAttribute(a, v.replace(/학년\s*부장\s*님께/g, '관리자에게').replace(/학년\s*부장(\s*님)?/g, '관리자'));
     }));
   }
-  const STRIP = () => `<div class="hx-strip-h"><b>업무 도구</b><span>진도표·시간표를 폰에서 바로 고치고 엑셀로 받아요</span></div><div class="hx-strip-b">${[['plan', '진도표', 'note'], ['tt', '시간표 맞추기', 'tt'], ['files', '자료함', 'folder'], ['find', '찾기', 'search']].map(t => `<button type="button" data-xo="${t[0]}">${I(t[2])}<span>${t[1]}</span></button>`).join('')}</div>`;
+  const STRIP = () => `<div class="hx-strip-h"><b>자료함</b><span>학년이 함께 쓰는 파일을 올리고 받아요</span></div><div class="hx-strip-b"><button type="button" data-xo="files">${I('folder')}<span>자료함 열기</span></button></div>`;
+  /* 수합 화면 맨 아래에 자료함 입구를 달아요 */
+  function colKey() { const L = T(() => TABS, []) || []; const t = L.find(x => Array.isArray(x) && /수합/.test(String(x[1]))); return t ? t[0] : 'collect'; }
   function decorate() {
     const root = doc0.getElementById('root'); if (!root) return;
     fixWords(root); fixWords(doc0.getElementById('mdl'));
-    const top = root.querySelector('header.top');
-    if (top && !top.querySelector('.hx-in')) {
-      const ref = top.querySelector('[data-act="hist"]');
-      const box = doc0.createElement('span'); box.className = 'hx-in';
-      box.innerHTML = `<button type="button" class="ib" data-xo="find" title="찾기 · 업무 도구" aria-label="찾기">${I('search') || '🔍'}</button>`;
-      top.insertBefore(box, ref || null);
-    }
     const view = doc0.getElementById('view');
-    if (view && T(() => TAB, '') === 'home' && !view.querySelector('.hx-strip')) {
-      const s = doc0.createElement('div'); s.className = 'hx-strip'; s.innerHTML = STRIP(); view.insertBefore(s, view.firstChild);
+    if (view && T(() => TAB, '') === colKey() && !view.querySelector('.hx-strip')) {
+      const s = doc0.createElement('div'); s.className = 'hx-strip'; s.innerHTML = STRIP(); view.appendChild(s);
     }
   }
   let decoQ = false;
@@ -1432,7 +1428,7 @@
 .hx-strip{margin:0 0 14px;padding:14px;border:1px solid var(--line);border-radius:var(--r,16px);background:var(--panel);word-break:keep-all}
 .hx-strip-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:10px}
 .hx-strip-h b{font-size:16px}.hx-strip-h span{color:var(--mute);font-size:13px}
-.hx-strip-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hx-strip-b{display:grid;grid-template-columns:1fr;gap:8px}
 .hx-strip-b button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:14px;border:1px solid var(--line);background:var(--panel2,var(--field));color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;word-break:keep-all;text-align:center}
 .hx-strip-b button svg{width:22px;height:22px;color:var(--acc)}
 .hx-strip-b button:hover,.hx-strip-b button:focus-visible{border-color:var(--acc);outline:none}
@@ -1444,7 +1440,7 @@ html.hx-on,html.hx-on body{overflow:hidden}
 #hx .hx-sp{flex:1}
 #hx .hx-save{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hx .hx-save.bad{color:var(--bad)}
-#hx .hx-tabs{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line);scrollbar-width:none}
+#hx .hx-tabs{display:none!important;display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:var(--panel);border-bottom:1px solid var(--line);scrollbar-width:none}
 #hx .hx-tabs::-webkit-scrollbar{display:none}
 #hx .hx-tab{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer;flex:none}
 #hx .hx-tab svg{width:18px;height:18px}
