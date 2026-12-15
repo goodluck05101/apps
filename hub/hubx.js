@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (window.__hubx) return;
-  window.__hubx = '2026-12-16b';
+  window.__hubx = '2026-12-16c';
 
   const doc0 = document;
   const T = (f, d) => { try { const v = f(); return v === undefined ? d : v; } catch (e) { return d; } };
@@ -425,8 +425,9 @@
     const root = doc0.getElementById('root'); if (!root) return;
     fixWords(root); fixWords(doc0.getElementById('mdl'));
     const view = doc0.getElementById('view');
-    if (view && T(() => TAB, '') === colKey() && !view.querySelector('.hx-strip')) {
-      const s = doc0.createElement('div'); s.className = 'hx-strip'; s.innerHTML = STRIP(); view.appendChild(s);
+    const tb = T(() => TAB, '');
+  if (view && (tb === colKey() || tb === 'col') && !view.querySelector('.hx-strip')) {
+      const s = doc0.createElement('div'); s.className = 'hx-strip'; s.innerHTML = STRIP(); view.insertBefore(s, view.firstChild);
     }
   }
   let decoQ = false;
