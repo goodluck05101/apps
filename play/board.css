@@ -101,3 +101,5 @@ body.board{overflow:hidden}
 .tk .btns .bt{font-size:clamp(15px,min(2.6cqi,3vh),26px);padding:.7em 1.1em;white-space:normal;line-height:1.25;max-width:100%}
 .tk .reslist{grid-template-columns:repeat(auto-fill,minmax(min(170px,44%),1fr));margin:0 auto;overflow:visible}
 .gcard>*{min-width:0}.gcard .seg{flex-wrap:wrap;max-width:100%}
+.top h1{min-width:0}
+@media (max-width:520px){.top{gap:5px;padding-left:8px;padding-right:8px}.top .thm{gap:3px;padding:4px 5px}.top .thm b{width:13px;height:13px}.top .bt{padding:8px 9px}}
