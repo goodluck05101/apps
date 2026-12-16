@@ -75,10 +75,17 @@ body.board{overflow:hidden}
 .gcard .mut{font-size:14px;line-height:1.5}
 .gcard .seg{margin-right:6px}.gcard .seg+.seg{margin-left:0}
 .gcard>.bt{grid-column:1/-1;width:100%;margin-top:2px}
-.gcard.br{--gc:var(--ac2)}.gcard.hs{--gc:#1fd1a5}.gcard.jm{--gc:#ff3df2}.gcard.sc{--gc:#22c55e}.gcard.pt{--gc:#f59e0b}.gcard.bs{--gc:#a855f7}.gcard.du{--gc:#38bdf8}
+.gcard.br{--gc:var(--ac2)}.gcard.hs{--gc:#1fd1a5}.gcard.jm{--gc:#ff3df2}.gcard.sc{--gc:#22c55e}.gcard.pt{--gc:#f59e0b}.gcard.bs{--gc:#a855f7}.gcard.du{--gc:#38bdf8}.gcard.hk{--gc:#7dd3fc}
 [data-theme=retro] .gcard{border:2px solid #000;border-radius:8px;box-shadow:4px 4px 0 #000}
 [data-theme=retro] .qr{border-radius:8px;box-shadow:0 0 0 3px #000}
 @media (pointer:coarse){.seg button{min-height:46px;padding:10px 16px}.gcard>.bt{min-height:54px}}
 @media (max-width:640px){.hero{grid-template-columns:1fr;justify-items:center;text-align:center}.qr{width:min(68vw,300px)}.hinfo{align-items:center}.code{justify-content:center}.who{justify-content:center}.gcard{padding:14px}.gcard .ic{width:60px;height:60px}.gcard h3{font-size:19px}}
 @media (max-height:520px) and (min-width:641px){.qr{width:clamp(140px,42vh,240px)}}
 @media (min-width:1600px){.qr{width:clamp(260px,36vh,460px)}.glist{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))}.gcard{padding:24px;gap:16px 18px}.gcard .ic{width:96px;height:96px;border-radius:24px}.gcard h3{font-size:28px}.gcard h3 small{font-size:15px}.gcard .mut{font-size:17px}.seg button{font-size:18px;padding:12px 20px}.gcard>.bt{font-size:24px;min-height:64px}.cnt,.code{font-size:19px}}
+.hbr{display:flex;flex-direction:column;gap:10px;margin:10px auto;width:min(720px,100%)}
+.hm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.hm small{width:100%;text-align:center;color:var(--mut);font-weight:800}
+.hm.fin{border:2px solid #facc15;box-shadow:0 0 24px -6px #facc15}
+.hm i{font-style:normal;color:var(--mut);font-weight:900}
+.tb{border:2px solid var(--c,var(--line));border-radius:12px;padding:6px 14px;font-weight:900;font-size:20px;color:var(--c,var(--mut))}
+.tb b{color:var(--tx)}.tb.win{background:color-mix(in srgb,var(--c) 25%,transparent)}.tb.lose{opacity:.45}

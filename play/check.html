@@ -48,8 +48,8 @@ function start() {
     const now = performance.now(), dt = (now - last) / 1000; last = now; act += dt;
     const doAct = act > 1; if (doAct) act = 0;
     for (const p of ph) {
-      const g = game || {}, teams = g.teams || {}, me = teams[p.id], key = g.g + g.round;
-      if (key !== p.key) { p.key = key; p.hp = 100; p.dead = 0; p.out = 0; p.shots = 0; p.jp = 0; p.fin = 0; p.stun = 0; if (me != null && g.g === 'soc3d') { const s = socSpawn(me, k(p) >> 1); p.x = s.x; p.z = s.z; } else if (me != null && g.g === 'paint3d') { const s = paintSpawn(me, g.nt || 2, k(p)); p.x = s.x; p.z = s.z; p.a = Math.random() * 6; p.bt = 3 + Math.random() * 3; } else if (me != null && g.g !== 'jam') { const s = spawn(g.g === 'hide3d' ? (me === g.hideTeam ? 0 : 1) : me, g.g === 'hide3d' ? 2 : (g.nt || 2), k(p)); p.x = s.x; p.z = s.z; } }
+      const g = game || {}, teams = g.teams || {}, me0 = teams[p.id], me = g.g === 'hock3d' ? (g.pair && g.pair.includes(me0) ? g.pair.indexOf(me0) : null) : me0, key = g.g + g.round;
+      if (key !== p.key) { p.key = key; p.hp = 100; p.dead = 0; p.out = 0; p.shots = 0; p.jp = 0; p.fin = 0; p.stun = 0; if (me != null && (g.g === 'soc3d' || g.g === 'hock3d')) { const s = socSpawn(me, k(p) >> 1); p.x = s.x; p.z = s.z; } else if (me != null && g.g === 'paint3d') { const s = paintSpawn(me, g.nt || 2, k(p)); p.x = s.x; p.z = s.z; p.a = Math.random() * 6; p.bt = 3 + Math.random() * 3; } else if (me != null && g.g !== 'jam') { const s = spawn(g.g === 'hide3d' ? (me === g.hideTeam ? 0 : 1) : me, g.g === 'hide3d' ? 2 : (g.nt || 2), k(p)); p.x = s.x; p.z = s.z; } }
       if (g.g === 'race3d' || !g.g) {
         if (g.ph === 'race' && !p.fin) {
           if (!p.t0) p.t0 = now;
@@ -74,7 +74,7 @@ function start() {
           if (hs.length) { const t = pick(hs); p.x = t.x + 2; p.z = t.z; p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, cr: 0, out: 0, k: 0, q: 60 }); setTimeout(() => p.net.send({ t: 'ev', d: { catch: t.id } }), 250); }
         }
         p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, cr: hider ? 1 : 0, out: p.out, k: 0, q: 60 });
-      } else if (g.g === 'soc3d' && me != null) {
+      } else if ((g.g === 'soc3d' || g.g === 'hock3d') && me != null) {
         const B = bsnap && bsnap.b;
         if (g.ph === 'play' && B) {
           const tx = B[0] + (me ? 1.2 : -1.2), tz = B[1], d = Math.hypot(tx - p.x, tz - p.z);
