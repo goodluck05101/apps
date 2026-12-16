@@ -43,18 +43,18 @@ body.ingame #view{display:none}
 
 .tkcard{text-align:center;word-break:keep-all;overflow-wrap:anywhere;max-width:min(680px,100%)!important;padding:clamp(16px,3vw,32px)!important;container-type:inline-size;overflow:hidden}
 .tkcard *{max-width:100%;min-width:0}
-.tkcard h2{margin:4px 0 8px;font-size:clamp(20px,7cqi,38px)!important;line-height:1.25}
-.tkcard .mut{font-size:clamp(14px,4.2cqi,20px);line-height:1.5}
+.tkcard h2{margin:4px 0 8px;font-size:clamp(22px,8cqi,38px)!important;line-height:1.25}
+.tkcard .mut{font-size:clamp(15px,4.8cqi,20px);line-height:1.5}
 .tkcard .bt{white-space:normal;line-height:1.25;font-size:clamp(15px,4.6cqi,20px)}
-.tkq{font-size:clamp(15px,5cqi,24px);font-weight:700;margin:8px 0;line-height:1.4}
+.tkq{font-size:clamp(16px,5.4cqi,24px);font-weight:700;margin:8px 0;line-height:1.4}
 .tkok{font-size:clamp(15px,4.8cqi,22px);margin:10px 0;color:var(--mut)}
 .tkme{color:#facc15}
 .tkpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(40%,140px),1fr));gap:8px;margin:10px 0}
-.tkpick button{min-height:52px;padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:var(--card2,rgba(255,255,255,.06));color:var(--tx);font-size:clamp(14px,4.6cqi,21px);font-weight:800;line-height:1.25}
+.tkpick button{min-height:52px;padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:var(--card2,rgba(255,255,255,.06));color:var(--tx);font-size:clamp(16px,5.4cqi,22px);font-weight:800;line-height:1.25}
 .tkpick button:active{transform:scale(.96)}
 .tksec{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .tksee{width:100%;min-height:60px}
-.tkrole{border:2px solid var(--c);border-radius:18px;padding:clamp(12px,4cqi,24px);display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--c) 14%,transparent);font-size:clamp(14px,4.4cqi,20px);line-height:1.5}
+.tkrole{border:2px solid var(--c);border-radius:18px;padding:clamp(12px,4cqi,24px);display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--c) 14%,transparent);font-size:clamp(15px,4.8cqi,20px);line-height:1.5}
 .tkrole b{font-size:clamp(24px,10cqi,52px);color:var(--c);line-height:1.2}
 @media (orientation:landscape) and (max-height:500px){.tksec{margin-top:10px;padding-top:10px}}
 .tknote{font-size:15px;color:var(--mut);line-height:1.6}
