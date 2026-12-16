@@ -4,7 +4,7 @@ import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } f
 import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
-import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=3';
+import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=4';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells, BOSS_R, RAID_RANGE, SW_SPEED, SW_MAX, SW_GAP, HP_PER, SHOT_GAP, bossPos } from './games/fields.js?v=3';
 
 const Q = new URLSearchParams(location.search);
@@ -1306,7 +1306,7 @@ function twBegin() {
   }
   const tm = {};
   tw = { mode: tw.mode, round: tw.round, tm, tabs: tabs.map((seats, ti) => {
-    const T = { seats, deck: shuffle(DECK.map((_, i) => i)), disc: [], crown: 0, rd: 0, ph: 'pick', fx: [], msg: '' };
+    const T = { seats, deck: shuffle(DECK.map((_, i) => i)), disc: [], crown: Math.floor(Math.random() * seats.length), rd: 0, ph: 'pick', fx: [], msg: '' };
     seats.forEach((S, si) => { S.coins = 2; S.hand = twDeal(T, 4); S.city = []; S.fin = 0; for (const id of S.ids) tm[id] = [ti, si]; });
     return T;
   }) };

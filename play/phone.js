@@ -3,7 +3,7 @@ import { Net, makeId, nameId } from './net.js?v=4';
 import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime, vibrate } from './common.js';
 const theme3 = () => (theme() === 'dash' ? 'minimal' : theme());   // 3D 장면은 대시보드 모양일 때 밝은 하늘로
 import { TEAMS } from './games/arena.js';
-import { DECK, ROLES, GOAL, cardHtml, roleHtml, twCss, twFx } from './games/town.js?v=3';
+import { DECK, ROLES, GOAL, cardHtml, roleHtml, twCss, twFx } from './games/town.js?v=4';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view'), gameEl = $('#game');

@@ -8,7 +8,7 @@ const LIST = [
 ];
 export const DECK = [];
 for (const [k, arr] of LIST) for (const [n, c, x] of arr) for (let i = 0; i < x; i++) DECK.push({ n, k, c });
-export const GOAL = 7;   // 건물 7개를 먼저 지으면 그 판까지 하고 끝나요
+export const GOAL = 6;   // 건물 6개를 먼저 지으면 그 판까지 하고 끝나요
 // 역할: [이름, 색, 할 수 있는 일, 동전 받는 건물 종류(-1 없음)]
 export const ROLES = [
   ['장난꾸러기', '#ef4444', '역할 하나를 골라 그 차례를 쉬게 해요.', -1],
