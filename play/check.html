@@ -9,7 +9,7 @@ iframe{flex:1;border:0;background:#000}
 #log{width:300px;padding:10px;overflow:auto;border-left:1px solid #334}
 #log div{margin:2px 0}.ok{color:#5ef0a0}.bad{color:#ff7a8a}
 </style></head><body>
-<div id="wrap"><iframe id="bf" src="board.html?v=chk"></iframe><div id="log"><b>연결 점검 (가짜 친구 5명)</b></div></div>
+<div id="wrap"><iframe id="bf"></iframe><script>document.getElementById("bf").src = "board.html?v=" + Date.now();</script><div id="log"><b>연결 점검 (가짜 친구 5명)</b></div></div>
 <script type="module">
 import { Net } from './net.js?v=chk';
 import { track } from './games/track.js';
