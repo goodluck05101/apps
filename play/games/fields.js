@@ -12,6 +12,3 @@ const BASES = { 2: [[-22, 0], [22, 0]], 3: [[-22, -16], [22, -16], [0, 22]], 4: 
 export function paintSpawn(team, nt, k) { const b = (BASES[nt] || BASES[2])[team] || [0, 0], a = k * 1.3; return { x: b[0] + Math.cos(a) * (2 + k * 0.6), z: b[1] + Math.sin(a) * (2 + k * 0.6), h: Math.atan2(-b[0], -b[1]) }; }
 export function bombCells(x, z) { const out = []; for (let i = 0; i < PG; i++) for (let j = 0; j < PG; j++) { const cx = -PS + (i + 0.5) * CELL, cz = -PS + (j + 0.5) * CELL; if (Math.hypot(cx - x, cz - z) <= BOMB_R) out.push(i + j * PG); } return out; }
 
-// 레이드 보스전: 섬 가운데를 도는 보스, 충격파는 점프로 피해요
-export const BOSS_R = 4, BOSS_Y = 4.5, RAID_RANGE = 40, SW_SPEED = 15, SW_MAX = 36, SW_GAP = 5.5, HP_PER = 250, SHOT_GAP = 0.3;
-export function bossPos(t) { return [Math.cos(t * 0.11) * 24 + Math.sin(t * 0.07) * 6, Math.sin(t * 0.16) * 20]; }

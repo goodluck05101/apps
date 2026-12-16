@@ -115,15 +115,6 @@ function start() {
           p.bt -= dt; if (p.bt <= 0) { p.bt = 6.5; p.net.send({ t: 'ev', d: { bomb: [+p.x.toFixed(1), +p.z.toFixed(1)] } }); }
         }
         p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, q: 60 });
-      } else if (g.g === 'boss3d' && me != null) {
-        const B = bsnap && bsnap.b;
-        if (g.ph === 'play' && B) {
-          const dx = B[0] - p.x, dz = B[1] - p.z, L = Math.hypot(dx, dz);
-          if (L > 22) { p.x += (dx / L) * 10 * dt; p.z += (dz / L) * 10 * dt; [p.x, p.z] = push(p.x, p.z, 0.9); }
-          p.ht = (p.ht || 0) + dt; if (L < 40 && p.ht > 0.35) { p.ht = 0; p.shots++; p.net.send({ t: 'ev', d: { hit: 1 } }); }
-          if (k(p) === 0 && bsnap.hp !== p.lhp && bsnap.hp % 100 === 0) { p.lhp = bsnap.hp; log('보스 체력 ' + bsnap.hp + ' / 팀 피해 ' + bsnap.dm.join(' : ')); }
-        }
-        p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, k: p.shots, q: 60 });
       } else if (g.g === 'jam' && me != null) {
         const run = (g.runners || {})[me] === p.id;
         if (run) {

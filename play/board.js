@@ -5,7 +5,7 @@ import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=4';
-import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells, BOSS_R, RAID_RANGE, SW_SPEED, SW_MAX, SW_GAP, HP_PER, SHOT_GAP, bossPos } from './games/fields.js?v=3';
+import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=3';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view');
@@ -14,14 +14,14 @@ const demo = Q.has('demo');
 
 // 반 방 코드 — 이 칠판에서 한 번 정하면 계속 같아요 (QR도 그대로)
 function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
-let room = (Q.get('r') || localStorage.getItem('cg_board_room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+let room = (Q.get('r') || sessionStorage.getItem('cg_board_room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 if (room.length < 4) room = newCode();
-localStorage.setItem('cg_board_room', room);
+sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
-let scTour = +(localStorage.getItem('cg_sctour') || 1), scMin = +(localStorage.getItem('cg_scmin') || 3), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2), bNt = +(localStorage.getItem('cg_bnt') || 2);
+let scTour = +(localStorage.getItem('cg_sctour') || 1), scMin = +(localStorage.getItem('cg_scmin') || 3), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2);
 const HIDE_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f2a2a"/><circle cx="62" cy="18" r="9" fill="#fde68a"/><path d="M10 70 Q24 40 38 70Z" fill="#1fd1a5"/><path d="M30 70 Q46 30 62 70Z" fill="#16a37f"/><circle cx="44" cy="58" r="6" fill="#3b82f6"/><circle cx="42" cy="57" r="1.4" fill="#fff"/><circle cx="46.5" cy="57" r="1.4" fill="#fff"/><rect x="0" y="70" width="84" height="14" fill="#123b33"/><path d="M66 40l10-6v14z" fill="#fff3b0" opacity=".7"/><circle cx="66" cy="46" r="6" fill="#ef4444"/></svg>`;
 const JAM_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#24123d"/><path d="M30 84 L40 20 h4 L54 84Z" fill="#3a2a5e"/><path d="M10 84 L38 20 h8 L74 84Z" fill="none" stroke="#22d3ee" stroke-width="2"/><rect x="36" y="38" width="12" height="6" fill="#facc15"/><rect x="50" y="50" width="8" height="14" fill="#ef4444"/><circle cx="38" cy="62" r="5" fill="#3b82f6"/><rect x="33" y="66" width="10" height="12" rx="5" fill="#3b82f6"/><path d="M62 20l8 8M70 20l-8 8" stroke="#ff3df2" stroke-width="3" stroke-linecap="round"/></svg>`;
 const BR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0f3d"/><stop offset="1" stop-color="#3a1d6e"/></linearGradient></defs><rect width="84" height="84" fill="url(#bg1)"/><circle cx="42" cy="50" r="30" fill="none" stroke="#ff3df2" stroke-width="3" stroke-dasharray="5 4"/><ellipse cx="42" cy="62" rx="34" ry="10" fill="#22d3ee" opacity=".25"/><g transform="translate(24 26)"><circle cx="8" cy="6" r="6" fill="#ef4444"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#ef4444"/><rect x="12" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><g transform="translate(46 26)"><circle cx="8" cy="6" r="6" fill="#3b82f6"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#3b82f6"/><rect x="-5" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><path d="M36 44h12" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -39,6 +39,7 @@ const LR_WORDS = {
   물건: '연필 지우개 우산 시계 안경 가위 휴대폰 냉장고 칫솔 거울 의자 가방 운동화 모자 책상 리모컨 선풍기 이어폰 공책 자',
 };
 function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean); const t = { ...LR_WORDS }; if (my.length >= 2) t['선생님 단어'] = my; return t; }
+let seat = {}, seatN = +(localStorage.getItem('cg_seatn') || 6), drg = 0;   // 모둠 정하기(이 방에서만)
 let twMode = +(localStorage.getItem('cg_twm') || 0), twNt = Math.max(4, +(localStorage.getItem('cg_twnt') || 6));
 let mfTalk = +(localStorage.getItem('cg_mft') || 120), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
@@ -52,8 +53,7 @@ if (!demo && window.GAME_SERVER) {
 } else if (demo) startDemo();
 
 function onMsg(m) {
-  if (m.t === 'list') { list = m.list || []; if (page === 'lobby') lobbyWho(); }
-  else if (m.t === 'hi') { list = m.list || []; if (page === 'lobby') lobbyWho(); }
+  if (m.t === 'list' || m.t === 'hi') { list = m.list || []; if (page === 'lobby') lobbyWho(); else if (!drg && page === 'seat') seatDraw(); else if (!drg && page === 'tw' && tw && tw.setup) twRules(); }
   else if (m.t === 'snap') { snap = m.p || {}; for (const id in snap) { const d = snap[id][2]; if (d && d.q) fps[id] = d.q; } }
   else if (m.t === 'ev') onEv(m);
 }
@@ -104,6 +104,7 @@ function lobby() {
         <div class="code">방 코드 <b>${room}</b></div>
         <div class="cnt">들어온 친구 <b id="cnt">0</b>명</div>
         <div class="chips who" id="who"></div>
+        <button class="bt" id="seatB">모둠 정하기 (이름 끌어 놓기)</button>
         ${noServer ? '<div class="warn">게임 서버가 아직 연결되지 않았어요. 연결되면 바로 쓸 수 있어요.</div>' : ''}
       </div>
     </div>
@@ -197,7 +198,7 @@ function lobby() {
       </div>
   </div>`;
   $('#laps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; laps = +b.dataset.n; localStorage.setItem('cg_laps', laps); [...$('#laps').children].forEach((x) => x.classList.toggle('on', x === b)); };
-  $('#start').onclick = startRace;
+  $('#start').onclick = startRace; $('#seatB').onclick = seatView;
   const seg = (sel, key, set) => { $(sel).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; set(+b.dataset.n); localStorage.setItem(key, b.dataset.n); [...$(sel).children].forEach((x) => x.classList.toggle('on', x === b)); }; };
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hssec', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
@@ -357,7 +358,7 @@ function startDemo() {
   netDot('ok');
 }
 
-$('#exit').onclick = () => { if (page === 'race') { if (confirm('경기를 끝내고 나갈까요?')) { endRace(); lobby(); } } else if (page === 'br') { if (confirm('경기를 끝내고 나갈까요?')) { endBr(-1); lobby(); } } else if (page === 'hs' || page === 'jm') { if (confirm('지금 판을 끝내고 나갈까요?')) { clearTimeout(phaseT); cancelAnimationFrame(raf); setG({ ...game, ph: 'end', res: null }); lobby(); } } else if (page === 'res' || page === 'hk' && !(sc && sc.ph === 'play')) lobby(); else if (page && page !== 'lobby') { if (confirm('지금 게임을 끝내고 처음 화면으로 갈까요?')) { clearTimeout(phaseT); clearInterval(twT); cancelAnimationFrame(raf); tw = null; lobby(); } } else history.length > 1 ? history.back() : window.close(); };
+$('#exit').onclick = () => { if (page === 'race') { if (confirm('경기를 끝내고 나갈까요?')) { endRace(); lobby(); } } else if (page === 'br') { if (confirm('경기를 끝내고 나갈까요?')) { endBr(-1); lobby(); } } else if (page === 'hs' || page === 'jm') { if (confirm('지금 판을 끝내고 나갈까요?')) { clearTimeout(phaseT); cancelAnimationFrame(raf); setG({ ...game, ph: 'end', res: null }); lobby(); } } else if (page === 'res' || page === 'seat' || page === 'hk' && !(sc && sc.ph === 'play')) lobby(); else if (page && page !== 'lobby') { if (confirm('지금 게임을 끝내고 처음 화면으로 갈까요?')) { clearTimeout(phaseT); clearInterval(twT); cancelAnimationFrame(raf); tw = null; lobby(); } } else history.length > 1 ? history.back() : window.close(); };
 $('#fs').onclick = () => { const d = document; if (!d.fullscreenElement) d.documentElement.requestFullscreen && d.documentElement.requestFullscreen().catch(() => {}); else d.exitFullscreen(); };
 const muteB = $('#mute'); const mm = () => (muteB.textContent = localStorage.getItem('cg_mute') === '1' ? '🔇' : '🔊'); mm();
 muteB.onclick = () => { localStorage.setItem('cg_mute', localStorage.getItem('cg_mute') === '1' ? '0' : '1'); mm(); };
@@ -368,8 +369,7 @@ lobby();
 let br = null;   // {teams, dead:Set, kills, hits, feed, t0, dur}
 function startBr() {
   if (list.length < 2 && !Q.has('demo')) { alert('두 명 넘게 들어와야 팀을 나눌 수 있어요.'); return; }
-  const ids = list.map((p) => p[0]).sort(() => Math.random() - 0.5), nt = Math.min(nTeams, Math.max(2, ids.length));
-  const teams = {}; ids.forEach((id, i) => (teams[id] = i % nt));
+  const nt = Math.min(nTeams, Math.max(2, list.length)), teams = keepTeams(null, nt);
   br = { teams, nt, dead: new Set(), kills: {}, hits: {}, feed: [], t0: 0, dur: brMin * 60, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
   snap = {}; fps = {};
   setG({ g: 'br3d', ph: 'count', round: (game.round || 0) + 1, teams, nt, dur: br.dur, dead: [] }, true);
@@ -487,11 +487,50 @@ function endBr(win) {
 // 팀 나누기: 이미 팀이 있으면 그대로 두고, 새로 온 친구만 사람이 적은 팀에
 let phaseT = 0;
 function keepTeams(old, nt) {
-  const teams = {}, cnt = new Array(nt).fill(0);
+  const teams = seatTeams(nt), cnt = new Array(nt).fill(0);
   const here = list.map((p) => p[0]);
-  for (const id of here) if (old && old[id] != null && old[id] < nt) { teams[id] = old[id]; cnt[old[id]]++; }
+  for (const id in teams) cnt[teams[id]]++;
+  for (const id of here.filter((x) => teams[x] == null)) if (old && old[id] != null && old[id] < nt) { teams[id] = old[id]; cnt[old[id]]++; }
   for (const id of here.filter((x) => teams[x] == null).sort(() => Math.random() - 0.5)) { const t = cnt.indexOf(Math.min(...cnt)); teams[id] = t; cnt[t]++; }
   return teams;
+}
+// 모둠 정하기: 칠판에서 이름을 끌어 모둠에 놓아요. 이 방에서만 쓰고 저장하지 않아요.
+function seatTeams(nt) {   // 모둠을 그대로, 또는 모둠끼리 묶어 nt팀으로
+  const here = list.filter((p) => seat[p[0]] != null && seat[p[0]] < seatN), out = {};
+  if (nt === seatN) { here.forEach((p) => (out[p[0]] = seat[p[0]])); return out; }
+  const sz = new Array(seatN).fill(0), map = {}, cnt = new Array(nt).fill(0); here.forEach((p) => sz[seat[p[0]]]++);
+  [...sz.keys()].filter((g) => sz[g]).sort((a, b) => sz[b] - sz[a]).forEach((g) => { const t = cnt.indexOf(Math.min(...cnt)); map[g] = t; cnt[t] += sz[g]; });
+  here.forEach((p) => (out[p[0]] = map[seat[p[0]]]));
+  return out;
+}
+function dragBoard(el, nt, cur, move) {
+  const box = (g, lab, col) => { const m = list.filter((p) => (cur[p[0]] ?? -1) === g); return `<div class="dgb${g < 0 ? ' none' : ''}" data-g="${g}" style="--s:${col}"><b>${lab} <small>${m.length}명</small></b>${m.map((p) => `<span class="dgc" data-id="${esc(p[0])}">${esc(p[1])}</span>`).join('')}</div>`; };
+  el.innerHTML = `<div class="dgw">${[...Array(nt)].map((_, t) => box(t, t + 1 + '모둠', TW_COL[t])).join('')}</div>${box(-1, '아직 안 정한 친구', '#94a3b8')}`;
+  let sel = null, st = null, gh = null;
+  const end = () => { if (gh) gh.remove(); gh = null; st = null; drg = 0; };
+  el.onpointerdown = (e) => { const c = e.target.closest('.dgc'); if (!c) return; st = { c, x: e.clientX, y: e.clientY }; try { c.setPointerCapture(e.pointerId); } catch (x) {} };
+  el.onpointermove = (e) => { if (!st) return; if (!gh && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) { drg = 1; gh = st.c.cloneNode(true); gh.className = 'dgc ghost'; document.body.appendChild(gh); st.c.classList.add('lift'); } if (gh) gh.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`; };
+  el.onpointerup = (e) => {
+    if (!st) return; const c = st.c, was = !!gh; end();
+    if (was) { const b = document.elementFromPoint(e.clientX, e.clientY); const d = b && b.closest('.dgb'); move(c.dataset.id, d ? +d.dataset.g : cur[c.dataset.id] ?? -1); return; }
+    if (sel === c) { c.classList.remove('sel'); sel = null; } else { if (sel) sel.classList.remove('sel'); sel = c; c.classList.add('sel'); }
+  };
+  el.onpointercancel = () => { if (st) st.c.classList.remove('lift'); end(); };
+  el.onclick = (e) => { if (e.target.closest('.dgc')) return; const d = e.target.closest('.dgb'); if (d && sel) move(sel.dataset.id, +d.dataset.g); };
+}
+function seatDraw() { const el = $('#dg'); if (el) dragBoard(el, seatN, seat, (id, g) => { if (g < 0 || g >= seatN) delete seat[id]; else seat[id] = g; seatDraw(); }); }
+function seatView() {
+  page = 'seat'; $('#ttl').textContent = '모둠 정하기';
+  view.innerHTML = `<div class="bwrap res"><div class="panel tk seatp"><h2 class="tkh">모둠 정하기</h2>
+    <p class="tkp">들어온 친구 이름을 끌어서 앉은 모둠에 놓아요. 이름을 누르고 모둠을 눌러도 돼요. 팀 게임은 모둠끼리 묶어서 팀을 나눠요.</p>
+    <div class="seg" id="seatn">${[2, 3, 4, 5, 6, 7].map((n) => `<button data-n="${n}" class="${n === seatN ? 'on' : ''}">${n}모둠</button>`).join('')}</div>
+    <div id="dg" class="dg"></div>
+    <div class="btns"><button class="bt" id="seatR">남은 친구 채우기</button><button class="bt" id="seatC">모두 비우기</button><button class="bt main big" id="seatOk">다 됐어요</button></div></div></div>`;
+  $('#seatn').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; seatN = +b.dataset.n; localStorage.setItem('cg_seatn', seatN); [...$('#seatn').children].forEach((x) => x.classList.toggle('on', x === b)); seatDraw(); };
+  $('#seatR').onclick = () => { const cnt = new Array(seatN).fill(0); list.forEach((p) => { if (seat[p[0]] < seatN) cnt[seat[p[0]]]++; }); shuffle(list.filter((p) => !(seat[p[0]] < seatN)).map((p) => p[0])).forEach((id) => { const g = cnt.indexOf(Math.min(...cnt)); seat[id] = g; cnt[g]++; }); seatDraw(); };
+  $('#seatC').onclick = () => { seat = {}; seatDraw(); };
+  $('#seatOk').onclick = lobby;
+  seatDraw();
 }
 function scoreBoard(score, unit = '점') { return `<div class="score">${score.map((v, t) => `<span style="--c:${teamColor(t)}"><b>${TEAMS[t][0]}</b>${v}${unit}</span>`).join('')}</div>`; }
 
@@ -1163,20 +1202,19 @@ const TW_RULES = [
 ];
 function startTw() {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
-  clearInterval(twT); tw = { setup: 1, mode: twMode, nt: twMode ? 0 : twNt, join: {}, round: (game.round || 0) + 1 };
+  clearInterval(twT); tw = { setup: 1, mode: twMode, nt: twMode ? 0 : twNt, join: twMode ? {} : seatTeams(twNt), round: (game.round || 0) + 1 };
   page = 'tw'; twCss(); document.documentElement.dataset.twd = 1; $('#ttl').textContent = '우리 마을 짓기'; beep(520, 0.12, 'triangle');
   setG({ g: 'town', ph: 'rules', round: tw.round, mode: tw.mode, nt: tw.nt, join: tw.join }, true); twRules();
 }
 function twRules() {
   if (page !== 'tw' || !tw || !tw.setup) return;
-  const groups = tw.mode ? '' : `<p class="tkp">앞뒤 짝 4명이 의자를 돌려 마주 보면 한 모둠이에요. 1모둠부터 차례로 폰에서 모둠 번호를 눌러요.</p>
-    <div class="twjoin">${[...Array(tw.nt)].map((_, t) => `<div style="--s:${TW_COL[t]}"><b>${t + 1}모둠</b>${list.filter((p) => tw.join[p[0]] === t).map((p) => `<span>${esc(p[1])}</span>`).join('')}</div>`).join('')}</div>
-    <p class="mut">아직 안 고른 친구: ${list.filter((p) => tw.join[p[0]] == null).map((p) => esc(p[1])).join(', ') || '없어요'} (시작하면 적은 모둠에 들어가요)</p>`;
+  const groups = tw.mode ? '' : `<p class="tkp">폰에서 모둠 번호를 누르거나, 칠판에서 이름을 끌어 모둠에 놓아요. 안 정한 친구는 시작하면 적은 모둠에 들어가요.</p><div id="twdg" class="dg"></div>`;
   view.innerHTML = `<div class="bwrap res"><div class="panel tk twrules"><h2 class="tkh">우리 마을 짓기 규칙</h2>
     <ol class="twrl">${TW_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
     <div class="twtrack" style="--w:clamp(70px,10vw,130px)">${ROLES.map((_, r) => roleHtml(r, 'tw-in', `style="animation-delay:${r * 0.07}s"`)).join('')}</div>
     ${tw.mode ? '<p class="tkp">4~6명씩 판을 나눠 각자 한 자리씩 해요. 칠판에 판마다 점수가 나와요.</p>' : groups}
     <div class="btns"><button class="bt main big" id="twgo">시작</button><button class="bt big" id="twq">그만하기</button></div></div></div>`;
+  if (!tw.mode) dragBoard($('#twdg'), tw.nt, tw.join, (id, g) => { if (g < 0) delete tw.join[id]; else { tw.join[id] = g; if (tw.nt === seatN) seat[id] = g; } setG({ ...game, join: tw.join }); twRules(); });
   $('#twgo').onclick = twBegin; $('#twq').onclick = () => { tw = null; lobby(); };
 }
 function twBegin() {
@@ -1237,7 +1275,7 @@ function twTo(ti, si) {
 function twFx(T, s, kind, text, extra) { T.fx.push({ s, kind, text, ...extra }); }
 function twEv(m) {
   if (!tw || page !== 'tw' || !m.d) return;
-  if (tw.setup) { if (m.d.team != null && !tw.mode) { tw.join[m.id] = Math.max(0, Math.min(tw.nt - 1, +m.d.team)); setG({ ...game, join: tw.join }); twRules(); beep(700, 0.05); } return; }
+  if (tw.setup) { if (m.d.team != null && !tw.mode) { tw.join[m.id] = Math.max(0, Math.min(tw.nt - 1, +m.d.team)); if (tw.nt === seatN) seat[m.id] = tw.join[m.id]; setG({ ...game, join: tw.join }); if (!drg) twRules(); beep(700, 0.05); } return; }
   const at = tw.tm[m.id]; if (!at) return; const [ti, si] = at, T = tw.tabs[ti], S = T.seats[si], d = m.d;
   if (d.need) return twTo(ti, si);
   if (T.cur !== si || T.wait) return;
