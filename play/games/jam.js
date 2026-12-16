@@ -7,7 +7,11 @@ export const LEN = 520, BASE = 24, BOOST = 34, THROW_GAP = 2.5, CHEER_GAP = 5;
 export function course(seed) {
   let s = (seed * 9301 + 49297) >>> 0; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const out = [];
-  for (let d = 60; d < LEN - 30; d += 34 + r() * 22) out.push([Math.round(d), Math.floor(r() * 3), r() < 0.5 ? 0 : 1]);
+  // 한 줄에 두 칸을 막는 일이 많아서, 가만히 있으면 부딪혀요
+  for (let d = 50; d < LEN - 30; d += 28 + r() * 16) {
+    const free = Math.floor(r() * 3), two = r() < 0.65;
+    for (let l = 0; l < 3; l++) if (l !== free && (two || l === (free + 1) % 3)) out.push([Math.round(d), l, r() < 0.5 ? 0 : 1]);
+  }
   return out;
 }
 
@@ -96,7 +100,7 @@ export function create(opt) {
         if (o.hit || o.d <= prev || o.d > R.d) continue;
         if (Math.round(R.lx) !== o.lane) continue;
         if (o.k === 0 && air) continue;
-        o.hit = true; R.stun = 0.9; R.hits++; R.d = o.d - 0.5; bigText(o.by ? o.by + '의 장애물!' : '쿵!', 'bad'); beep(140, 0.2, 'sawtooth', 0.07); vibrate([60, 30, 60]);
+        o.hit = true; R.stun = 1.2; R.hits++; R.d = o.d - 0.5; bigText(o.by ? o.by + '의 장애물!' : '쿵!', 'bad'); beep(140, 0.2, 'sawtooth', 0.07); vibrate([60, 30, 60]);
       }
       if (R.d >= LEN) { R.fin = Math.round(now - t0); R.d = LEN; bigText('도착!', 'go'); beep(1200, 0.4, 'triangle', 0.08); vibrate([60, 40, 120]); opt.ev && opt.ev({ fin: R.fin }); }
     }

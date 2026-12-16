@@ -19,17 +19,6 @@ function pitchTex(p) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
-function iceTex() {
-  const c = document.createElement('canvas'); c.width = 680; c.height = 420;
-  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 420); gr.addColorStop(0, '#f4fbff'); gr.addColorStop(1, '#dcefff');
-  g.fillStyle = gr; g.fillRect(0, 0, 680, 420);
-  g.lineWidth = 6; g.strokeStyle = '#e11d48'; g.beginPath(); g.moveTo(340, 0); g.lineTo(340, 420); g.stroke();
-  g.strokeStyle = '#2563eb'; for (const x of [230, 450]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 420); g.stroke(); }
-  g.lineWidth = 3; g.strokeStyle = '#e11d48'; for (const [x, y] of [[340, 210], [130, 110], [130, 310], [550, 110], [550, 310]]) { g.beginPath(); g.arc(x, y, 44, 0, 7); g.stroke(); }
-  g.fillStyle = 'rgba(37,99,235,.35)'; for (const [x, a] of [[4, -1], [676, 1]]) { g.beginPath(); g.arc(x, 210, 46, a < 0 ? -1.57 : 1.57, a < 0 ? 1.57 : 4.71); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
-}
 function goal(scene, side, color) {
   const grp = new THREE.Group(), white = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const post = new THREE.CylinderGeometry(0.18, 0.18, BAR, 8);
@@ -43,21 +32,21 @@ function goal(scene, side, color) {
 // opt: {el, me, team, teams, slot, theme, send, ev, others, resume}
 export function create(opt) {
   css();
-  const el = opt.el, team = opt.team, pair = opt.pair || [0, 1], side = pair.indexOf(team), mine = side >= 0, hk = opt.kind === 'hock3d';
+  const el = opt.el, team = opt.team, pair = opt.pair || [0, 1], side = pair.indexOf(team), mine = side >= 0;
   const S = stage(el, HUD(`<span id="s0" style="--c:${teamColor(pair[0])}" class="${side === 0 ? 'mine' : ''}"><i></i>${teamName(pair[0])} <b>0</b></span><span id="stm">3:00</span><span id="s1" style="--c:${teamColor(pair[1])}" class="${side === 1 ? 'mine' : ''}"><i></i>${teamName(pair[1])} <b>0</b></span>`, '슛'), opt.theme);
   const { scene, cam, p } = S, T = texts(el);
   // 경기장
   const out = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2 + 40, FZ * 2 + 40), new THREE.MeshLambertMaterial({ color: p.sand }));
   out.rotation.x = -Math.PI / 2; out.position.y = -0.03; scene.add(out);
-  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), new THREE.MeshLambertMaterial({ map: hk ? iceTex() : pitchTex(p) }));
+  const pitch = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FZ * 2), new THREE.MeshLambertMaterial({ map: pitchTex(p) }));
   pitch.rotation.x = -Math.PI / 2; scene.add(pitch);
-  const wallM = new THREE.MeshLambertMaterial({ color: hk ? 0xffffff : p.crate });
+  const wallM = new THREE.MeshLambertMaterial({ color: p.crate });
   for (const s of [-1, 1]) {
     const w = new THREE.Mesh(new THREE.BoxGeometry(FX * 2 + 2, 0.8, 0.5), wallM); w.position.set(0, 0.4, s * (FZ + 0.6)); scene.add(w);
     for (const zs of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.8, FZ - GW), wallM); e.position.set(s * (FX + 0.6), 0.4, zs * (GW + (FZ - GW) / 2)); scene.add(e); }
   }
   goal(scene, -1, teamColor(pair[0])); goal(scene, 1, teamColor(pair[1]));
-  const ball = hk ? new THREE.Mesh(new THREE.CylinderGeometry(BR, BR, 0.3, 20), new THREE.MeshLambertMaterial({ color: 0x111111 })) : new THREE.Mesh(new THREE.IcosahedronGeometry(BR, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }));
+  const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(BR, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }));
   const bsh = new THREE.Mesh(new THREE.CircleGeometry(BR, 14), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
   bsh.rotation.x = -Math.PI / 2; bsh.position.y = 0.03; scene.add(ball, bsh);
   // 공 위 화살표(멀리서도 보여요)
@@ -116,7 +105,7 @@ export function create(opt) {
       if (L < 4 && dx * Math.sin(P.h) + dz * Math.cos(P.h) > -0.5) { gx = P.x + Math.sin(P.h) * 1.25; gz = P.z + Math.cos(P.h) * 1.25; }
     }
     shown.x += (gx - shown.x) * k; shown.z += (gz - shown.z) * k; shown.y += (B.y - shown.y) * k;
-    if (hk) ball.position.set(shown.x, 0.15, shown.z); else { ball.position.set(shown.x, shown.y + BR, shown.z); ball.rotation.z -= B.vx * dt / BR; ball.rotation.x += B.vz * dt / BR; }
+    ball.position.set(shown.x, shown.y + BR, shown.z); ball.rotation.z -= B.vx * dt / BR; ball.rotation.x += B.vz * dt / BR;
     bsh.position.set(shown.x, 0.03, shown.z); pin.position.set(shown.x, shown.y + BR + 2.2 + Math.sin(now / 200) * 0.2, shown.z);
     C.act.classList.toggle('ready', canMove && Math.hypot(shown.x - P.x, shown.z - P.z) < REACH);
     others.update(opt.others ? opt.others() : {}, opt.me.id, now, dt);

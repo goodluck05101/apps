@@ -89,7 +89,7 @@ function waitInfo() {
   const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show'].includes(game.ph) && !solo));
 }
 function resultsHtml(res) {
-  if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d' || game.g === 'boss3d' || game.g === 'hock3d')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
+  if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d' || game.g === 'boss3d')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
   if (game && game.g === 'br3d') { const w = res.win, t = (game.teams || {})[me.id]; return `<b style="font-size:20px;color:var(--tx)">${w == null || w < 0 ? '경기 끝!' : (w === t ? '우리 팀 승리!' : TEAMS[w][0] + '팀 승리!')}</b>`; }
   const mine = res.findIndex((r) => r[0] === me.id);
   const top = res.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(r[1])} ${r[3] ? fmtTime(r[3]) : ''}`).join('<br>');
@@ -115,8 +115,7 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return team3d(g, 'soc3d', './games/soccer3d.js?v=6', '우리 반 축구');
-  if (g.g === 'hock3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'hock3d', './games/soccer3d.js?v=6', '하키 토너먼트');
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=7', '우리 반 축구');
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=4', '우리 반 땅따먹기');
   if (g.g === 'boss3d') return team3d(g, 'boss3d', './games/boss3d.js?v=2', '우리 반 레이드 보스전');
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
@@ -164,11 +163,11 @@ async function team3d(g, name, file, title) {
   else if (g.ph === 'play') G.play(g.dur * 1000 - Math.max(0, Date.now() - (g.t0 || Date.now())));
 }
 
-// 하키 토너먼트: 경기 사이엔 대진표를 보여 줘요
+// 축구 토너먼트: 경기 사이엔 대진표를 보여 줘요
 function hockWait(g) {
   stopGame();
   const t = (g.teams || {})[me.id], nm = (x) => x == null ? '?' : `<b style="color:${TEAMS[x][1]}">${TEAMS[x][0]}</b>`;
-  $('#ttl').textContent = '하키 토너먼트';
+  $('#ttl').textContent = '축구 토너먼트';
   view.innerHTML = `<div class="wrap"><div class="card" style="text-align:center">
     <h2>${t == null ? '이번엔 구경해요' : '우리 팀은 ' + nm(t)}</h2>
     <p class="mut" style="margin:8px 0 12px">선생님이 경기를 시작하면 바로 바뀌어요.</p>
@@ -180,7 +179,7 @@ async function jam(g) {
   const key = 'jam:' + g.round;
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
   const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1, runner = t >= 0 && (g.runners || {})[t] === me.id;
-  await open(key, './games/jam.js?v=1', '대표 방해하기', () => ({ ...base(key), team: t, runner, runners: g.runners || {}, names: g.names || {}, nt: g.nt || 2, seed: g.round || 1, resume: g.ph === 'run' ? saved(key) : null }));
+  await open(key, './games/jam.js?v=2', '대표 방해하기', () => ({ ...base(key), team: t, runner, runners: g.runners || {}, names: g.names || {}, nt: g.nt || 2, seed: g.round || 1, resume: g.ph === 'run' ? saved(key) : null }));
   if (!G || !G.countdown || G._ph === g.ph) return;
   G._ph = g.ph;
   if (g.ph === 'count') { G.countdown(3000); G.message(runner ? '내가 우리 팀 대표예요!\n장애물을 피해 끝까지 달려요' : ''); setTimeout(() => G && G.message && G.message(''), 2600); }
