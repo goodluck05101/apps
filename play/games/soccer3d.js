@@ -103,7 +103,7 @@ export function create(opt) {
     P.cd = 0.6; P.lunge = 0.22; P.kick = 0.3; beep(330, 0.06, 'square', 0.04); vibrate(15);
     const near = Math.hypot(shown.x - P.x, shown.z - P.z) < REACH + 1;
     if (near) { opt.ev && opt.ev({ kick: +P.h.toFixed(2) }); }
-    if (own && own !== opt.me.id && opt.teams[own] !== team) P.tk = 0.7;   // 0.7초 안에 못 뺏으면 비틀거려요
+    if (own && own !== opt.me.id && opt.teams[own] !== team) P.tk = 0.7;   // 0.7초 안에 못 뺏으면 헛손질: 1초 넘어져요
   }
   function fromBoard(now) {
     const b = opt.others && opt.others()['_b']; const d = b && b[2]; if (!d || d === lastRaw) return; lastRaw = d;
@@ -133,7 +133,7 @@ export function create(opt) {
     fromBoard(now);
     if (P.rs > 0) { P.rs -= dt; if (P.rs <= 0) { P.x = sp.x; P.z = sp.z; P.h = sp.h; sendT = 9; } }
     if (P.lock > 0) P.lock -= dt;
-    if (P.tk > 0) { P.tk -= dt; if (P.tk <= 0 && own !== opt.me.id && mine) { P.wob = 0.6; beep(200, 0.1, 'sawtooth', 0.04); } }
+    if (P.tk > 0) { P.tk -= dt; if (P.tk <= 0 && own !== opt.me.id && mine) { P.fall = 1; shake = 0.25; T.big('헛손질! 넘어졌어요', 'out'); beep(200, 0.1, 'sawtooth', 0.04); vibrate(30); } }
     P.fall -= dt; P.wob -= dt;
     const canMove = mine && ph === 'play' && !over && P.lock <= 0 && P.fall <= 0;
     const [ix, iz] = C.get(), im = Math.min(1, Math.hypot(ix, iz)); let moving = false;

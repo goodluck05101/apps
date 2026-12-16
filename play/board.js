@@ -748,11 +748,11 @@ function scEv(m) {
   }
   if (sc.fly || Math.hypot(B.x - d.x, B.z - d.z) > REACH + 1.5) return;
   if (o && o !== id) {   // 태클: 상대 공을 뺏어요
-    if (sc.teams[o] === t) return;
-    sc.own = id; sc.last = id; sc.nog[o] = now + 1200; sc.cd[o] = now + 1000;
+    if (sc.teams[o] === t || now < (sc.safe || 0)) return;   // 공을 잡은 뒤 1초는 못 뺏어요
+    sc.safe = now + 1000; sc.own = id; sc.last = id; sc.nog[o] = now + 1200; sc.cd[o] = now + 1000;
     sc.fx.push([B.x, B.z, '#ffe14d', now]); beep(140, 0.18, 'square', 0.07); return;
   }
-  if (!o && now > (sc.nog[id] || 0)) { sc.own = id; sc.last = id; beep(760, 0.05, 'triangle', 0.03); }
+  if (!o && now > (sc.nog[id] || 0)) { sc.safe = now + 1000; sc.own = id; sc.last = id; beep(760, 0.05, 'triangle', 0.03); }
 }
 const ZONE = 5;   // 끝 구역 깊이: 공을 든 채 여기 들어가면 득점
 function scScore(t, who) {
@@ -775,7 +775,7 @@ function scStep(dt) {
     const dx = q.x - B.x, dz = q.z - B.z, L = Math.hypot(dx, dz) || 1, st = Math.min(L, 28 * dt); f.t += dt;
     B.x += dx / L * st; B.z += dz / L * st; B.vx = dx / L * 28; B.vz = dz / L * 28;
     B.y = 0.9 + Math.sin(Math.min(1, f.t / f.dur) * Math.PI) * 2.4;
-    if (L < 1.3 || f.t > 3) { sc.fly = null; sc.own = f.to; sc.last = f.to; B.vx = B.vz = 0; B.y = 0.9; beep(760, 0.06, 'triangle', 0.04); }
+    if (L < 1.3 || f.t > 3) { sc.fly = null; sc.safe = performance.now() + 1000; sc.own = f.to; sc.last = f.to; B.vx = B.vz = 0; B.y = 0.9; beep(760, 0.06, 'triangle', 0.04); }
     return;
   }
   let od = sc.own && sc.teams[sc.own] != null ? scPos(sc.own) : null;
@@ -791,7 +791,7 @@ function scStep(dt) {
   B.vx = B.vz = B.vy = 0; B.y = 0;   // 떨어진 공은 그 자리에 멈춰요
   for (const id in sc.teams) {
     const d = scPos(id); if (!d) continue;
-    if (Math.hypot(B.x - d.x, B.z - d.z) < 1.6 && now > (sc.nog[id] || 0)) { sc.own = id; sc.last = id; return; }
+    if (Math.hypot(B.x - d.x, B.z - d.z) < 1.6 && now > (sc.nog[id] || 0)) { sc.safe = performance.now() + 1000; sc.own = id; sc.last = id; return; }
   }
 }
 function scView() {
