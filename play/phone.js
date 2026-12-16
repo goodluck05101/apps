@@ -362,10 +362,10 @@ function twSend(d) { beep(700, 0.05); vibrate(15); net && net.send({ t: 'ev', d 
 function townDraw(g) {
   if (!TW || !g || g.g !== 'town') return;
   if (g.ph === 'rules') {
-    const j = (g.join || {})[me.id], tn = (t) => (TEAMS[t] ? TEAMS[t][0] : t + 1 + '모둠');
+    const j = (g.join || {})[me.id], tn = (t) => t + 1 + '모둠', TC = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
     view.innerHTML = `<div class="wrap"><div class="card tkcard twp"><h2>우리 마을 짓기</h2>
       <ol class="twrl2"><li>판마다 역할 카드를 몰래 하나 골라요.</li><li>칠판이 역할을 부르면 동전이나 카드를 받고 건물을 지어요.</li><li>건물 ${GOAL}개를 먼저 지으면 끝. 건물 값 합이 점수예요.</li><li>우리 카드는 폰에서만 봐요. 말은 머리를 맞대고 <b>조용히</b>!</li></ol>
-      ${g.mode ? '<p class="tkq">칠판이 판을 나눠 줘요. 잠깐 기다려요.</p>' : `<p class="tkq">우리 모둠 번호를 눌러요</p><div class="twteam">${[...Array(g.nt || 0)].map((_, t) => `<button class="bt${j === t ? ' on' : ''}" data-team="${t}" style="--s:${TEAMS[t] ? TEAMS[t][1] : '#38bdf8'}">${esc(tn(t))}</button>`).join('')}</div>${j != null ? `<p class="mut">${esc(tn(j))}에 들어갔어요. 선생님이 시작하면 돼요.</p>` : ''}`}
+      ${g.mode ? '<p class="tkq">칠판이 판을 나눠 줘요. 잠깐 기다려요.</p>' : `<p class="tkq">우리 모둠 번호를 눌러요</p><div class="twteam">${[...Array(g.nt || 0)].map((_, t) => `<button class="bt${j === t ? ' on' : ''}" data-team="${t}" style="--s:${TC[t]}">${esc(tn(t))}</button>`).join('')}</div>${j != null ? `<p class="mut">${esc(tn(j))}에 들어갔어요. 선생님이 시작하면 돼요.</p>` : ''}`}
     </div></div>`;
     view.querySelectorAll('[data-team]').forEach((b) => (b.onclick = () => twSend({ team: +b.dataset.team })));
     return;

@@ -1275,7 +1275,7 @@ function startTw() {
 function twRules() {
   if (page !== 'tw' || !tw || !tw.setup) return;
   const groups = tw.mode ? '' : `<p class="tkp">앞뒤 짝 4명이 의자를 돌려 마주 보면 한 모둠이에요. 1모둠부터 차례로 폰에서 모둠 번호를 눌러요.</p>
-    <div class="twjoin">${[...Array(tw.nt)].map((_, t) => `<div style="--s:${teamColor(t)}"><b>${teamName(t)}</b>${list.filter((p) => tw.join[p[0]] === t).map((p) => `<span>${esc(p[1])}</span>`).join('')}</div>`).join('')}</div>
+    <div class="twjoin">${[...Array(tw.nt)].map((_, t) => `<div style="--s:${TW_COL[t]}"><b>${t + 1}모둠</b>${list.filter((p) => tw.join[p[0]] === t).map((p) => `<span>${esc(p[1])}</span>`).join('')}</div>`).join('')}</div>
     <p class="mut">아직 안 고른 친구: ${list.filter((p) => tw.join[p[0]] == null).map((p) => esc(p[1])).join(', ') || '없어요'} (시작하면 적은 모둠에 들어가요)</p>`;
   view.innerHTML = `<div class="bwrap res"><div class="panel tk twrules"><h2 class="tkh">우리 마을 짓기 규칙</h2>
     <ol class="twrl">${TW_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
@@ -1287,7 +1287,7 @@ function twRules() {
 function twBegin() {
   const ids = shuffle(list.map((p) => p[0])), tabs = [];
   if (tw.mode === 0) {   // 모둠 대항: 한 판, 모둠 하나가 한 자리
-    const nt = tw.nt, seats = [...Array(nt)].map((_, t) => ({ ids: [], n: teamName(t), col: teamColor(t) }));
+    const nt = tw.nt, seats = [...Array(nt)].map((_, t) => ({ ids: [], n: t + 1 + '모둠', col: TW_COL[t] }));
     for (const id of ids) { const j = tw.join[id]; (j != null && seats[j] ? seats[j] : seats.reduce((a, b) => (b.ids.length < a.ids.length ? b : a))).ids.push(id); }
     tabs.push(seats.filter((S) => S.ids.length));
   } else {   // 여러 판 동시에: 4~6명씩
@@ -1295,9 +1295,10 @@ function twBegin() {
     ids.forEach((id, i) => per[i % k].push(id));
     per.forEach((g) => tabs.push(g.map((id, i) => ({ ids: [id], n: nameOf(id), col: TW_COL[i % TW_COL.length] }))));
   }
-  tw = { mode: tw.mode, round: tw.round, tm: {}, tabs: tabs.map((seats, ti) => {
+  const tm = {};
+  tw = { mode: tw.mode, round: tw.round, tm, tabs: tabs.map((seats, ti) => {
     const T = { seats, deck: shuffle(DECK.map((_, i) => i)), disc: [], crown: 0, rd: 0, ph: 'pick', fx: [], msg: '' };
-    seats.forEach((S, si) => { S.coins = 2; S.hand = twDeal(T, 4); S.city = []; S.fin = 0; for (const id of S.ids) tw.tm[id] = [ti, si]; });
+    seats.forEach((S, si) => { S.coins = 2; S.hand = twDeal(T, 4); S.city = []; S.fin = 0; for (const id of S.ids) tm[id] = [ti, si]; });
     return T;
   }) };
   tw.tabs.forEach((T) => twRound(T));
