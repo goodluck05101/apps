@@ -4,6 +4,7 @@ import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } f
 import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
+import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=2';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells, BOSS_R, RAID_RANGE, SW_SPEED, SW_MAX, SW_GAP, HP_PER, SHOT_GAP, bossPos } from './games/fields.js?v=3';
 
 const Q = new URLSearchParams(location.search);
@@ -26,6 +27,7 @@ const JAM_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84
 const BR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0f3d"/><stop offset="1" stop-color="#3a1d6e"/></linearGradient></defs><rect width="84" height="84" fill="url(#bg1)"/><circle cx="42" cy="50" r="30" fill="none" stroke="#ff3df2" stroke-width="3" stroke-dasharray="5 4"/><ellipse cx="42" cy="62" rx="34" ry="10" fill="#22d3ee" opacity=".25"/><g transform="translate(24 26)"><circle cx="8" cy="6" r="6" fill="#ef4444"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#ef4444"/><rect x="12" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><g transform="translate(46 26)"><circle cx="8" cy="6" r="6" fill="#3b82f6"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#3b82f6"/><rect x="-5" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><path d="M36 44h12" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
 const SOC_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#14532d"/><rect x="0" y="0" width="14" height="84" fill="#166534"/><rect x="28" y="0" width="14" height="84" fill="#166534"/><rect x="56" y="0" width="14" height="84" fill="#166534"/><rect x="6" y="14" width="72" height="56" fill="none" stroke="#fff" stroke-width="2"/><path d="M42 14v56" stroke="#fff" stroke-width="2"/><circle cx="42" cy="42" r="9" fill="none" stroke="#fff" stroke-width="2"/><rect x="2" y="32" width="4" height="20" fill="#ef4444"/><rect x="78" y="32" width="4" height="20" fill="#3b82f6"/><circle cx="54" cy="46" r="6" fill="#fff" stroke="#111" stroke-width="1.5"/><path d="M51 43l3 2 3-2M54 45v4" stroke="#111" stroke-width="1.2" fill="none"/></svg>`;
 const PAINT_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><g opacity=".95"><rect x="6" y="6" width="18" height="18" fill="#ef4444"/><rect x="24" y="6" width="18" height="18" fill="#ef4444"/><rect x="6" y="24" width="18" height="18" fill="#ef4444"/><rect x="42" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="60" width="18" height="18" fill="#3b82f6"/><rect x="42" y="60" width="18" height="18" fill="#3b82f6"/><rect x="60" y="24" width="18" height="18" fill="#22c55e"/><rect x="6" y="60" width="18" height="18" fill="#facc15"/></g><circle cx="38" cy="38" r="12" fill="#ef4444" opacity=".55"/><circle cx="38" cy="38" r="6" fill="#fff"/></svg>`;
+const TW_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><rect x="10" y="40" width="20" height="30" fill="#facc15"/><path d="M8 42l12-12 12 12z" fill="#fde68a"/><rect x="34" y="30" width="18" height="40" fill="#38bdf8"/><path d="M32 32l11-11 11 11z" fill="#bae6fd"/><rect x="56" y="44" width="18" height="26" fill="#f43f5e"/><path d="M54 46l11-10 11 10z" fill="#fecdd3"/><rect x="4" y="70" width="76" height="4" fill="#22c55e"/><g transform="rotate(-14 60 18)"><rect x="50" y="6" width="20" height="26" rx="3" fill="#a855f7" stroke="#fff" stroke-width="2"/><text x="60" y="24" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">?</text></g></svg>`;
 const MF_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#111827"/><circle cx="62" cy="20" r="10" fill="#fde68a"/><circle cx="66" cy="17" r="9" fill="#111827"/><path d="M14 74c0-16 12-26 28-26s28 10 28 26z" fill="#1f2937"/><circle cx="42" cy="36" r="13" fill="#374151"/><path d="M24 32h36l-5-12H29z" fill="#0b0f19"/><rect x="20" y="31" width="44" height="4" rx="2" fill="#0b0f19"/><rect x="33" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/><rect x="45" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/></svg>`;
 const LR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><rect x="10" y="16" width="40" height="28" rx="10" fill="#22d3ee"/><path d="M20 44l-4 10 12-10z" fill="#22d3ee"/><rect x="34" y="34" width="40" height="28" rx="10" fill="#facc15"/><path d="M64 62l4 10-12-10z" fill="#facc15"/><text x="30" y="36" font-size="18" font-weight="900" text-anchor="middle" fill="#0b1020">?</text><text x="54" y="54" font-size="16" font-weight="900" text-anchor="middle" fill="#0b1020">!</text></svg>`;
 const BOSS_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1b0f3d"/><ellipse cx="42" cy="74" rx="34" ry="7" fill="#22d3ee" opacity=".25"/><circle cx="42" cy="40" r="22" fill="#6d28d9"/><path d="M26 24l-6-12 12 7zM58 24l6-12-12 7z" fill="#fde68a"/><circle cx="34" cy="36" r="5" fill="#fff"/><circle cx="50" cy="36" r="5" fill="#fff"/><circle cx="34" cy="37" r="2.4" fill="#ef4444"/><circle cx="50" cy="37" r="2.4" fill="#ef4444"/><path d="M33 50q9 -6 18 0" stroke="#111" stroke-width="3" fill="none"/><circle cx="42" cy="40" r="32" fill="none" stroke="#ff3df2" stroke-width="2" stroke-dasharray="4 4"/><path d="M8 70l14-10M76 70l-14-10" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -38,6 +40,7 @@ const LR_WORDS = {
   물건: '연필 지우개 우산 시계 안경 가위 휴대폰 냉장고 칫솔 거울 의자 가방 운동화 모자 책상 리모컨 선풍기 이어폰 공책 자',
 };
 function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean); const t = { ...LR_WORDS }; if (my.length >= 2) t['선생님 단어'] = my; return t; }
+let twMode = +(localStorage.getItem('cg_twm') || 0), twNt = Math.max(4, +(localStorage.getItem('cg_twnt') || 6));
 let mfTalk = +(localStorage.getItem('cg_mft') || 120), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
@@ -64,6 +67,7 @@ function onEv(m) {
   if (game.g === 'boss3d') return bsEv(m);
   if (game.g === 'mafia') return mfEv(m);
   if (game.g === 'liar') return lrEv(m);
+  if (game.g === 'town') return twEv(m);
   if (m.d && m.d.fin && game.ph === 'race' && !fins.find((f) => f[0] === m.id)) {
     fins.push([m.id, m.n, m.c, m.d.fin]);
     beep(1000 + fins.length * 40, 0.12, 'triangle');
@@ -171,6 +175,16 @@ function lobby() {
         </div>
         <button class="bt main big" id="startBs">시작</button>
       </div>
+      <div class="gcard tw">
+        <div class="ic">${TW_SVG}</div>
+        <div style="flex:1">
+          <h3>우리 마을 짓기 <small>말하기 보드게임</small></h3>
+          <div class="mut">판마다 역할을 몰래 골라 동전을 모으고 건물을 지어요. 서로 말로 떠보며 정하고, 내 카드는 폰에서만 봐요.</div>
+          <div class="seg" id="twm">${[[0, '모둠 대항'], [1, '여러 판 동시에']].map(([n, t]) => `<button data-n="${n}" class="${n === twMode ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="seg" id="twnt">${[4, 5, 6, 7].map((n) => `<button data-n="${n}" class="${n === twNt ? 'on' : ''}">${n}모둠</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startTw">시작</button>
+      </div>
       <div class="gcard mf">
         <div class="ic">${MF_SVG}</div>
         <div style="flex:1">
@@ -200,10 +214,11 @@ function lobby() {
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
   $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = startBs;
   seg('#bnt', 'cg_bnt', (n) => (bNt = n)); seg('#mft', 'cg_mft', (n) => (mfTalk = n));
-  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr;
+  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw;
+  seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#lrw').onclick = () => { const v = prompt('라이어 게임에 쓸 단어를 쉼표로 나눠 넣어요. (예: 무지개, 눈사람, 운동회)', localStorage.getItem('cg_lrw') || ''); if (v == null) return; localStorage.setItem('cg_lrw', v); if (v.trim()) lrTopic = '선생님 단어', localStorage.setItem('cg_lrt', lrTopic); lobby(); };
-  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', tour: '.gcard.sc', mafia: '.gcard.mf', liar: '.gcard.lr' }[Q.get('g')];
+  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', tour: '.gcard.sc', mafia: '.gcard.mf', town: '.gcard.tw', liar: '.gcard.lr' }[Q.get('g')];
   if (pick) $('.glist').insertBefore($(pick), $('.glist').firstChild);
   lobbyWho();
   if (game.ph !== 'lobby') setG({ g: game.g || 'race3d', ph: 'lobby', round: game.round }, true);
@@ -854,12 +869,14 @@ function hkBracket(note, pub) {
   if (pub) setG({ g: 'soc3d', ph: 'bracket', round: (game.round || 0) + 1, teams: hk.teams, br: hk.m.map((x) => x.p) }, true);
 }
 function hkMatch(i) {
-  const x = hk.m[i], side = {};
-  for (const id in hk.teams) { const k = x.p.indexOf(hk.teams[id]); if (k >= 0) side[id] = k; }
+  const x = hk.m[i], side = {}, mt = {}, cnt = [0, 0], rest = [];   // 이번 경기에 안 나오는 모둠도 반반 나눠 같이 뛰어요
+  for (const p of list) { const id = p[0], k = x.p.indexOf(hk.teams[id]); if (k >= 0) { side[id] = k; cnt[k]++; } else rest.push(id); }
+  for (const id of rest.sort(() => Math.random() - 0.5)) { const k = cnt[0] <= cnt[1] ? 0 : 1; side[id] = k; cnt[k]++; }
+  for (const id in side) mt[id] = x.p[side[id]];
   hk.cur = i;
   sc = { tour: 1, pair: x.p, label: hkLabel(i), teams: side, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};
-  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams: hk.teams, pair: x.p, dur: sc.dur, br: hk.m.map((m) => m.p) }, true);
+  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams: mt, pair: x.p, dur: sc.dur, br: hk.m.map((m) => m.p) }, true);
   beep(520, 0.12);
   scView();
   phaseT = setTimeout(() => { sc.ph = 'play'; sc.tEnd = performance.now() + sc.dur * 1000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
@@ -1235,4 +1252,193 @@ function lrDraw(full) {
   if ($('#tkv')) $('#tkv').onclick = () => lrGo('vote');
   if ($('#tkh')) $('#tkh').onclick = () => { clearInterval(tkT); tk = null; lobby(); };
   view.querySelectorAll('.seg[data-id]').forEach((s) => (s.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tk.ok[s.dataset.id] = +b.dataset.v; lrDraw(1); }));
+}
+
+// ───────── 우리 마을 짓기: 역할을 몰래 고르고 건물을 지어요 (모둠 대항 또는 여러 판 동시에) ─────────
+const TW_COL = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316', '#14b8a6', '#ec4899'];
+let tw = null, twT = 0;
+function twDeal(T, n) { const out = []; for (let i = 0; i < n; i++) { if (!T.deck.length) { T.deck = shuffle(T.disc); T.disc = []; } if (T.deck.length) out.push(T.deck.pop()); } return out; }
+function twScore(S, end) { let p = 0; const k = new Set(); for (const c of S.city) { p += DECK[c].c; k.add(DECK[c].k); } if (k.size === 4) p += 3; if (end && S.fin) p += S.fin; return p; }
+const TW_RULES = [
+  '판마다 역할 카드를 하나씩 몰래 골라요. 왕관을 가진 쪽부터 골라요.',
+  '칠판이 1번부터 역할을 불러요. 불리면 동전 2개나 카드 1장을 받고, 건물을 하나 지을 수 있어요.',
+  '역할마다 힘이 달라요. 누가 무슨 역할인지 말로 떠보고 맞혀요.',
+  `건물 ${GOAL}개를 먼저 지으면 그 판까지 하고 끝나요. 건물 값을 더한 게 점수예요. 네 종류를 다 지으면 3점, 먼저 완성하면 4점 더.`,
+  '모둠은 머리를 맞대고 조용히 상의해요. 각자 폰으로 표를 내고 대표가 정해요. 대표는 판마다 바뀌어요.',
+];
+function startTw() {
+  if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
+  clearInterval(twT); tw = { setup: 1, mode: twMode, nt: twMode ? 0 : twNt, join: {}, round: (game.round || 0) + 1 };
+  page = 'tw'; twCss(); $('#ttl').textContent = '우리 마을 짓기'; beep(520, 0.12, 'triangle');
+  setG({ g: 'town', ph: 'rules', round: tw.round, mode: tw.mode, nt: tw.nt, join: tw.join }, true); twRules();
+}
+function twRules() {
+  if (page !== 'tw' || !tw || !tw.setup) return;
+  const groups = tw.mode ? '' : `<p class="tkp">앞뒤 짝 4명이 의자를 돌려 마주 보면 한 모둠이에요. 1모둠부터 차례로 폰에서 모둠 번호를 눌러요.</p>
+    <div class="twjoin">${[...Array(tw.nt)].map((_, t) => `<div style="--s:${teamColor(t)}"><b>${teamName(t)}</b>${list.filter((p) => tw.join[p[0]] === t).map((p) => `<span>${esc(p[1])}</span>`).join('')}</div>`).join('')}</div>
+    <p class="mut">아직 안 고른 친구: ${list.filter((p) => tw.join[p[0]] == null).map((p) => esc(p[1])).join(', ') || '없어요'} (시작하면 적은 모둠에 들어가요)</p>`;
+  view.innerHTML = `<div class="bwrap res"><div class="panel tk twrules"><h2 class="tkh">우리 마을 짓기 규칙</h2>
+    <ol class="twrl">${TW_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ol>
+    <div class="twtrack" style="--w:clamp(70px,10vw,130px)">${ROLES.map((_, r) => roleHtml(r, 'tw-in', `style="animation-delay:${r * 0.07}s"`)).join('')}</div>
+    ${tw.mode ? '<p class="tkp">4~6명씩 판을 나눠 각자 한 자리씩 해요. 칠판에 판마다 점수가 나와요.</p>' : groups}
+    <div class="btns"><button class="bt main big" id="twgo">시작</button><button class="bt big" id="twq">그만하기</button></div></div></div>`;
+  $('#twgo').onclick = twBegin; $('#twq').onclick = () => { tw = null; lobby(); };
+}
+function twBegin() {
+  const ids = shuffle(list.map((p) => p[0])), tabs = [];
+  if (tw.mode === 0) {   // 모둠 대항: 한 판, 모둠 하나가 한 자리
+    const nt = tw.nt, seats = [...Array(nt)].map((_, t) => ({ ids: [], n: teamName(t), col: teamColor(t) }));
+    for (const id of ids) { const j = tw.join[id]; (j != null && seats[j] ? seats[j] : seats.reduce((a, b) => (b.ids.length < a.ids.length ? b : a))).ids.push(id); }
+    tabs.push(seats.filter((S) => S.ids.length));
+  } else {   // 여러 판 동시에: 4~6명씩
+    const k = Math.max(1, Math.round(ids.length / 5)), per = [...Array(k)].map(() => []);
+    ids.forEach((id, i) => per[i % k].push(id));
+    per.forEach((g) => tabs.push(g.map((id, i) => ({ ids: [id], n: nameOf(id), col: TW_COL[i % TW_COL.length] }))));
+  }
+  tw = { mode: tw.mode, round: tw.round, tm: {}, tabs: tabs.map((seats, ti) => {
+    const T = { seats, deck: shuffle(DECK.map((_, i) => i)), disc: [], crown: 0, rd: 0, ph: 'pick', fx: [], msg: '' };
+    seats.forEach((S, si) => { S.coins = 2; S.hand = twDeal(T, 4); S.city = []; S.fin = 0; for (const id of S.ids) tw.tm[id] = [ti, si]; });
+    return T;
+  }) };
+  tw.tabs.forEach((T) => twRound(T));
+  beep(880, 0.15, 'triangle'); $('#view').innerHTML = ''; twPub(); tw.tabs.forEach((T, ti) => T.seats.forEach((_, si) => twTo(ti, si)));
+  clearInterval(twT); twT = setInterval(() => { if (page !== 'tw' || !tw) return clearInterval(twT); const now = performance.now(); tw.tabs.forEach((T, ti) => { if (T.wait && now > T.wait) { T.wait = 0; twNext(ti); } if (T.tEnd && now > T.tEnd) { T.tEnd = 0; twTimeout(ti); } const el = $(`[data-tm="${ti}"]`); if (el) { const l = T.tEnd ? Math.ceil((T.tEnd - now) / 1000) : 0; el.textContent = l ? l + '초' : ''; el.style.setProperty('--p', T.tEnd ? Math.max(0, (T.tEnd - now) / T.tDur) : 0); el.classList.toggle('low', l > 0 && l <= 5); } }); }, 250);
+}
+function twRound(T) {   // 새 판: 왕관부터 차례로 역할을 몰래 골라요
+  T.rd++; T.ph = 'pick'; T.roleOf = {}; T.rev = {}; T.skip = -1; T.rob = -1; T.call = -1; T.cur = -1;
+  const ns = T.seats.length; T.avail = shuffle([0, 1, 2, 3, 4, 5, 6]); T.hid = ns <= 5 ? T.avail.pop() : -1; T.avail.sort((a, b) => a - b);
+  T.pickI = 0; T.cur = T.crown; T.msg = `${T.seats[T.crown].n} 역할 고르는 중`; T.votes = {};
+  T.seats.forEach((S) => (S.lead = S.ids[(T.rd - 1) % S.ids.length]));
+  twClock(T, 30);
+}
+function twClock(T, sec) { T.tDur = sec * 1000; T.tEnd = sec ? performance.now() + T.tDur : 0; }
+const twCan = (S, id) => id === S.lead || !list.some((p) => p[0] === S.lead);   // 대표가 나갔으면 누구든 눌러요
+function twTimeout(ti) {   // 시간이 다 되면: 표가 많은 역할로, 차례는 동전 2개 받고 넘겨요
+  const T = tw.tabs[ti];
+  if (T.ph === 'pick' && T.cur >= 0) { const S = T.seats[T.cur], c = {}; for (const id of S.ids) { const v = T.votes[id]; if (T.avail.includes(v)) c[v] = (c[v] || 0) + 1; } const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; twPick(ti, T.cur, top != null ? +top : T.avail[Math.floor(Math.random() * T.avail.length)]); twPub(); }
+  else if (T.ph === 'call' && T.cur >= 0) { if (!T.st.got) { T.seats[T.cur].coins += 2; twFx(T, T.cur, 'coin', '+2'); } twNext(ti); }
+}
+function twPick(ti, si, r) {
+  const T = tw.tabs[ti], S = T.seats[si];
+  T.avail = T.avail.filter((x) => x !== r); T.roleOf[r] = si; S.role = r; beep(700, 0.08, 'triangle');
+  twFx(T, si, 'pick'); T.pickI++;
+  if (T.pickI >= T.seats.length) { T.ph = 'call'; T.call = -1; T.cur = -1; T.msg = '역할을 차례로 불러요'; twClock(T, 0); twTo(ti, si); T.wait = performance.now() + 1500; }
+  else { T.cur = (T.crown + T.pickI) % T.seats.length; T.msg = `${T.seats[T.cur].n} 역할 고르는 중`; twClock(T, 30); twTo(ti, si); twTo(ti, T.cur); }
+}
+function twPub(reset) {
+  const tabs = tw.tabs.map((T) => ({ ph: T.ph, rd: T.rd, cur: T.cur, call: T.call, rev: T.rev, skip: T.skip, rob: T.rob, crown: T.crown, msg: T.msg, nleft: T.avail ? T.avail.length : 0,
+    S: T.seats.map((S) => ({ n: S.n, col: S.col, ld: S.lead, ln: nameOf(S.lead), co: S.coins, hn: S.hand.length, city: S.city, sc: twScore(S, T.ph === 'end'), fin: S.fin })) }));
+  setG({ g: 'town', ph: tw.done ? 'end' : 'play', round: tw.round, mode: tw.mode, tm: tw.tm, tabs }, reset);
+  twDraw();
+}
+function twTo(ti, si) {
+  const T = tw.tabs[ti], S = T.seats[si], mine = T.cur === si;
+  const d = { t: ti, s: si, hand: S.hand, role: S.role == null ? -1 : S.role };
+  if (T.ph === 'pick' && mine) { d.avail = T.avail; d.votes = {}; for (const id of S.ids) { const v = T.votes[id]; if (v != null) d.votes[v] = (d.votes[v] || 0) + 1; } }
+  if (T.ph === 'call' && mine) d.st = T.st;
+  for (const id of S.ids) send({ t: 'to', id, d: { tw: d } });
+}
+function twFx(T, s, kind, text, extra) { T.fx.push({ s, kind, text, ...extra }); }
+function twEv(m) {
+  if (!tw || page !== 'tw' || !m.d) return;
+  if (tw.setup) { if (m.d.team != null && !tw.mode) { tw.join[m.id] = Math.max(0, Math.min(tw.nt - 1, +m.d.team)); setG({ ...game, join: tw.join }); twRules(); beep(700, 0.05); } return; }
+  const at = tw.tm[m.id]; if (!at) return; const [ti, si] = at, T = tw.tabs[ti], S = T.seats[si], d = m.d;
+  if (d.need) return twTo(ti, si);
+  if (T.cur !== si || T.wait) return;
+  if (T.ph === 'pick' && d.vote != null) { if (T.avail.includes(+d.vote)) { T.votes[m.id] = +d.vote; twTo(ti, si); } return; }
+  if (!twCan(S, m.id)) return;
+  if (T.ph === 'pick' && d.pick != null) { const r = +d.pick; if (!T.avail.includes(r)) return; twPick(ti, si, r); return twPub(); }
+  if (T.ph !== 'call') return;
+  const st = T.st, r = S.role;
+  if (d.get && !st.got) {
+    if (d.get === 'coin') { S.coins += 2; st.got = 1; twFx(T, si, 'coin', '+2'); beep(980, 0.08, 'triangle'); }
+    else { st.draw = twDeal(T, 2); st.got = 1; }
+  } else if (d.keep != null && st.draw) {
+    const c = +d.keep; if (!st.draw.includes(c)) return; S.hand.push(c); for (const x of st.draw) if (x !== c) T.disc.push(x); st.draw = null; beep(800, 0.06);
+  } else if (d.build != null) {
+    const c = +d.build, i = S.hand.indexOf(c), D = DECK[c];
+    if (i < 0 || st.built >= st.max || S.coins < D.c || S.city.some((x) => DECK[x].n === D.n)) return;
+    S.hand.splice(i, 1); S.coins -= D.c; S.city.push(c); st.built++;
+    twFx(T, si, 'build', D.n + '!', { card: c }); beep(520, 0.1, 'square'); setTimeout(() => beep(1040, 0.18, 'triangle'), 120);
+    if (S.city.length >= GOAL && !T.seats.some((x) => x.fin)) { S.fin = 4; T.msg = `${S.n} 건물 ${GOAL}개 완성! 이번 판까지만 해요`; twFx(T, si, 'goal', '완성!'); }
+    else if (S.city.length >= GOAL && !S.fin) S.fin = 2;
+  } else if (d.ab && !st.ab) {
+    const a = d.ab;
+    if (r === 0 && a.r != null) { const x = +a.r; if (x < 1 || x > 6) return; T.skip = x; st.ab = 1; T.msg = `장난꾸러기가 ${ROLES[x][0]}을(를) 쉬게 했어요`; twFx(T, si, 'ab', '쉬어!'); beep(300, 0.2, 'sawtooth'); }
+    else if (r === 1 && a.r != null) { const x = +a.r; if (x < 2 || x > 6 || x === T.skip) return; T.rob = x; T.robber = si; st.ab = 1; T.msg = `꾀돌이가 ${ROLES[x][0]}을(를) 노려요`; twFx(T, si, 'ab', '노린다!'); beep(420, 0.2, 'sawtooth'); }
+    else if (r === 2 && a.swap != null) { const o = T.seats[+a.swap]; if (!o || o === S) return; [S.hand, o.hand] = [o.hand, S.hand]; st.ab = 1; twFx(T, si, 'ab', '카드 바꾸기!'); twFx(T, +a.swap, 'hit', '바뀜!'); twTo(ti, +a.swap); beep(660, 0.25, 'sine'); }
+    else if (r === 2 && Array.isArray(a.re)) { const re = a.re.map(Number).filter((c) => S.hand.includes(c)); if (!re.length) return; S.hand = S.hand.filter((c) => !re.includes(c)); T.disc.push(...re); S.hand.push(...twDeal(T, re.length)); st.ab = 1; twFx(T, si, 'ab', '새 카드!'); beep(660, 0.25, 'sine'); }
+    else if (r === 6 && a.wreck) {
+      const o = T.seats[+a.wreck[0]], c = +a.wreck[1]; if (!o || o === S || o.city.length >= GOAL) return;
+      const i = o.city.indexOf(c), cost = Math.max(0, DECK[c] ? DECK[c].c - 1 : 99); if (i < 0 || S.coins < cost) return;
+      o.city.splice(i, 1); T.disc.push(c); S.coins -= cost; st.ab = 1; T.msg = `철거반이 ${o.n}의 ${DECK[c].n}을(를) 부쉈어요`; twFx(T, +a.wreck[0], 'wreck', '쾅!'); beep(120, 0.35, 'sawtooth', 0.08);
+    } else return;
+  } else if (d.end) { if (!st.got) return; return twNext(ti); }
+  else return;
+  twTo(ti, si); twPub();
+}
+function twNext(ti) {   // 다음 역할을 불러요
+  const T = tw.tabs[ti];
+  if (T.ph === 'pick') return;
+  if (T.ph === 'call' && T.cur >= 0) twTo(ti, T.cur);
+  T.cur = -1; twClock(T, 0);
+  for (;;) {
+    T.call++;
+    if (T.call > 6) return twEndRound(ti);
+    const r = T.call, si = T.roleOf[r];
+    if (si == null) { T.msg = `${r + 1}번 ${ROLES[r][0]}: 아무도 없어요`; T.rev[r] = -1; T.wait = performance.now() + 1400; beep(330, 0.08); return twPub(); }
+    const S = T.seats[si]; T.rev[r] = si;
+    if (T.skip === r) { T.msg = `${r + 1}번 ${ROLES[r][0]}은(는) ${S.n}! 이번엔 쉬어요`; twFx(T, si, 'hit', '쉬어요'); T.wait = performance.now() + 2200; beep(200, 0.3, 'sawtooth'); return twPub(); }
+    T.cur = si; twClock(T, 75); T.st = { got: 0, built: 0, max: r === 5 ? 3 : 1, ab: [0, 1, 2, 6].includes(r) ? 0 : 1, draw: null };
+    let msg = `${r + 1}번 ${ROLES[r][0]}은(는) ${S.n}!`;
+    if (T.rob === r && T.robber != null) { const half = Math.ceil(S.coins / 2), R = T.seats[T.robber]; S.coins -= half; R.coins += half; msg += ` 꾀돌이에게 동전 ${half}개`; twFx(T, si, 'hit', '-' + half); twFx(T, T.robber, 'coin', '+' + half); }
+    const kind = ROLES[r][3]; let inc = r === 4 ? 1 : 0; if (kind >= 0) inc += S.city.filter((c) => DECK[c].k === kind).length;
+    if (inc) { S.coins += inc; twFx(T, si, 'coin', '+' + inc); }
+    if (r === 3) T.crown = si;
+    if (r === 5) S.hand.push(...twDeal(T, 2));
+    T.msg = msg; twFx(T, si, 'role', ROLES[r][0], { r }); beep(880, 0.15, 'triangle');
+    twTo(ti, si); return twPub();
+  }
+}
+function twEndRound(ti) {
+  const T = tw.tabs[ti];
+  T.seats.forEach((S) => (S.role = null));
+  if (T.seats.some((S) => S.fin)) { T.ph = 'end'; T.cur = -1; T.call = -1; const best = Math.max(...T.seats.map((S) => twScore(S, 1))); T.win = T.seats.map((S, i) => (twScore(S, 1) === best ? i : -1)).filter((i) => i >= 0); T.msg = T.win.map((i) => T.seats[i].n).join(', ') + ' 승리!'; beep(1200, 0.4, 'triangle'); T.win.forEach((i) => twFx(T, i, 'goal', '승리!')); tw.done = tw.tabs.every((x) => x.ph === 'end'); }
+  else twRound(T);
+  T.seats.forEach((_, si) => twTo(ti, si)); twPub();
+}
+function twDraw() {
+  if (page !== 'tw' || !tw) return;
+  const many = tw.tabs.length > 1;
+  if (tw.setup) return;
+  if (!$('#twv')) {
+    view.innerHTML = `<div class="bwrap res"><div class="panel twv ${many ? 'many' : ''}" id="twv"><div id="twtabs"></div>
+      <div class="btns">${many ? '' : '<button class="bt main big" id="twn">다음</button>'}<button class="bt big" id="twq">그만하기</button></div></div></div>`;
+    $('#twq').onclick = () => { if (confirm('이 게임을 그만할까요?')) { clearInterval(twT); tw = null; lobby(); } };
+    if (!many) $('#twn').onclick = () => { const T = tw.tabs[0]; if (T.ph === 'call') twNext(0); else if (T.ph === 'end') { lobby(); startTw(); } };
+    $('#twtabs').onclick = (e) => { const b = e.target.closest('[data-skip]'); if (b) twNext(+b.dataset.skip); };
+  }
+  $('#twtabs').innerHTML = tw.tabs.map((T, ti) => {
+    const track = ROLES.map((R, r) => { const s = T.rev[r]; if (s == null) return `<div class="twslot">${backHtml(T.call === r ? 'tw-in' : '')}</div>`; return `<div class="twslot ${T.call === r ? 'now' : ''}">${roleHtml(r, (s < 0 || T.skip === r ? 'off ' : '') + (T.call === r ? 'tw-in' : ''))}${s >= 0 ? `<em style="--s:${T.seats[s].col}">${esc(T.seats[s].n)}</em>` : ''}</div>`; }).join('');
+    const seats = T.seats.map((S, si) => `<div class="tws ${T.cur === si ? 'on' : ''} ${T.win && T.win.includes(si) ? 'win' : ''}" style="--s:${S.col}" data-s="${ti}-${si}">
+      <h4>${T.crown === si ? '<span class="crown">♛</span>' : ''}${esc(S.n)}${S.fin ? ' <small>완성</small>' : ''}${S.ids.length > 1 ? ` <small class="ld">대표 ${esc(nameOf(S.lead))}</small>` : ''}</h4>
+      <div class="twinfo"><span class="coin">${S.coins}</span><span>카드 ${S.hand.length}</span><span>점수 <b>${twScore(S, T.ph === 'end')}</b></span></div>
+      <div class="twcity">${S.city.map((c) => cardHtml(c)).join('')}</div></div>`).join('');
+    return `<div class="twt" data-t="${ti}"><div class="twst">${many ? `<b>${ti + 1}판</b> ` : ''}${T.ph === 'pick' ? `${T.rd}라운드 · ` : ''}${esc(T.msg)}${T.ph === 'pick' ? ' <span class="twsh">쉿! 조용히 상의</span>' : ''} <span class="twhg" data-tm="${ti}"></span>${many && T.ph === 'call' && T.cur >= 0 ? ` <button class="bt sm" data-skip="${ti}">다음</button>` : ''}</div>
+      <div class="twtrack">${track}</div><div class="twseats">${seats}</div></div>`;
+  }).join('');
+  // 효과: 짓기·동전·역할 공개·부수기
+  tw.tabs.forEach((T, ti) => {
+    for (const f of T.fx) {
+      const el = $(`[data-s="${ti}-${f.s}"]`); if (!el) continue; const col = T.seats[f.s].col;
+      if (f.kind === 'build') { const cs = el.querySelectorAll('.twcity .twc'); const c = cs[cs.length - 1]; if (c) { c.classList.add('tw-pop'); twFx2(c, f.text, '#fde047', 22); } }
+      else if (f.kind === 'coin') twFx2(el.querySelector('.coin'), f.text, '#fbbf24', 10);
+      else if (f.kind === 'wreck' || f.kind === 'hit') { el.classList.add('tw-shake'); twFx2(el, f.text, '#f87171', f.kind === 'wreck' ? 24 : 8); }
+      else if (f.kind === 'role') { el.classList.add('tw-pop'); twFx2(el, f.text, ROLES[f.r][1], 18); }
+      else if (f.kind === 'goal') { el.classList.add('tw-pop'); twFx2(el, f.text, '#fde047', 40); }
+      else if (f.kind === 'ab') twFx2(el, f.text, '#c084fc', 14);
+      else if (f.kind === 'pick') twFx2(el, '', col, 8);
+    }
+    T.fx = [];
+  });
 }

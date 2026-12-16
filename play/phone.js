@@ -2,6 +2,7 @@
 import { Net, makeId, nameId } from './net.js?v=4';
 import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime, vibrate } from './common.js';
 import { TEAMS } from './games/arena.js';
+import { DECK, ROLES, GOAL, cardHtml, roleHtml, twCss, twFx } from './games/town.js?v=2';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view'), gameEl = $('#game');
@@ -117,6 +118,7 @@ function setGame(g) {
   if (g.g === 'jam') return jam(g);
   if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=12', '우리 반 미식축구');
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
+  if (g.g === 'town') return townGame(g);
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=4', '우리 반 땅따먹기');
   if (g.g === 'boss3d') return team3d(g, 'boss3d', './games/boss3d.js?v=2', '우리 반 레이드 보스전');
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
@@ -335,4 +337,106 @@ function talkDraw(g) {
     if (TK.pick[stepKey]) return; TK.pick[stepKey] = b.dataset.id; beep(760, 0.06); vibrate(20);
     net && net.send({ t: 'ev', d: g.ph === 'vote' ? { vote: b.dataset.id } : { pick: b.dataset.id } }); talkDraw(game);
   }));
+}
+
+// ── 우리 마을 짓기: 우리 자리 카드는 이 폰에서만 봐요. 정하는 건 말로 의논하고, 누구든 눌러요 ──
+let TW = null;
+function townGame(g) {
+  const key = 'town:' + g.round;
+  if (!TW || TW.key !== key) {
+    stopGame(); gameKey = key; twCss();
+    TW = { key, sec: null, show: false, sel: null, re: [], mode: '', fresh: new Set(), last: null, pickKey: '' };
+    G = { destroy() { TW = null; }, message() {}, onTo(d) {
+      if (!TW || !d.tw) return; const old = TW.sec; TW.sec = d.tw;
+      if (old) for (const c of d.tw.hand) if (!old.hand.includes(c)) TW.fresh.add(c);
+      if (!d.tw.st || d.tw.st.ab) TW.mode = '';
+      if (TW.sel != null && !d.tw.hand.includes(TW.sel)) TW.sel = null;
+      townDraw(game);
+    } };
+    $('#ttl').textContent = '우리 마을 짓기';
+  }
+  if (!TW.sec && g.ph !== 'rules' && (g.tm || {})[me.id]) net && net.send({ t: 'ev', d: { need: 1 } });
+  townDraw(g);
+}
+function twSend(d) { beep(700, 0.05); vibrate(15); net && net.send({ t: 'ev', d }); }
+function townDraw(g) {
+  if (!TW || !g || g.g !== 'town') return;
+  if (g.ph === 'rules') {
+    const j = (g.join || {})[me.id], tn = (t) => (TEAMS[t] ? TEAMS[t][0] : t + 1 + '모둠');
+    view.innerHTML = `<div class="wrap"><div class="card tkcard twp"><h2>우리 마을 짓기</h2>
+      <ol class="twrl2"><li>판마다 역할 카드를 몰래 하나 골라요.</li><li>칠판이 역할을 부르면 동전이나 카드를 받고 건물을 지어요.</li><li>건물 ${GOAL}개를 먼저 지으면 끝. 건물 값 합이 점수예요.</li><li>우리 카드는 폰에서만 봐요. 말은 머리를 맞대고 <b>조용히</b>!</li></ol>
+      ${g.mode ? '<p class="tkq">칠판이 판을 나눠 줘요. 잠깐 기다려요.</p>' : `<p class="tkq">우리 모둠 번호를 눌러요</p><div class="twteam">${[...Array(g.nt || 0)].map((_, t) => `<button class="bt${j === t ? ' on' : ''}" data-team="${t}" style="--s:${TEAMS[t] ? TEAMS[t][1] : '#38bdf8'}">${esc(tn(t))}</button>`).join('')}</div>${j != null ? `<p class="mut">${esc(tn(j))}에 들어갔어요. 선생님이 시작하면 돼요.</p>` : ''}`}
+    </div></div>`;
+    view.querySelectorAll('[data-team]').forEach((b) => (b.onclick = () => twSend({ team: +b.dataset.team })));
+    return;
+  }
+  const at = (g.tm || {})[me.id];
+  if (!at) { view.innerHTML = '<div class="wrap"><div class="card tkcard"><h2>구경해요</h2><p class="mut">칠판을 봐요. 다음 판에 같이 해요.</p></div></div>'; return; }
+  const T = g.tabs[at[0]], si = at[1], S = T.S[si], P = TW.sec && TW.sec.t === at[0] && TW.sec.s === si ? TW.sec : null;
+  const myTurn = T.cur === si && T.ph !== 'end', st = P && P.st;
+  const isLd = !S.ld || S.ld === me.id || !list.some((p) => p[0] === S.ld), ldTxt = `대표 <b>${esc(S.ln || '')}</b>`;
+  const others = T.S.map((x, i) => [x, i]).filter(([, i]) => i !== si);
+  let act = '';
+  if (T.ph === 'end') act = `<h2 class="twbig">${(T.win || []).length ? esc(T.msg) : '끝!'}</h2><p class="mut">우리 점수 <b>${S.sc}</b>점 · 칠판에서 모두 봐요.</p>`;
+  else if (T.ph === 'pick') {
+    if (myTurn && P && P.avail) {
+      const k = T.rd + ':' + P.avail.join(''), first = TW.pickKey !== k; TW.pickKey = k; if (first) TW.vote = null;
+      const vs = P.votes || {};
+      act = `<h2 class="twbig">우리 차례! 역할을 골라요</h2><p><span class="twsh2">쉿! 조용히 상의</span></p><p class="mut">${isLd ? '표를 보고 대표인 내가 정해요.' : `마음에 드는 역할에 표를 내요. ${ldTxt}가 정해요.`}</p>
+        <div class="twrow pick" style="--w:min(40vw,150px)">${P.avail.map((r, i) => `<div class="twvw">${roleHtml(r, (first ? 'tw-in ' : '') + (TW.sel === 'r' + r ? 'sel ' : '') + (TW.vote === r ? 'myv' : ''), `style="animation-delay:${first ? i * 0.08 : 0}s"`)}${vs[r] ? `<i class="twvc">${vs[r]}</i>` : ''}</div>`).join('')}</div>
+        ${isLd && TW.sel && String(TW.sel)[0] === 'r' ? `<button class="bt main big" id="twgo">${ROLES[+String(TW.sel).slice(1)][0]}(으)로 정하기</button>` : ''}`;
+    } else act = `<h2>${esc(T.S[T.cur] ? T.S[T.cur].n : '')} 고르는 중</h2><p class="mut">누가 무슨 역할을 골랐을지 말로 떠봐요.</p>`;
+  } else if (!myTurn) act = `<h2>${T.call >= 0 ? (T.call + 1) + '번 ' + ROLES[T.call][0] : '역할 부르는 중'}</h2><p class="mut">${esc(T.msg)}</p>`;
+  else if (st && !isLd) act = `<h2 class="twbig">우리 차례! ${P.role >= 0 ? ROLES[P.role][0] : ''}</h2><p><span class="twsh2">쉿! 조용히 상의</span></p><p class="mut">${ldTxt}가 눌러요. 귓속말로 의견을 말해요.</p>`;
+  else if (st) {
+    const r = P.role, parts = [`<h2 class="twbig">우리 차례! ${r >= 0 ? ROLES[r][0] : ''}</h2>`];
+    if (!st.got) parts.push(`<p class="tkq">먼저 하나를 받아요</p><div class="twbtns"><button class="bt main big" data-get="coin">동전 2개</button><button class="bt big" data-get="card">카드 2장 보고 1장</button></div>`);
+    else if (st.draw) parts.push(`<p class="tkq">한 장을 가져요</p><div class="twrow" style="--w:min(36vw,140px)">${st.draw.map((c, i) => cardHtml(c, 'tw-in', `data-keep="${c}" style="animation-delay:${i * 0.12}s"`)).join('')}</div>`);
+    if (st.got && !st.draw) {
+      if (!st.ab) {
+        if (r === 0 || r === 1) { const opts = [1, 2, 3, 4, 5, 6].filter((x) => (r === 0 ? x >= 1 : x >= 2 && x !== T.skip)); parts.push(`<p class="tkq">${r === 0 ? '쉬게 할 역할' : '동전을 노릴 역할'}을 골라요</p><div class="twbtns">${opts.map((x) => `<button class="bt" data-ab="${x}" style="border-color:${ROLES[x][1]}">${x + 1}번 ${ROLES[x][0]}</button>`).join('')}</div>`); }
+        else if (r === 2) {
+          if (TW.mode === 'swap') parts.push(`<p class="tkq">누구와 카드를 바꿀까요?</p><div class="twbtns">${others.map(([x, i]) => `<button class="bt" data-swap="${i}">${esc(x.n)} (${x.hn}장)</button>`).join('')}<button class="bt" data-mode="">취소</button></div>`);
+          else if (TW.mode === 're') parts.push(`<p class="tkq">버릴 카드를 눌러요 (${TW.re.length}장)</p><div class="twbtns"><button class="bt main" id="twre" ${TW.re.length ? '' : 'disabled'}>새로 받기</button><button class="bt" data-mode="">취소</button></div>`);
+          else parts.push(`<div class="twbtns"><button class="bt" data-mode="swap">다른 팀과 카드 바꾸기</button><button class="bt" data-mode="re">카드 버리고 새로 받기</button></div>`);
+        } else if (r === 6) {
+          const w = []; for (const [x, i] of others) if (x.city.length < GOAL) for (const c of x.city) if (DECK[c].c - 1 <= S.co) w.push(`<button class="bt" data-wreck="${i},${c}">${esc(x.n)} ${DECK[c].n} (동전 ${DECK[c].c - 1})</button>`);
+          parts.push(w.length ? `<p class="tkq">부술 건물 (안 해도 돼요)</p><div class="twbtns">${w.join('')}</div>` : '<p class="mut">지금 부술 수 있는 건물이 없어요.</p>');
+        }
+      }
+      const left = st.max - st.built;
+      if (TW.mode !== 're') parts.push(left > 0 ? `<p class="tkq">지을 카드를 눌러요 (${left}개 더)</p>` : '<p class="mut">이번엔 다 지었어요.</p>');
+      if (TW.sel != null && typeof TW.sel === 'number' && TW.mode !== 're') { const D = DECK[TW.sel], dup = S.city.some((x) => DECK[x].n === D.n), ok = left > 0 && S.co >= D.c && !dup; parts.push(`<button class="bt main big" id="twbuild" ${ok ? '' : 'disabled'}>${ok ? `${D.n} 짓기 (동전 ${D.c})` : dup ? '이미 있는 건물이에요' : S.co < D.c ? '동전이 모자라요' : '더 못 지어요'}</button>`); }
+      parts.push('<button class="bt big" id="twend">차례 끝</button>');
+    }
+    act = parts.join('');
+  }
+  const show = TW.show || myTurn;
+  const hand = P ? P.hand.map((c) => cardHtml(c, (TW.fresh.has(c) ? 'tw-in ' : '') + (TW.sel === c || TW.re.includes(c) ? 'sel ' : '') + (myTurn && st && st.got && (S.co < DECK[c].c || S.city.some((x) => DECK[x].n === DECK[c].n)) ? 'dim' : ''), `data-h="${c}"`)).join('') : '';
+  const sec = !P ? '<p class="mut">카드를 받는 중이에요…</p>' : !show ? '<button class="bt big tksee" id="twsee">눌러서 우리 카드 몰래 보기</button>'
+    : `<div class="twrow">${P.role >= 0 ? roleHtml(P.role, 'mine') : ''}</div><div class="twhand">${hand || '<p class="mut">카드가 없어요</p>'}</div>${myTurn ? '' : '<button class="bt" id="twsee">가리기</button>'}`;
+  view.innerHTML = `<div class="wrap"><div class="card tkcard twp" style="--s:${S.col}">
+    <div class="twme"><b>${esc(S.n)}</b><span class="coin">${S.co}</span><span>건물 ${S.city.length}/${GOAL}</span><span>점수 ${S.sc}</span></div>
+    ${act}<div class="tksec">${sec}</div>
+    <div class="twcity">${S.city.map((c) => cardHtml(c)).join('')}</div></div></div>`;
+  TW.fresh.clear();
+  // 효과: 동전·건물이 늘면 반짝
+  const L = TW.last, me2 = view.querySelector('.twme');
+  if (L && L.rd === T.rd + T.ph) { if (S.city.length > L.city) { const cs = view.querySelectorAll('.twcity .twc'); const c = cs[cs.length - 1]; if (c) { c.classList.add('tw-pop'); twFx(c, '완성!', '#fde047', 20); } vibrate([30, 30, 60]); } else if (S.city.length < L.city) { me2.classList.add('tw-shake'); twFx(me2, '쾅!', '#f87171', 20); vibrate([80, 40, 80]); }
+    if (S.co > L.co) twFx(me2.querySelector('.coin'), '+' + (S.co - L.co), '#fbbf24', 10); else if (S.co < L.co && S.city.length === L.city) twFx(me2.querySelector('.coin'), '-' + (L.co - S.co), '#f87171', 6); }
+  TW.last = { rd: T.rd + T.ph, city: S.city.length, co: S.co };
+  const on = (sel, f) => view.querySelectorAll(sel).forEach((b) => (b.onclick = () => f(b)));
+  on('#twsee', () => { TW.show = !TW.show; beep(600, 0.04); townDraw(game); });
+  on('.twrow.pick .twr', (b) => { const r = +b.dataset.r; TW.vote = r; twSend({ vote: r }); if (isLd) TW.sel = 'r' + r; townDraw(game); });
+  on('#twgo', () => { const r = +String(TW.sel).slice(1); TW.sel = null; twSend({ pick: r }); });
+  on('[data-get]', (b) => twSend({ get: b.dataset.get }));
+  on('[data-keep]', (b) => twSend({ keep: +b.dataset.keep }));
+  on('[data-ab]', (b) => twSend({ ab: { r: +b.dataset.ab } }));
+  on('[data-swap]', (b) => twSend({ ab: { swap: +b.dataset.swap } }));
+  on('[data-wreck]', (b) => { const [i, c] = b.dataset.wreck.split(',').map(Number); twSend({ ab: { wreck: [i, c] } }); });
+  on('[data-mode]', (b) => { TW.mode = b.dataset.mode; TW.re = []; TW.sel = null; townDraw(game); });
+  on('#twre', () => { const re = TW.re; TW.re = []; TW.mode = ''; twSend({ ab: { re } }); });
+  on('[data-h]', (b) => { if (!myTurn || !isLd || !st || !st.got || st.draw) return; const c = +b.dataset.h; if (TW.mode === 're') { TW.re = TW.re.includes(c) ? TW.re.filter((x) => x !== c) : [...TW.re, c]; } else TW.sel = TW.sel === c ? null : c; beep(800, 0.04); townDraw(game); });
+  on('#twbuild', () => { const c = TW.sel; TW.sel = null; twSend({ build: c }); });
+  on('#twend', () => { TW.sel = null; TW.mode = ''; twSend({ end: 1 }); });
 }
