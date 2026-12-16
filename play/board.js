@@ -63,7 +63,19 @@ function onEv(m) {
 function racers() { return (game.order || []).filter((id) => list.some((p) => p[0] === id) || snap[id]); }
 
 // ── 대기실 ──
+let rjq = null;
+function rejoinQR() {
+  if (rjq) return;
+  let svg = '';
+  try { const q = qrcode(0, 'M'); q.addData(new URL('./?r=' + room, location.href).href); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return; }
+  rjq = document.createElement('div'); rjq.className = 'rjq'; rjq.title = '눌러서 크게 보기';
+  rjq.innerHTML = svg + '<span>나갔으면 다시 찍어요</span>';
+  rjq.onclick = () => rjq.classList.toggle('big');
+  document.body.appendChild(rjq);
+  setInterval(() => { rjq.hidden = page === 'lobby'; }, 400);
+}
 function lobby() {
+  rejoinQR();
   page = 'lobby'; cancelAnimationFrame(raf);
   $('#ttl').textContent = '놀이터';
   const url = new URL('./?r=' + room, location.href).href;
@@ -684,9 +696,9 @@ function scStep(dt) {
   for (const id in sc.teams) {
     const d = scPos(id); if (!d) continue;
     const dx = B.x - d.x, dz = B.z - d.z, L = Math.hypot(dx, dz);
-    if (L < 1.5 && L > 0.01 && B.y < 1.4) {
-      const nx = dx / L, nz = dz / L; B.x = d.x + nx * 1.5; B.z = d.z + nz * 1.5;
-      const vn = B.vx * nx + B.vz * nz; if (vn < 8) { B.vx += (8 - vn) * nx; B.vz += (8 - vn) * nz; }
+    if (L < 1.25 && L > 0.01 && B.y < 1.4) {
+      const nx = dx / L, nz = dz / L; B.x = d.x + nx * 1.25; B.z = d.z + nz * 1.25;
+      const vn = B.vx * nx + B.vz * nz; if (vn < 6) { B.vx += (6 - vn) * nx; B.vz += (6 - vn) * nz; }
       sc.last = id;
     }
   }

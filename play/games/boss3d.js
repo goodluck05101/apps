@@ -1,6 +1,6 @@
 // 우리 반 3D 레이드 보스전 (팀전) — 보스에게 피해를 가장 많이 준 팀이 이겨요
 import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=1';
-import { makeHero, nameTag, buildWorld } from './br3d.js?v=1';
+import { makeHero, nameTag, buildWorld } from './br3d.js?v=2';
 import { PR, push, spawn as aSpawn, teamColor, teamName } from './arena.js';
 import { BOSS_R, BOSS_Y, RAID_RANGE, SW_SPEED, SW_MAX, SHOT_GAP } from './fields.js?v=3';
 import { beep, vibrate } from '../common.js';

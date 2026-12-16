@@ -158,7 +158,9 @@ export function create(opt) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; if (myTeam >= 0) hero.add(ring);
   const aimL = new THREE.Mesh(new THREE.PlaneGeometry(0.18, RANGE * 0.5), new THREE.MeshBasicMaterial({ color: teamColor(Math.max(0, myTeam)), transparent: true, opacity: 0.35, depthWrite: false }));
   aimL.rotation.x = -Math.PI / 2; aimL.position.y = 0.08;
-  const aimG = new THREE.Group(); aimG.add(aimL); aimL.position.z = RANGE * 0.25; if (myTeam >= 0) scene.add(aimG);
+  const aimG = new THREE.Group(); aimG.add(aimL); aimL.position.z = RANGE * 0.25;
+  const tgt = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.6, 24), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.85, depthWrite: false }));
+  tgt.rotation.x = -Math.PI / 2; tgt.visible = false; if (myTeam >= 0) scene.add(tgt);
 
   // 다른 친구들
   const ghosts = new Map();   // id -> {g, bar, x,z,h, tx,tz,th, hp, team, shots, a}
@@ -283,7 +285,7 @@ export function create(opt) {
       [P.x, P.z] = push(P.x, P.z, PR);
       // 조준: 가까운 상대가 있으면 그쪽, 없으면 걷는 쪽
       const en = enemiesNear();
-      P.a = en ? Math.atan2(en.o.x - P.x, en.o.z - P.z) : P.h;
+      P.a = en ? Math.atan2(en.o.x - P.x, en.o.z - P.z) : P.h; P.en = en;
       aimL.material.opacity = en ? 0.6 : 0.25;
       P.cd -= dt;
       if (firing && P.cd <= 0) {
@@ -301,7 +303,8 @@ export function create(opt) {
     let dh = (firing ? P.a : P.h) - hero.rotation.y; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
     hero.rotation.y += dh * Math.min(1, dt * 14);
     walkAnim(hero, moving ? now / 90 : 0, moving);
-    aimG.position.set(P.x, 0, P.z); aimG.rotation.y = P.a; aimG.visible = alive && phase === 'fight';
+    aimG.position.set(P.x, 0, P.z); aimG.rotation.y = P.a; aimG.visible = false;
+    tgt.visible = !!(alive && phase === 'fight' && P.en); if (tgt.visible) tgt.position.set(P.en.o.x, 0.07, P.en.o.z);
     hero.userData.body.visible = P.hp > 0 || P.hurt > -0.6;
     if (P.hp <= 0 && myTeam >= 0) { hero.userData.body.rotation.x = Math.min(Math.PI / 2, hero.userData.body.rotation.x + dt * 4); }
 

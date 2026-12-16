@@ -1,6 +1,6 @@
 // 우리 반 3D 축구 (팀전) — 내 폰에서 내 선수를 움직이고, 공은 칠판이 굴려요
 import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=1';
-import { makeHero, nameTag } from './br3d.js?v=1';
+import { makeHero, nameTag } from './br3d.js?v=2';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 
@@ -110,7 +110,12 @@ export function create(opt) {
     // 공: 받은 위치에서 조금 앞으로 내다봐요
     const age = Math.min(0.25, (now - recv) / 1000);
     const tx = B.x + B.vx * age, tz = B.z + B.vz * age, k = Math.min(1, dt * 16);
-    shown.x += (tx - shown.x) * k; shown.z += (tz - shown.z) * k; shown.y += (B.y - shown.y) * k;
+    let gx = tx, gz = tz;
+    if (mine && moving && ph === 'play' && B.y < 0.5) {   // 드리블: 가까운 공은 내 발 앞에 붙여서 보여 줘요
+      const dx = tx - P.x, dz = tz - P.z, L = Math.hypot(dx, dz);
+      if (L < 4 && dx * Math.sin(P.h) + dz * Math.cos(P.h) > -0.5) { gx = P.x + Math.sin(P.h) * 1.25; gz = P.z + Math.cos(P.h) * 1.25; }
+    }
+    shown.x += (gx - shown.x) * k; shown.z += (gz - shown.z) * k; shown.y += (B.y - shown.y) * k;
     if (hk) ball.position.set(shown.x, 0.15, shown.z); else { ball.position.set(shown.x, shown.y + BR, shown.z); ball.rotation.z -= B.vx * dt / BR; ball.rotation.x += B.vz * dt / BR; }
     bsh.position.set(shown.x, 0.03, shown.z); pin.position.set(shown.x, shown.y + BR + 2.2 + Math.sin(now / 200) * 0.2, shown.z);
     C.act.classList.toggle('ready', canMove && Math.hypot(shown.x - P.x, shown.z - P.z) < REACH);

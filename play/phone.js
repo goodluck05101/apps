@@ -115,8 +115,8 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return team3d(g, 'soc3d', './games/soccer3d.js?v=4', '우리 반 축구');
-  if (g.g === 'hock3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'hock3d', './games/soccer3d.js?v=4', '하키 토너먼트');
+  if (g.g === 'soc3d') return team3d(g, 'soc3d', './games/soccer3d.js?v=5', '우리 반 축구');
+  if (g.g === 'hock3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'hock3d', './games/soccer3d.js?v=5', '하키 토너먼트');
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=3', '우리 반 땅따먹기');
   if (g.g === 'boss3d') return team3d(g, 'boss3d', './games/boss3d.js?v=1', '우리 반 레이드 보스전');
   if (g.g === 'duel') return duel(g);
@@ -143,7 +143,7 @@ async function hide(g) {
   const key = 'hide3d:' + g.round;
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
   const teams = g.teams || {}, t = teams[me.id], role = t == null ? 'watch' : t === g.hideTeam ? 'hide' : 'seek';
-  await open(key, './games/hide3d.js?v=1', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
+  await open(key, './games/hide3d.js?v=2', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
     slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
   if (!G || !G.setPhase || G._ph === g.ph) return;
   G._ph = g.ph;
@@ -203,7 +203,7 @@ async function br(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 배틀로얄 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 배틀로얄';
-    const mod = await import('./games/br3d.js?v=1');
+    const mod = await import('./games/br3d.js?v=2');
     if (gameKey !== key) return;
     view.innerHTML = '';
     const teams = g.teams || {}, team = teams[me.id] != null ? teams[me.id] : -1;
