@@ -8,8 +8,10 @@ export function course(seed) {
   let s = (seed * 9301 + 49297) >>> 0; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const out = [];
   // 한 줄에 두 칸을 막는 일이 많아서, 가만히 있으면 부딪혀요
+  let ord = [];
   for (let d = 50; d < LEN - 30; d += 28 + r() * 16) {
-    const free = Math.floor(r() * 3), two = r() < 0.65;
+    if (!ord.length) ord = [0, 1, 2].sort(() => r() - 0.5);
+    const free = ord.pop(), two = r() < 0.65;
     for (let l = 0; l < 3; l++) if (l !== free && (two || l === (free + 1) % 3)) out.push([Math.round(d), l, r() < 0.5 ? 0 : 1]);
   }
   return out;

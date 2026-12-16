@@ -179,7 +179,7 @@ async function jam(g) {
   const key = 'jam:' + g.round;
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
   const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1, runner = t >= 0 && (g.runners || {})[t] === me.id;
-  await open(key, './games/jam.js?v=2', '대표 방해하기', () => ({ ...base(key), team: t, runner, runners: g.runners || {}, names: g.names || {}, nt: g.nt || 2, seed: g.round || 1, resume: g.ph === 'run' ? saved(key) : null }));
+  await open(key, './games/jam.js?v=3', '대표 방해하기', () => ({ ...base(key), team: t, runner, runners: g.runners || {}, names: g.names || {}, nt: g.nt || 2, seed: g.round || 1, resume: g.ph === 'run' ? saved(key) : null }));
   if (!G || !G.countdown || G._ph === g.ph) return;
   G._ph = g.ph;
   if (g.ph === 'count') { G.countdown(3000); G.message(runner ? '내가 우리 팀 대표예요!\n장애물을 피해 끝까지 달려요' : ''); setTimeout(() => G && G.message && G.message(''), 2600); }

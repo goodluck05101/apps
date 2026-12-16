@@ -3,7 +3,7 @@ import { Net } from './net.js?v=4';
 import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } from './common.js';
 import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
-import { LEN as JLEN, course } from './games/jam.js?v=2';
+import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells, BOSS_R, RAID_RANGE, SW_SPEED, SW_MAX, SW_GAP, HP_PER, SHOT_GAP, bossPos } from './games/fields.js?v=3';
 
 const Q = new URLSearchParams(location.search);
