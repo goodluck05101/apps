@@ -467,7 +467,7 @@ function startHs() {
   const teams = keepTeams(hsKeep && hsKeep.teams, 2);
   hsKeep = hsKeep || { score: [0, 0], n: 0 }; hsKeep.teams = teams;
   const hideTeam = hsKeep.n % 2; hsKeep.n++;
-  hs = { teams, hideTeam, caught: new Set(), feed: [], got: {}, dur: hsMin * 60, hideSec: 25, ph: 'count', tEnd: 0, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
+  hs = { teams, hideTeam, caught: new Set(), feed: [], got: {}, dur: hsMin * 60, hideSec: 30, ph: 'count', tEnd: 0, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
   snap = {};
   setG({ g: 'hide3d', ph: 'count', round: (game.round || 0) + 1, teams, hideTeam, hideSec: hs.hideSec, dur: hs.dur, caught: [] }, true);
   beep(520, 0.12);

@@ -4,9 +4,9 @@ import { PR, obstacles, spawn, push, blocked, teamColor, teamName, TEAMS } from 
 import { PAL, nameTag, makeHero, buildWorld, injectCss, esc } from './br3d.js?v=2';
 import { beep, vibrate } from '../common.js';
 
-export const SEE = 26, SEE_HID = 13, CATCH = 7, HSPEED = 10, SSPEED = 11.5;
+export const SEE = 16, SEE_HID = 5, CATCH = 4, HSPEED = 10.5, SSPEED = 10.5;
 // 바위·상자·나무 가까이 웅크리면 아주 가까이 와야 보여요
-export function nearCover(x, z) { return obstacles().some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + 2.6); }
+export function nearCover(x, z) { return obstacles().some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + 3.6); }
 
 // opt: {el, me, role:'hide'|'seek'|'watch', hideTeam, seekTeam, slot, teams, theme, send, ev, others, caught:bool, resume}
 export function create(opt) {
@@ -85,12 +85,12 @@ export function create(opt) {
   resize(); addEventListener('resize', resize);
 
   // 단계: count → hide(숨는 시간) → seek → end
-  let phase = 'wait', phaseEnd = 0, over = false, ping = false, pinged = false, seekLen = 0;
+  let phase = 'wait', phaseEnd = 0, over = false;
   const big = el.querySelector('#b3big'), msg = el.querySelector('#b3msg'), eyes = el.querySelector('#h3eyes'), eyen = el.querySelector('#h3eyen');
   function bigText(s, cls = '') { big.className = 'b3-big ' + cls; big.textContent = s; void big.offsetWidth; big.classList.add('show'); }
   function message(s) { msg.textContent = s || ''; msg.classList.toggle('show', !!s); }
   function setPhase(ph, msLeft) {
-    phase = ph; phaseEnd = performance.now() + (msLeft || 0); if (ph === 'seek') seekLen = (msLeft || 0) / 1000;
+    phase = ph; phaseEnd = performance.now() + (msLeft || 0);
     if (ph === 'hide') { bigText(role === 'hide' ? '숨어요!' : '눈 감아요', 'go'); beep(700, 0.2); vibrate(60); }
     if (ph === 'seek') { bigText(role === 'seek' ? '찾아요!' : '찾으러 와요!', 'go'); beep(900, 0.25); vibrate([40, 30, 80]); }
   }
@@ -104,7 +104,6 @@ export function create(opt) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     fpsN++; fpsT += dt; if (fpsT > 2) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; if (fps < 30 && pr > 0.75) { pr = Math.max(0.75, pr - 0.25); renderer.setPixelRatio(pr); resize(); } }
     const left = Math.max(0, (phaseEnd - now) / 1000);
-    const el2 = seekLen - left; ping = phase === 'seek' && left > 1 && el2 % 20 > 17.5;
     const blind = role === 'seek' && (phase === 'hide' || phase === 'count');
     eyes.classList.toggle('show', blind); if (blind) eyen.textContent = Math.ceil(left) + '초';
 
@@ -145,17 +144,14 @@ export function create(opt) {
       o.g.userData.body.scale.y = o.cr ? 0.55 : 1;
       const mv = Math.hypot(mx, mz) > 0.15; walk(o.g, mv ? now / 90 : 0, mv);
       let show = !o.out;
-      if (show && ping && o.team === opt.hideTeam && role !== 'hide') show = true; else
       if (show && role === 'seek' && o.team === opt.hideTeam) {
-        const dist = Math.hypot(o.x - P.x, o.z - P.z), lim = (o.cr && nearCover(o.x, o.z)) ? SEE_HID : SEE;
+        const dist = Math.hypot(o.x - P.x, o.z - P.z), lim = o.cr ? (nearCover(o.x, o.z) ? SEE_HID : SEE_HID * 2) : SEE;
         show = phase !== 'seek' ? false : dist < lim && blocked(P.x, P.z, o.x, o.z) > 1;
       }
       o.vis += ((show ? 1 : 0) - o.vis) * Math.min(1, dt * 8);
       o.g.visible = o.vis > 0.05;
     }
 
-    if (ping && !pinged) { pinged = true; message(role === 'hide' ? '레이더! 잠깐 내 자리가 보여요.\n얼른 옮겨요!' : '레이더! 숨은 친구가 잠깐 보여요'); beep(1000, 0.15); vibrate(40); setTimeout(() => !over && message(''), 2500); }
-    if (!ping) pinged = false;
     // 카메라
     let fx = P.x, fz = P.z;
     if (P.caught || myTeam < 0) { for (const [, o] of ghosts) if (!o.out && (o.team === myTeam || myTeam < 0)) { fx = o.x; fz = o.z; break; } }
