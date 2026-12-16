@@ -59,6 +59,10 @@ export function create(opt) {
   head.rotation.z = -Math.PI / 2; arrow.add(shaft, head); arrow.visible = false; scene.add(arrow);
   const aring = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.7, 28), arM); aring.rotation.x = -Math.PI / 2; aring.visible = false; scene.add(aring);
 
+  const tkM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false });
+  const tkA = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.1, 3), tkM); tkA.geometry.rotateX(Math.PI / 2); tkA.visible = false; scene.add(tkA);
+  const tRing = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 28), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  tRing.rotation.x = -Math.PI / 2; tRing.visible = false; scene.add(tRing);
   const hero = makeHero(Math.max(0, team));
   const noGun = (h) => { h.userData.body.children.forEach((c) => { if (c.isGroup) c.visible = false; }); return h; };
   noGun(hero); if (mine) scene.add(hero);
@@ -157,6 +161,11 @@ export function create(opt) {
     arrow.visible = !!tgt; passB.classList.toggle('ready', !!tgt);
     if (tgt) { const L = Math.max(1, tgt.L - 1.4); arrow.position.set(P.x, 0.35, P.z); arrow.rotation.y = Math.atan2(tgt.x - P.x, tgt.z - P.z) - Math.PI / 2; shaft.scale.x = L; shaft.position.x = L / 2; head.position.x = L + 0.6; aring.position.set(tgt.x, 0.1, tgt.z); aring.scale.setScalar(1 + Math.sin(now / 120) * 0.12); }
     aring.visible = !!tgt;
+    // 뺏기 표시: 몸을 날릴 쪽 화살표, 닿는 거리면 공 든 상대 발밑이 빨개져요
+    const foe = mine && ph === 'play' && !over && own && own !== opt.me.id && opt.teams[own] !== team, inR = foe && Math.hypot(shown.x - P.x, shown.z - P.z) < REACH + 1;
+    tkA.visible = mine && ph === 'play' && !over && own !== opt.me.id && P.fall <= 0;
+    if (tkA.visible) { tkA.position.set(P.x + Math.sin(P.h) * 2, 0.12, P.z + Math.cos(P.h) * 2); tkA.rotation.y = P.h; tkM.color.set(inR ? 0xef4444 : 0xffffff); }
+    tRing.visible = !!inR; if (inR) { tRing.position.set(shown.x, 0.08, shown.z); tRing.scale.setScalar(1 + Math.sin(now / 90) * 0.12); }
     for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k2 = b.t / (b.big ? 1 : 0.6); b.m.scale.setScalar(1 + k2 * (b.big ? 12 : 6)); b.m.material.opacity = 0.95 * (1 - k2); if (k2 >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); } }
     others.update(opt.others ? opt.others() : {}, opt.me.id, now, dt);
     // 카메라: 나와 공이 같이 보이게
