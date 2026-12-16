@@ -29,6 +29,16 @@ const PAINT_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="
 const MF_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#111827"/><circle cx="62" cy="20" r="10" fill="#fde68a"/><circle cx="66" cy="17" r="9" fill="#111827"/><path d="M14 74c0-16 12-26 28-26s28 10 28 26z" fill="#1f2937"/><circle cx="42" cy="36" r="13" fill="#374151"/><path d="M24 32h36l-5-12H29z" fill="#0b0f19"/><rect x="20" y="31" width="44" height="4" rx="2" fill="#0b0f19"/><rect x="33" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/><rect x="45" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/></svg>`;
 const LR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><rect x="10" y="16" width="40" height="28" rx="10" fill="#22d3ee"/><path d="M20 44l-4 10 12-10z" fill="#22d3ee"/><rect x="34" y="34" width="40" height="28" rx="10" fill="#facc15"/><path d="M64 62l4 10-12-10z" fill="#facc15"/><text x="30" y="36" font-size="18" font-weight="900" text-anchor="middle" fill="#0b1020">?</text><text x="54" y="54" font-size="16" font-weight="900" text-anchor="middle" fill="#0b1020">!</text></svg>`;
 const BOSS_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1b0f3d"/><ellipse cx="42" cy="74" rx="34" ry="7" fill="#22d3ee" opacity=".25"/><circle cx="42" cy="40" r="22" fill="#6d28d9"/><path d="M26 24l-6-12 12 7zM58 24l6-12-12 7z" fill="#fde68a"/><circle cx="34" cy="36" r="5" fill="#fff"/><circle cx="50" cy="36" r="5" fill="#fff"/><circle cx="34" cy="37" r="2.4" fill="#ef4444"/><circle cx="50" cy="37" r="2.4" fill="#ef4444"/><path d="M33 50q9 -6 18 0" stroke="#111" stroke-width="3" fill="none"/><circle cx="42" cy="40" r="32" fill="none" stroke="#ff3df2" stroke-width="2" stroke-dasharray="4 4"/><path d="M8 70l14-10M76 70l-14-10" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
+const LR_WORDS = {
+  음식: '김밥 떡볶이 라면 피자 치킨 짜장면 비빔밥 햄버거 불고기 김치찌개 삼겹살 돈가스 초밥 만두 냉면 떡국 핫도그 붕어빵 아이스크림 케이크',
+  동물: '사자 호랑이 코끼리 기린 펭귄 토끼 고양이 강아지 판다 원숭이 돌고래 상어 거북이 개구리 독수리 다람쥐 하마 캥거루 낙타 부엉이',
+  장소: '학교 병원 도서관 놀이공원 수영장 바닷가 영화관 편의점 공항 지하철 캠핑장 미용실 박물관 동물원 체육관 식당 경찰서 우체국 마트 빵집',
+  직업: '선생님 의사 소방관 경찰관 요리사 가수 운동선수 유튜버 과학자 비행기 조종사 간호사 농부 화가 우주비행사 미용사 택배 기사 수의사 프로게이머 제빵사 마술사',
+  운동: '축구 농구 야구 배구 수영 태권도 줄넘기 피구 배드민턴 탁구 스키 스케이트 달리기 자전거 볼링 골프 씨름 발야구 테니스 체조',
+  물건: '연필 지우개 우산 시계 안경 가위 휴대폰 냉장고 칫솔 거울 의자 가방 운동화 모자 책상 리모컨 선풍기 이어폰 공책 자',
+};
+function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean); const t = { ...LR_WORDS }; if (my.length >= 2) t['선생님 단어'] = my; return t; }
+let mfTalk = +(localStorage.getItem('cg_mft') || 120), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
 function netDot(s) { $('#net').className = 'dot ' + ({ ok: 'ok', wait: 'wait', lost: 'lost' }[s] || ''); }
@@ -1056,7 +1066,6 @@ function tkShell(title, body, btns) {
 }
 
 // ── 마피아 ──
-let mfTalk = +(localStorage.getItem('cg_mft') || 120);
 function startMf() {
   if (list.length < 4) { alert('네 명 넘게 들어와야 해요.'); return; }
   const ids = shuffle(list.map((p) => p[0])), n = ids.length, nm = Math.max(1, Math.floor((n + 1) / 6));
@@ -1144,17 +1153,7 @@ function mfDraw(full) {
 }
 
 // ── 라이어 ──
-const LR_WORDS = {
-  음식: '김밥 떡볶이 라면 피자 치킨 짜장면 비빔밥 햄버거 불고기 김치찌개 삼겹살 돈가스 초밥 만두 냉면 떡국 핫도그 붕어빵 아이스크림 케이크',
-  동물: '사자 호랑이 코끼리 기린 펭귄 토끼 고양이 강아지 판다 원숭이 돌고래 상어 거북이 개구리 독수리 다람쥐 하마 캥거루 낙타 부엉이',
-  장소: '학교 병원 도서관 놀이공원 수영장 바닷가 영화관 편의점 공항 지하철 캠핑장 미용실 박물관 동물원 체육관 식당 경찰서 우체국 마트 빵집',
-  직업: '선생님 의사 소방관 경찰관 요리사 가수 운동선수 유튜버 과학자 비행기 조종사 간호사 농부 화가 우주비행사 미용사 택배 기사 수의사 프로게이머 제빵사 마술사',
-  운동: '축구 농구 야구 배구 수영 태권도 줄넘기 피구 배드민턴 탁구 스키 스케이트 달리기 자전거 볼링 골프 씨름 발야구 테니스 체조',
-  물건: '연필 지우개 우산 시계 안경 가위 휴대폰 냉장고 칫솔 거울 의자 가방 운동화 모자 책상 리모컨 선풍기 이어폰 공책 자',
-};
-function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean); const t = { ...LR_WORDS }; if (my.length >= 2) t['선생님 단어'] = my; return t; }
 const lrList = (v) => (Array.isArray(v) ? v : v.split(' '));
-let lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
 function startLr() {
   if (list.length < 3) { alert('세 명 넘게 들어와야 해요.'); return; }
   const T = lrTopics(), keys = Object.keys(T), topic = T[lrTopic] ? lrTopic : keys[Math.floor(Math.random() * keys.length)];
