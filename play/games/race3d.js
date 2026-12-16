@@ -5,7 +5,7 @@ import { carColor, beep, vibrate, fmtTime } from '../common.js';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
 const BOXES = [90, 350, 600], BACKV = -14;
 
-const MAXV = 40, OFFV = 17, BOOSTV = 58, ACC = 26, TURN = 2.1;
+const MAXV = 40, OFFV = 17, BOOSTV = 58, ACC = 26, TURN = 2.1, PTURN = 1.75;
 
 // 테마별 풍경 색
 const PAL = {
@@ -295,7 +295,7 @@ export function create(opt) {
   const kb = keyboard((c) => { if (/Left|KeyA/.test(c)) keyL = 1; if (/Right|KeyD/.test(c)) keyR = 1; if (/Down|KeyS/.test(c)) rev = 1; if (c === 'Space') useItem(); },
     (c) => { if (/Left|KeyA/.test(c)) keyL = 0; if (/Right|KeyD/.test(c)) keyR = 0; if (/Down|KeyS/.test(c)) rev = 0; });
   ins.push(kb);
-  const onTilt = (e) => { if (e.gamma != null) tiltV = Math.max(-1, Math.min(1, e.gamma / 28)); };
+  const onTilt = (e) => { if (e.gamma == null) return; const g = Math.max(-1, Math.min(1, e.gamma / 32)), a = Math.max(0, (Math.abs(g) - 0.12) / 0.88); tiltV = Math.sign(g) * Math.pow(a, 1.6); };   // 가운데는 둔하게, 많이 기울일수록 크게
   el.querySelector('#r3tilt').onclick = async () => {
     if (!tilt) {
       try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return; } } catch (e) { return; }
@@ -369,7 +369,7 @@ export function create(opt) {
 
     // 내 차
     const input = tilt ? tiltV : (keyR - keyL);
-    steer += (input - steer) * Math.min(1, dt * 10);
+    steer += (input - steer) * Math.min(1, dt * (Math.abs(input) > Math.abs(steer) ? 3.2 : 4.5));   // 핸들은 천천히 꺾이고 천천히 돌아와요
     if (phase === 'race' || phase === 'done') {
       const nn = nearest(T, car.x, car.z, car.i);
       const off = Math.abs(nn.lat) > HALF + 1.2;
@@ -384,7 +384,7 @@ export function create(opt) {
         const ahead = (nn.i + 12) % N; const want = Math.atan2(T.x[ahead] - car.x, T.z[ahead] - car.z);
         let d = want - car.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; car.h += d * dt * (opt.autopilot && phase !== 'done' ? 4 : 2); if (phase === 'done') maxv = 18;
       } else {
-        car.h -= steer * TURN * dt * (car.v < -0.5 ? -1 : 1) * Math.min(1, 0.35 + Math.abs(car.v) / MAXV);
+        car.h -= steer * PTURN * dt * (car.v < -0.5 ? -1 : 1) * Math.min(1, 0.35 + Math.abs(car.v) / MAXV);
       }
       const tv = rev && phase === 'race' ? BACKV : maxv;
       if (car.v < tv) car.v = Math.min(tv, car.v + ACC * dt);
