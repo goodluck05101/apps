@@ -19,7 +19,7 @@ localStorage.setItem('cg_board_room', room);
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
-let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsMin = +(localStorage.getItem('cg_hsmin') || 2), jNt = +(localStorage.getItem('cg_jnt') || 2);
+let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
 let scTour = +(localStorage.getItem('cg_sctour') || 1), scMin = +(localStorage.getItem('cg_scmin') || 3), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2), bNt = +(localStorage.getItem('cg_bnt') || 2);
 const HIDE_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f2a2a"/><circle cx="62" cy="18" r="9" fill="#fde68a"/><path d="M10 70 Q24 40 38 70Z" fill="#1fd1a5"/><path d="M30 70 Q46 30 62 70Z" fill="#16a37f"/><circle cx="44" cy="58" r="6" fill="#3b82f6"/><circle cx="42" cy="57" r="1.4" fill="#fff"/><circle cx="46.5" cy="57" r="1.4" fill="#fff"/><rect x="0" y="70" width="84" height="14" fill="#123b33"/><path d="M66 40l10-6v14z" fill="#fff3b0" opacity=".7"/><circle cx="66" cy="46" r="6" fill="#ef4444"/></svg>`;
 const JAM_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#24123d"/><path d="M30 84 L40 20 h4 L54 84Z" fill="#3a2a5e"/><path d="M10 84 L38 20 h8 L74 84Z" fill="none" stroke="#22d3ee" stroke-width="2"/><rect x="36" y="38" width="12" height="6" fill="#facc15"/><rect x="50" y="50" width="8" height="14" fill="#ef4444"/><circle cx="38" cy="62" r="5" fill="#3b82f6"/><rect x="33" y="66" width="10" height="12" rx="5" fill="#3b82f6"/><path d="M62 20l8 8M70 20l-8 8" stroke="#ff3df2" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -115,7 +115,7 @@ function lobby() {
         <div style="flex:1">
           <h3>3D 숨바꼭질 <small>팀전</small></h3>
           <div class="mut">한 팀은 숨고 한 팀은 찾아요. 판마다 역할이 바뀌어요. 칠판엔 숨은 곳이 안 나와요.</div>
-          <div class="seg" id="hsmin">${[2, 3].map((n) => `<button data-n="${n}" class="${n === hsMin ? 'on' : ''}">찾기 ${n}분</button>`).join('')}</div>
+          <div class="seg" id="hsmin">${[60, 90].map((n) => `<button data-n="${n}" class="${n === hsSec ? 'on' : ''}">찾기 ${n === 60 ? '1분' : '1분 30초'}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startHs">시작</button>
       </div>
@@ -163,7 +163,7 @@ function lobby() {
   $('#start').onclick = startRace;
   const seg = (sel, key, set) => { $(sel).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; set(+b.dataset.n); localStorage.setItem(key, b.dataset.n); [...$(sel).children].forEach((x) => x.classList.toggle('on', x === b)); }; };
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
-  seg('#hsmin', 'cg_hsmin', (n) => (hsMin = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
+  seg('#hsmin', 'cg_hssec', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
   $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = startBs;
   seg('#bnt', 'cg_bnt', (n) => (bNt = n));
@@ -448,7 +448,7 @@ function startHs() {
   const teams = keepTeams(hsKeep && hsKeep.teams, 2);
   hsKeep = hsKeep || { score: [0, 0], n: 0 }; hsKeep.teams = teams;
   const hideTeam = hsKeep.n % 2; hsKeep.n++;
-  hs = { teams, hideTeam, caught: new Set(), feed: [], got: {}, dur: hsMin * 60, hideSec: 30, ph: 'count', tEnd: 0, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
+  hs = { teams, hideTeam, caught: new Set(), feed: [], got: {}, dur: hsSec, hideSec: 30, ph: 'count', tEnd: 0, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
   snap = {};
   setG({ g: 'hide3d', ph: 'count', round: (game.round || 0) + 1, teams, hideTeam, hideSec: hs.hideSec, dur: hs.dur, caught: [] }, true);
   beep(520, 0.12);
@@ -644,19 +644,36 @@ function scEv(m) {
   if (!sc || sc.ph !== 'play' || !m.d || m.d.kick == null || sc.pause) return;
   const id = m.id, t = sc.teams[id], d = scPos(id), now = performance.now(), B = sc.b;
   if (t == null || !d || now - (sc.cd[id] || 0) < 300 || Math.hypot(B.x - d.x, B.z - d.z) > REACH + 1.5 || B.y > 2.5) return;
-  sc.cd[id] = now;
+  sc.cd[id] = now; sc.nog = sc.nog || {};
+  const o = sc.own;
+  if (o && o !== id) {   // 태클: 상대 공을 뺏어요
+    if (sc.teams[o] === t) return;
+    sc.own = id; sc.last = id; sc.nog[o] = now + 900; sc.cd[o] = now + 700;
+    beep(300, 0.08, 'square', 0.04); return;
+  }
+  sc.own = null; sc.nog[id] = now + 450;
   let a = +m.d.kick || 0;
   const ga = Math.atan2((t ? -FX : FX) - B.x, -B.z);   // 상대 골대 쪽으로 살짝 도와줘요
   let df = ga - a; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
   if (Math.abs(df) < 1) a += df * 0.35;
-  B.vx = Math.sin(a) * KICK; B.vz = Math.cos(a) * KICK; B.vy = 5.5; sc.last = id;
+  B.vx = Math.sin(a) * KICK; B.vz = Math.cos(a) * KICK; B.vy = 3; B.y = Math.max(B.y, 0.1); sc.last = id;
   beep(420, 0.05, 'square', 0.03);
 }
 function scStep(dt) {
   const B = sc.b;
-  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; } return; }
-  B.x += B.vx * dt; B.z += B.vz * dt; B.y += B.vy * dt; B.vy -= 22 * dt;
-  if (B.y < 0) { B.y = 0; B.vy = -B.vy * 0.45; if (B.vy < 1.5) B.vy = 0; }
+  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; } return; }
+  const now = performance.now(); sc.nog = sc.nog || {};
+  let od = sc.own && sc.teams[sc.own] != null ? scPos(sc.own) : null;
+  if (sc.own && !od) sc.own = null;
+  if (od) {   // 드리블: 공이 내 발 앞에 붙어 다녀요
+    const h = +od.h || 0, tx = od.x + Math.sin(h) * 1.2, tz = od.z + Math.cos(h) * 1.2, k = Math.min(1, dt * 12);
+    const nx = B.x + (tx - B.x) * k, nz = B.z + (tz - B.z) * k;
+    B.vx = B.vx * 0.7 + ((nx - B.x) / Math.max(dt, 0.01)) * 0.3; B.vz = B.vz * 0.7 + ((nz - B.z) / Math.max(dt, 0.01)) * 0.3;
+    B.x = nx; B.z = nz; B.y = 0; B.vy = 0;
+  } else {
+    B.x += B.vx * dt; B.z += B.vz * dt; B.y += B.vy * dt; B.vy -= 22 * dt;
+  }
+  if (B.y < 0) { B.y = 0; B.vy = -B.vy * 0.3; if (B.vy < 1.5) B.vy = 0; }
   const f = Math.exp(-(B.y < 0.05 ? 1.0 : 0.15) * dt); B.vx *= f; B.vz *= f;
   if (Math.abs(B.z) > FZ - BR) { B.z = Math.sign(B.z) * (FZ - BR); B.vz = -B.vz * 0.7; }
   const mouth = Math.abs(B.z) < GW - BR && B.y < BAR;
@@ -667,18 +684,20 @@ function scStep(dt) {
     if (who) sc.goals[who] = (sc.goals[who] || 0) + 1;
     sc.gl = [t, who ? nameOf(who) : ''];
     sc.feed.unshift([t, who ? nameOf(who) : '']); sc.feed.length = Math.min(sc.feed.length, 6);
-    B.vx = B.vz = 0; B.x = Math.sign(B.x) * (FX + 1.2); sc.pause = 2.2; sc.pubT = 1;
+    B.vx = B.vz = 0; B.x = Math.sign(B.x) * (FX + 1.2); sc.pause = 2.2; sc.pubT = 1; sc.own = null;
     if (sc.gold) sc.tEnd = performance.now() + 1800;
     beep(1300, 0.35, 'triangle', 0.08);
     return;
   }
   if (Math.abs(B.x) > FX + 1.8) { B.x = Math.sign(B.x) * (FX + 1.8); B.vx = -B.vx * 0.3; }
+  if (sc.own) return;
   for (const id in sc.teams) {
     const d = scPos(id); if (!d) continue;
     const dx = B.x - d.x, dz = B.z - d.z, L = Math.hypot(dx, dz);
+    if (L < 1.5 && B.y < 1 && Math.hypot(B.vx, B.vz) < 16 && now > (sc.nog[id] || 0)) { sc.own = id; sc.last = id; return; }   // 굴러온 공은 잡아요
     if (L < 1.25 && L > 0.01 && B.y < 1.4) {
       const nx = dx / L, nz = dz / L; B.x = d.x + nx * 1.25; B.z = d.z + nz * 1.25;
-      const vn = B.vx * nx + B.vz * nz; if (vn < 6) { B.vx += (6 - vn) * nx; B.vz += (6 - vn) * nz; }
+      const vn = B.vx * nx + B.vz * nz; if (vn < 3) { B.vx += (3 - vn) * nx; B.vz += (3 - vn) * nz; }
       sc.last = id;
     }
   }
@@ -700,7 +719,7 @@ function scView() {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (sc.ph === 'play') {
       for (let k = 0; k < 4; k++) scStep(dt / 4);
-      sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0 } }); }
+      sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0 } }); }
       if (now > sc.tEnd) { if (sc.tour && !sc.gold && sc.sc[0] === sc.sc[1]) { sc.gold = 1; sc.tEnd = now + 600e3; beep(900, 0.3); } else if (!sc.pause || sc.gold) return endSc(); }
     }
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);

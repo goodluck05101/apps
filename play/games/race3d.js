@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { track, nearest, HALF, WALL, N, PADS } from './track.js';
 import { carColor, beep, vibrate, fmtTime } from '../common.js';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
-const BOXES = [60, 240, 420, 610], BACKV = -14;
+const BOXES = [90, 350, 600], BACKV = -14;
 
 const MAXV = 40, OFFV = 17, BOOSTV = 58, ACC = 26, TURN = 2.1;
 
@@ -249,21 +249,34 @@ export function create(opt) {
   qg.fillStyle = '#facc15'; qg.fillRect(0, 0, 64, 64); qg.fillStyle = '#7c3aed'; qg.fillRect(5, 5, 54, 54); qg.fillStyle = '#fff'; qg.font = '900 44px sans-serif'; qg.textAlign = 'center'; qg.textBaseline = 'middle'; qg.fillText('?', 32, 35);
   const qm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(qc), transparent: true, opacity: 0.92 }), qgeo = new THREE.BoxGeometry(2, 2, 2);
   const boxes = [];
-  for (const bi of BOXES) for (const lat of [-4.5, 0, 4.5]) {
+  for (const bi of BOXES) for (const lat of [-3.5, 3.5]) {
     const m = new THREE.Mesh(qgeo, qm), x = T.x[bi] - T.tz[bi] * lat, z = T.z[bi] + T.tx[bi] * lat;
     m.position.set(x, 1.4, z); scene.add(m); boxes.push({ m, x, z, on: true, back: 0 });
   }
-  car.item = null; car.zap = 0; car.slow = 0;
-  const ITN = { boost: '부스터', zap: '번개' };
+  car.item = null; car.zap = 0; car.ink = 0; car.slow = 0; car.shield = 0; car.itcd = 0; car.pl = 1; car.tot = 1;
+  const ITN = { boost: '부스터', zap: '번개', shield: '방패', ink: '먹물', rocket: '로켓' };
+  function pickItem() {   // 뒤에 있을수록 센 아이템이 잘 나와요
+    const back = car.tot > 1 ? (car.pl - 1) / (car.tot - 1) : 0.5;
+    const w = { boost: 3, zap: 1 + back * 2, shield: 3 - back * 2, ink: 2, rocket: back > 0.5 ? back * 3 : 0 };
+    let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0);
+    for (const k in w) { r -= w[k]; if (r <= 0) return k; } return 'boost';
+  }
+  const inkEl = document.createElement('div'); inkEl.className = 'r3-ink'; el.querySelector('.r3-wrap').appendChild(inkEl);
+  function hit(kind, n) {   // 앞차가 번개·먹물을 맞아요
+    if (car.shield > 0) { car.shield = 0; bigText('방패로 막았어요', 'lap'); beep(880, 0.15, 'triangle', 0.05); return; }
+    if (kind === 'zap') { car.slow = 1.6; bigText(n + ' 번개!', 'lap'); beep(200, 0.3, 'sawtooth', 0.06); vibrate([50, 30, 50]); }
+    else { inkEl.classList.remove('on'); void inkEl.offsetWidth; inkEl.classList.add('on'); bigText(n + ' 먹물!', 'lap'); beep(160, 0.25, 'sine', 0.06); vibrate(60); }
+  }
   function showItem() { itB.textContent = car.item ? ITN[car.item] : '아이템'; itB.classList.toggle('has', !!car.item); }
   function useItem() {
     if (!car.item || phase !== 'race') return;
-    if (car.item === 'boost') { car.boost = 2.2; bigText('부스터!', 'go'); beep(990, 0.2, 'sawtooth', 0.06); }
-    else {
-      car.zap++; bigText('번개!', 'go'); beep(300, 0.3, 'square', 0.06);
-      const myP = progress(car.lap, car.i); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 1.6;
-    }
-    vibrate(40); car.item = null; showItem();
+    const it = car.item, myP = progress(car.lap, car.i);
+    if (it === 'boost') { car.boost = 2.2; bigText('부스터!', 'go'); beep(990, 0.2, 'sawtooth', 0.06); }
+    else if (it === 'rocket') { car.boost = 3.6; bigText('로켓!', 'go'); beep(1100, 0.3, 'sawtooth', 0.07); }
+    else if (it === 'shield') { car.shield = 6; bigText('방패!', 'go'); beep(700, 0.2, 'triangle', 0.06); }
+    else if (it === 'zap') { car.zap++; bigText('번개!', 'go'); beep(300, 0.3, 'square', 0.06); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 1.6; }
+    else { car.ink++; bigText('먹물!', 'go'); beep(180, 0.25, 'sine', 0.06); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 0.8; }
+    vibrate(40); car.item = null; car.itcd = 3; showItem();
   }
 
   const ghosts = new Map();   // id -> {g, x,z,h, tx,tz,th}
@@ -365,7 +378,8 @@ export function create(opt) {
       for (const [pi, pl] of PADS) { const di = Math.abs(nn.i - pi); if ((di < 5 || di > N - 5) && Math.abs(nn.lat - pl) < 2.6 && car.boost <= 0) { car.boost = 1.3; beep(990, 0.15, 'sawtooth', 0.05); vibrate(40); } }
       if (car.boost > 0) { car.boost -= dt; maxv = BOOSTV; }
       if (car.slow > 0) { car.slow -= dt; maxv = Math.min(maxv, 14); }
-      if (!car.item && phase === 'race') for (const bx of boxes) if (bx.on && Math.hypot(bx.x - car.x, bx.z - car.z) < 2.9) { bx.on = false; bx.m.visible = false; bx.back = now + 4000; car.item = Math.random() < 0.55 ? 'boost' : 'zap'; showItem(); beep(660, 0.1); beep(990, 0.12); vibrate(30); break; }
+      if (car.itcd > 0) car.itcd -= dt; if (car.shield > 0) car.shield -= dt;
+      if (!car.item && car.itcd <= 0 && phase === 'race') for (const bx of boxes) if (bx.on && Math.hypot(bx.x - car.x, bx.z - car.z) < 2.9) { bx.on = false; bx.m.visible = false; bx.back = now + 10000; car.item = pickItem(); showItem(); beep(660, 0.1); beep(990, 0.12); vibrate(30); break; }
       if (phase === 'done' || opt.autopilot) { // 도착 뒤엔 천천히 알아서 달려요 (autopilot은 시험용)
         const ahead = (nn.i + 12) % N; const want = Math.atan2(T.x[ahead] - car.x, T.z[ahead] - car.z);
         let d = want - car.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; car.h += d * dt * (opt.autopilot && phase !== 'done' ? 4 : 2); if (phase === 'done') maxv = 18;
@@ -403,8 +417,10 @@ export function create(opt) {
       const [n, c, d] = others[id]; if (!d || d.x == null) continue;
       const o = ghost(id, n, c);
       aim(o, d.x, d.z, now); o.th = d.h; o.seen = now;
-      if (o.fresh) { o.x = d.x; o.z = d.z; o.h = d.h; o.fresh = false; o.zp = d.zp || 0; }
-      if ((d.zp || 0) > o.zp) { o.zp = d.zp; if (phase === 'race' && !car.fin && progress(d.l || 0, d.i || 0) < progress(car.lap, car.i)) { car.slow = 1.6; bigText(n + ' 번개!', 'lap'); beep(200, 0.3, 'sawtooth', 0.06); vibrate([50, 30, 50]); } }
+      if (o.fresh) { o.x = d.x; o.z = d.z; o.h = d.h; o.fresh = false; o.zp = d.zp || 0; o.ik = d.ik || 0; }
+      const behind = phase === 'race' && !car.fin && progress(d.l || 0, d.i || 0) < progress(car.lap, car.i);
+      if ((d.zp || 0) > o.zp) { o.zp = d.zp; if (behind) hit('zap', n); }
+      if ((d.ik || 0) > o.ik) { o.ik = d.ik; if (behind) hit('ink', n); }
       list.push({ id, n, c, p: progress(d.l || 0, d.i || 0), fin: d.f || 0 });
     }
     for (const [id, o] of ghosts) {
@@ -441,7 +457,7 @@ export function create(opt) {
     sendT += dt;
     if (sendT > 0.1 && phase !== 'wait') {
       sendT = 0;
-      opt.send && opt.send({ x: +car.x.toFixed(1), z: +car.z.toFixed(1), h: +car.h.toFixed(2), i: car.i, l: car.lap, f: car.fin, zp: car.zap, q: fps });
+      opt.send && opt.send({ x: +car.x.toFixed(1), z: +car.z.toFixed(1), h: +car.h.toFixed(2), i: car.i, l: car.lap, f: car.fin, zp: car.zap, ik: car.ink, q: fps });
     }
   }
 
@@ -454,7 +470,7 @@ export function create(opt) {
   let hudT = 0;
   function hud(place, total, now) {
     if (now - hudT < 100) return; hudT = now;
-    plEl.textContent = place + '등'; ptEl.textContent = ' / ' + total;
+    car.pl = place; car.tot = total; plEl.textContent = place + '등'; ptEl.textContent = ' / ' + total;
     lpEl.textContent = Math.max(1, Math.min(opt.laps, car.lap)) + '/' + opt.laps;
     tmEl.textContent = phase === 'race' || phase === 'done' ? fmtTime(car.fin || raceMs) : '';
     spEl.style.width = Math.min(100, (car.v / BOOSTV) * 100) + '%';
@@ -512,6 +528,8 @@ function injectCss() {
 .r3-tilt.on{background:rgba(124,92,255,.6)}
 .r3-big{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:96px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
 .r3-big.show{animation:r3pop 1s ease-out forwards}
+.r3-ink{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 30% 40%,#0b0b12 0 18%,transparent 19%),radial-gradient(circle at 68% 55%,#0b0b12 0 22%,transparent 23%),radial-gradient(circle at 50% 75%,#0b0b12 0 14%,transparent 15%)}
+.r3-ink.on{animation:r3ink 2.2s ease-out forwards}@keyframes r3ink{0%,55%{opacity:.95}100%{opacity:0}}
 .r3-big.go{color:#ffe14d}.r3-big.lap{font-size:56px}
 @keyframes r3pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{opacity:1}100%{transform:scale(1);opacity:0}}
 .r3-msg{position:absolute;left:16px;right:16px;top:44%;text-align:center;color:#fff;font-size:22px;font-weight:800;background:rgba(0,0,0,.5);border-radius:18px;padding:16px;display:none;backdrop-filter:blur(6px)}

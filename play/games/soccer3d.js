@@ -62,7 +62,7 @@ export function create(opt) {
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
 
   const C = controls(el, kick);
-  let ph = 'wait', tEnd = 0, over = false, B = { x: 0, z: 0, y: 0, vx: 0, vz: 0 }, recv = 0, lastRaw = null, seenGoals = -1, sendT = 0, hudT = 0, gg = 0;
+  let ph = 'wait', tEnd = 0, over = false, B = { x: 0, z: 0, y: 0, vx: 0, vz: 0 }, recv = 0, lastRaw = null, seenGoals = -1, sendT = 0, hudT = 0, gg = 0, own = null;
   const shown = new THREE.Vector3();
   function kick() {
     if (!mine || ph !== 'play' || over || P.cd > 0) return;
@@ -73,6 +73,11 @@ export function create(opt) {
   function fromBoard(now) {
     const b = opt.others && opt.others()['_b']; const d = b && b[2]; if (!d || d === lastRaw) return; lastRaw = d;
     if (d.b) { [B.x, B.z, B.y, B.vx, B.vz] = d.b; recv = now; }
+    if ('o' in d) {
+      const was = own, myId = opt.me.id; own = d.o || null;
+      if (mine && was === myId && own && own !== myId) { T.big('뺏겼어요', 'out'); beep(250, 0.15, 'sawtooth', 0.05); vibrate([30, 30, 30]); }
+      else if (mine && own === myId && was !== myId) { beep(760, 0.06, 'triangle', 0.05); vibrate(20); }
+    }
     if (d.sc) { el.querySelector('#s0 b').textContent = d.sc[0]; el.querySelector('#s1 b').textContent = d.sc[1]; }
     if (d.n != null) {
       if (seenGoals >= 0 && d.n > seenGoals && d.gl) {
@@ -100,14 +105,12 @@ export function create(opt) {
     const age = Math.min(0.25, (now - recv) / 1000);
     const tx = B.x + B.vx * age, tz = B.z + B.vz * age, k = Math.min(1, dt * 16);
     let gx = tx, gz = tz;
-    if (mine && moving && ph === 'play' && B.y < 0.5) {   // 드리블: 가까운 공은 내 발 앞에 붙여서 보여 줘요
-      const dx = tx - P.x, dz = tz - P.z, L = Math.hypot(dx, dz);
-      if (L < 4 && dx * Math.sin(P.h) + dz * Math.cos(P.h) > -0.5) { gx = P.x + Math.sin(P.h) * 1.25; gz = P.z + Math.cos(P.h) * 1.25; }
-    }
+    if (mine && own === opt.me.id && ph === 'play') { gx = P.x + Math.sin(P.h) * 1.2; gz = P.z + Math.cos(P.h) * 1.2; }   // 드리블: 공이 내 발 앞에 붙어요
     shown.x += (gx - shown.x) * k; shown.z += (gz - shown.z) * k; shown.y += (B.y - shown.y) * k;
     ball.position.set(shown.x, shown.y + BR, shown.z); ball.rotation.z -= B.vx * dt / BR; ball.rotation.x += B.vz * dt / BR;
     bsh.position.set(shown.x, 0.03, shown.z); pin.position.set(shown.x, shown.y + BR + 2.2 + Math.sin(now / 200) * 0.2, shown.z);
     C.act.classList.toggle('ready', canMove && Math.hypot(shown.x - P.x, shown.z - P.z) < REACH);
+    const lab = own && own !== opt.me.id && opt.teams[own] !== team ? '뺏기' : '슛'; if (C.act.textContent !== lab) C.act.textContent = lab;
     others.update(opt.others ? opt.others() : {}, opt.me.id, now, dt);
     // 카메라: 나와 공이 같이 보이게
     const fx = mine ? P.x * 0.65 + shown.x * 0.35 : shown.x, fz = mine ? P.z * 0.65 + shown.z * 0.35 : shown.z;
