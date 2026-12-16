@@ -78,6 +78,8 @@ export function create(opt) {
   const wrapEl = el.querySelector('.b3-wrap') || el;
   const passB = document.createElement('button'); passB.className = 'sc3-b sc3-pass'; passB.innerHTML = '<span>패스</span>'; wrapEl.appendChild(passB);
   tap(passB, pass); if (!mine) passB.style.display = 'none';
+  // 공을 든 내 폰: 수비가 닿는 거리에 오면 화면 테두리가 빨갛게 깜빡여요
+  const warnEl = document.createElement('div'); warnEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:inherit;box-shadow:inset 0 0 0 6px #ef4444,inset 0 0 36px rgba(239,68,68,.55);opacity:0;transition:opacity .08s'; wrapEl.appendChild(warnEl);
   // 패스 받을 친구: 내가 보는 쪽에 가까운 우리 팀 친구
   let tgt = null;
   function pickTarget() {
@@ -165,6 +167,9 @@ export function create(opt) {
     const foe = mine && ph === 'play' && !over && own && own !== opt.me.id && opt.teams[own] !== team, inR = foe && Math.hypot(shown.x - P.x, shown.z - P.z) < REACH + 1;
     tkA.visible = mine && ph === 'play' && !over && own !== opt.me.id && P.fall <= 0;
     if (tkA.visible) { tkA.position.set(P.x + Math.sin(P.h) * 2, 0.12, P.z + Math.cos(P.h) * 2); tkA.rotation.y = P.h; tkM.color.set(inR ? 0xef4444 : 0xffffff); }
+    let dz = false;
+    if (mine && ph === 'play' && !over && own === opt.me.id) { const all = opt.others ? opt.others() : {}; for (const id in all) { if (id === '_b' || id === opt.me.id) continue; const t2 = opt.teams[id]; if (t2 == null || t2 === team || !pair.includes(t2)) continue; const d = (all[id] || [])[2]; if (d && d.x != null && Math.hypot(d.x - P.x, d.z - P.z) < REACH + 1.3) { dz = true; break; } } }
+    warnEl.style.opacity = dz ? (Math.sin(now / 70) > 0 ? '1' : '0.25') : '0';
     tRing.visible = !!inR; if (inR) { tRing.position.set(shown.x, 0.08, shown.z); tRing.scale.setScalar(1 + Math.sin(now / 90) * 0.12); }
     for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k2 = b.t / (b.big ? 1 : 0.6); b.m.scale.setScalar(1 + k2 * (b.big ? 12 : 6)); b.m.material.opacity = 0.95 * (1 - k2); if (k2 >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); } }
     others.update(opt.others ? opt.others() : {}, opt.me.id, now, dt);
