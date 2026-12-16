@@ -58,7 +58,7 @@ export function create(opt) {
   noGun(hero); if (mine) scene.add(hero);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.35, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; hero.add(ring);
-  const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0, lock: 0, rs: 0, dash: 0, dcd: 0 };
+  const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0, lock: 0, rs: 0, dash: 0, dcd: 0, mul: 1 };
   const R0 = opt.resume; if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
 
@@ -72,7 +72,7 @@ export function create(opt) {
   const runFill = runB.querySelector('i');
   function dash() {
     if (!mine || ph !== 'play' || over || P.dcd > 0) { beep(220, 0.05, 'sawtooth', 0.03); return; }
-    P.dash = 1.8; P.dcd = 6; beep(880, 0.08, 'triangle', 0.05); vibrate(20);
+    P.dash = 2.2; P.dcd = 6; beep(880, 0.08, 'triangle', 0.05); vibrate(20);
   }
   function pass() {
     if (!mine || ph !== 'play' || over || P.cd > 0) return;
@@ -120,8 +120,9 @@ export function create(opt) {
     if (P.lock > 0) P.lock -= dt;
     const canMove = mine && ph === 'play' && !over && P.lock <= 0;
     const [ix, iz] = C.get(), im = Math.min(1, Math.hypot(ix, iz)); let moving = false;
-    if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * (P.dash > 0 ? 1.55 : 1); P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); }
+    if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * P.mul; P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); }
     P.cd -= dt; P.kick -= dt; P.dash -= dt; P.dcd -= dt;
+    P.mul += ((P.dash > 0 ? 1.3 : 1) - P.mul) * Math.min(1, dt * 2.5);   // 스피드는 천천히 올라가고 천천히 내려가요
     runB.classList.toggle('go', P.dash > 0); runFill.style.height = P.dash > 0 ? '0' : Math.max(0, Math.min(1, P.dcd / 6)) * 100 + '%';
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);
