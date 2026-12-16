@@ -4,7 +4,7 @@ import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } f
 import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
-import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=2';
+import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=3';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells, BOSS_R, RAID_RANGE, SW_SPEED, SW_MAX, SW_GAP, HP_PER, SHOT_GAP, bossPos } from './games/fields.js?v=3';
 
 const Q = new URLSearchParams(location.search);
@@ -90,6 +90,7 @@ function rejoinQR() {
   setInterval(() => { rjq.hidden = page === 'lobby'; }, 400);
 }
 function lobby() {
+  delete document.documentElement.dataset.twd;
   rejoinQR();
   page = 'lobby'; cancelAnimationFrame(raf);
   $('#ttl').textContent = '놀이터';
@@ -1269,7 +1270,7 @@ const TW_RULES = [
 function startTw() {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
   clearInterval(twT); tw = { setup: 1, mode: twMode, nt: twMode ? 0 : twNt, join: {}, round: (game.round || 0) + 1 };
-  page = 'tw'; twCss(); $('#ttl').textContent = '우리 마을 짓기'; beep(520, 0.12, 'triangle');
+  page = 'tw'; twCss(); document.documentElement.dataset.twd = 1; $('#ttl').textContent = '우리 마을 짓기'; beep(520, 0.12, 'triangle');
   setG({ g: 'town', ph: 'rules', round: tw.round, mode: tw.mode, nt: tw.nt, join: tw.join }, true); twRules();
 }
 function twRules() {

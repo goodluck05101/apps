@@ -41,6 +41,22 @@ export function twCss() {
   s.textContent = `
 .twc{position:relative;width:var(--w,96px);aspect-ratio:3/4;border-radius:12px;padding:6px;background:linear-gradient(160deg,color-mix(in srgb,var(--k) 85%,#fff),color-mix(in srgb,var(--k) 70%,#000));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;box-shadow:0 6px 16px #0006,inset 0 0 0 2px #fff6;text-shadow:0 1px 3px #0008;flex:none;container-type:inline-size;overflow:hidden}
 .twc svg{width:78%;margin:auto}
+html[data-twd]{--bg:#f3f5f9;--card:#fff;--card2:#f3f4f6;--line:#e5e7eb;--tx:#111827;--mut:#6b7280;--ac:#2563eb;--ac2:#2563eb;--glow:0 10px 30px rgba(15,23,42,.08);--btx:#fff;color-scheme:light}
+html[data-twd],html[data-twd] body{background:var(--bg)!important;color:var(--tx)}
+html[data-twd] .panel,html[data-twd] .card{border:1px solid var(--line)!important;border-radius:22px!important;box-shadow:var(--glow)!important}
+html[data-twd] .bt{border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:none!important}
+html[data-twd] .bt.main{background:#2563eb!important;color:#fff;border-color:#2563eb!important}
+html[data-twd] .twt{background:#f9fafb}
+html[data-twd] .tws{background:color-mix(in srgb,var(--s) 8%,#fff)}
+html[data-twd] .tws.on{box-shadow:0 0 0 3px #111827,0 8px 24px color-mix(in srgb,var(--s) 45%,transparent)}
+html[data-twd] .tws h4 small{color:#b45309}html[data-twd] .tws h4 small.ld{color:var(--mut)}
+html[data-twd] .tws .crown{color:#d97706}
+html[data-twd] .twslot.now .twr{box-shadow:0 0 0 4px #111827,0 0 24px var(--r)}
+html[data-twd] .twsh,html[data-twd] .twsh2{background:#e0e7ff;color:#1e40af}
+html[data-twd] .twhg{background:conic-gradient(#2563eb calc(var(--p,0)*360deg),#e5e7eb 0);color:#fff;text-shadow:0 0 3px #1e3a8a}
+html[data-twd] .twhg.low{background:conic-gradient(#ef4444 calc(var(--p,0)*360deg),#e5e7eb 0)}
+html[data-twd] .twc.sel{outline-color:#111827}html[data-twd] .twr.myv{outline-color:#111827}
+html[data-twd] .twteam .bt.on{background:var(--s)!important;border-color:var(--s)!important;color:#fff}
 .twp{text-align:center;display:flex;flex-direction:column;gap:10px}
 .twme{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;align-items:center;font-weight:800;border-bottom:3px solid var(--s);padding-bottom:6px}
 .twme b{color:var(--s);font-size:20px}

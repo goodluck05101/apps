@@ -2,7 +2,7 @@
 import { Net, makeId, nameId } from './net.js?v=4';
 import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime, vibrate } from './common.js';
 import { TEAMS } from './games/arena.js';
-import { DECK, ROLES, GOAL, cardHtml, roleHtml, twCss, twFx } from './games/town.js?v=2';
+import { DECK, ROLES, GOAL, cardHtml, roleHtml, twCss, twFx } from './games/town.js?v=3';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view'), gameEl = $('#game');
@@ -344,9 +344,9 @@ let TW = null;
 function townGame(g) {
   const key = 'town:' + g.round;
   if (!TW || TW.key !== key) {
-    stopGame(); gameKey = key; twCss();
+    stopGame(); gameKey = key; twCss(); document.documentElement.dataset.twd = 1;
     TW = { key, sec: null, show: false, sel: null, re: [], mode: '', fresh: new Set(), last: null, pickKey: '' };
-    G = { destroy() { TW = null; }, message() {}, onTo(d) {
+    G = { destroy() { TW = null; delete document.documentElement.dataset.twd; }, message() {}, onTo(d) {
       if (!TW || !d.tw) return; const old = TW.sec; TW.sec = d.tw;
       if (old) for (const c of d.tw.hand) if (!old.hand.includes(c)) TW.fresh.add(c);
       if (!d.tw.st || d.tw.st.ab) TW.mode = '';
