@@ -1,6 +1,7 @@
 // 학생 폰: 들어오기 → 기다리기 → 칠판이 고른 게임을 내 폰에서
 import { Net, makeId, nameId } from './net.js?v=4';
 import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime, vibrate } from './common.js';
+const theme3 = () => (theme() === 'dash' ? 'minimal' : theme());   // 3D 장면은 대시보드 모양일 때 밝은 하늘로
 import { TEAMS } from './games/arena.js';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, twCss, twFx } from './games/town.js?v=3';
 
@@ -138,7 +139,7 @@ async function open(key, file, title, make) {
   document.body.classList.add('ingame');
   return true;
 }
-const base = (key) => ({ el: gameEl, me, theme: theme(), send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap });
+const base = (key) => ({ el: gameEl, me, theme: theme3(), send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap });
 
 async function hide(g) {
   const key = 'hide3d:' + g.round;
@@ -203,7 +204,7 @@ async function br(g) {
     const teams = g.teams || {}, team = teams[me.id] != null ? teams[me.id] : -1;
     const slot = Object.keys(teams).filter((id) => teams[id] === team).indexOf(me.id);
     G = mod.create({
-      el: gameEl, me, team, nTeams: g.nt || 2, slot: Math.max(0, slot), dur: g.dur || 180, seed: g.round || 1, teams, theme: theme(), dead: (g.dead || []).includes(me.id),
+      el: gameEl, me, team, nTeams: g.nt || 2, slot: Math.max(0, slot), dur: g.dur || 180, seed: g.round || 1, teams, theme: theme3(), dead: (g.dead || []).includes(me.id),
       resume: g.ph === 'fight' ? saved(key) : null,
       send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap,
     });
@@ -229,7 +230,7 @@ async function race(g) {
     if (gameKey !== key) return;
     view.innerHTML = '';
     G = mod.create({
-      el: gameEl, me, laps: g.laps || 3, order: g.order || [], theme: theme(), solo: false,
+      el: gameEl, me, laps: g.laps || 3, order: g.order || [], theme: theme3(), solo: false,
       resume: g.ph === 'race' ? saved(key) : null,
       send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap,
     });
@@ -249,7 +250,7 @@ function startSolo() {
   import('./games/race3d.js?v=10').then((mod) => {
     view.innerHTML = '';
     $('#ttl').textContent = '혼자 연습하기';
-    G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });
+    G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme3(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });
     document.body.classList.add('ingame');
     setTimeout(() => G && G.countdown(3000), 600);
   });
@@ -327,11 +328,13 @@ function talkDraw(g) {
     if (g.ph === 'word') body = '<h2>제시어를 몰래 봐요</h2><p class="mut">칠판 순서대로 한 마디씩 말해요.</p>';
     else if (g.ph === 'talk') { const cur = order[g.idx]; body = cur === me.id ? '<h2 class="tkme">내 차례예요!</h2><p class="mut">제시어를 한 마디로 말해요.</p>' : `<h2>${nm(cur)} 차례</h2><p class="mut">잘 듣고 라이어를 찾아요.</p>`; }
     else if (g.ph === 'vote') body = amIn ? `<h2>투표해요</h2>${pickList(order.filter((id) => id !== me.id), { q: '라이어 같은 친구를 골라요', done: '투표했어요' })}` : '<h2>투표 중이에요</h2>';
+    else if (g.ph === 'guess' && S && S.liar && (g.pk || []).includes(me.id)) body = TK.gw ? `<h2>골랐어요</h2><p class="tkq">${esc(TK.gw)}</p><p class="mut">칠판에서 결과를 봐요.</p>` : `<h2 class="tkme">라이어로 뽑혔어요!</h2><p class="tkq">제시어가 뭘까요? 하나를 골라요</p><div class="tkpick">${(g.gs || []).map((w) => `<button data-gw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
     else if (g.ph === 'guess') body = `<h2>뽑힌 친구</h2><p class="tkq">${(g.picked || []).map(esc).join(', ')}</p><p class="mut">${S && S.liar && (g.picked || []).includes(me.n) ? '라이어로 뽑혔어요! 제시어를 말로 맞혀요.' : '라이어가 제시어를 맞히는지 들어요.'}</p>`;
     else if (g.ph === 'end') { const R = g.res || {}; body = `<h2>${R.win === 'c' ? '시민 승리!' : '라이어 승리!'}</h2><p class="tkq">제시어: <b>${esc(R.word || '')}</b></p><p class="mut">라이어: ${(R.liars || []).map(esc).join(', ')}</p>`; }
   }
   const notes = g.g === 'mafia' && TK.notes.length && TK.show ? `<div class="tknote">${TK.notes.slice(-4).map(esc).join('<br>')}</div>` : '';
   view.innerHTML = `<div class="wrap"><div class="card tkcard">${body}<div class="tksec">${secret()}${notes}</div></div></div>`;
+  view.querySelectorAll('[data-gw]').forEach((b) => (b.onclick = () => { if (TK.gw) return; TK.gw = b.dataset.gw; beep(760, 0.06); vibrate(20); net && net.send({ t: 'ev', d: { guess: TK.gw } }); talkDraw(game); }));
   const sb = $('#tks'); if (sb) sb.onclick = () => { TK.show = !TK.show; beep(600, 0.04); talkDraw(game); };
   view.querySelectorAll('.tkpick button').forEach((b) => (b.onclick = () => {
     if (TK.pick[stepKey]) return; TK.pick[stepKey] = b.dataset.id; beep(760, 0.06); vibrate(20);

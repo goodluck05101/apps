@@ -1207,8 +1207,11 @@ function lrGo(ph) {
   tk.ph = ph;
   if (ph === 'talk') { tk.idx = 0; tkTimer(10); tk.onTime = lrNext; }
   else if (ph === 'vote') { tk.votes = {}; tkTimer(45); tk.onTime = lrJudge; beep(700, 0.15); }
-  else tkTimer(0);
-  setG({ ...game, ph, idx: tk.idx, picked: tk.picked.map(tkName), ...(ph === 'end' ? { res: { ...lrResult(), word: tk.word, liars: [...tk.liars].map(tkName) } } : {}) }); lrDraw(1);
+  else if (ph === 'guess') {   // 뽑힌 라이어는 폰에서 보기 중 제시어를 골라요. 30초가 지나면 저절로 결과로
+    const ws = shuffle(lrList(lrTopics()[tk.topic] || []).filter((w) => w !== tk.word)).slice(0, 7);
+    tk.gs = shuffle([tk.word, ...ws]); tk.gw = {}; tkTimer(30); tk.onTime = () => lrGo('end'); beep(900, 0.2, 'triangle');
+  } else tkTimer(0);
+  setG({ ...game, ph, idx: tk.idx, picked: tk.picked.map(tkName), ...(ph === 'guess' ? { gs: tk.gs, pk: tk.picked } : {}), ...(ph === 'end' ? { res: { ...lrResult(), word: tk.word, liars: [...tk.liars].map(tkName) } } : {}) }); lrDraw(1);
 }
 function lrNext() {
   if (tk.ph !== 'talk') return;
@@ -1225,6 +1228,11 @@ function lrEv(m) {
   if (!tk || tk.g !== 'liar') return;
   const id = m.id, d = m.d || {};
   if (d.need) return lrTo(id);
+  if (tk.ph === 'guess' && d.guess != null && tk.picked.includes(id) && tk.liars.has(id) && tk.ok[id] == null) {
+    tk.gw[id] = String(d.guess); tk.ok[id] = tk.gw[id] === tk.word ? 1 : 0; beep(tk.ok[id] ? 1000 : 300, 0.2); lrDraw(1);
+    if (tk.picked.filter((x) => tk.liars.has(x)).every((x) => tk.ok[x] != null)) { tkTimer(3); tk.onTime = () => lrGo('end'); }
+    return;
+  }
   if (tk.ph === 'vote' && d.vote && d.vote !== id && tk.names[d.vote] && tk.names[id]) {
     tk.votes[id] = d.vote; lrDraw();
     const here = tk.order.filter((x) => list.some((p) => p[0] === x));
@@ -1245,7 +1253,7 @@ function lrDraw(full) {
   else if (tk.ph === 'talk') B = [`주제: ${esc(tk.topic)}`, `<p class="tkp">지금 말할 차례</p><p class="tkbig tkcur">${esc(tkName(cur))}</p><p class="tkp">제시어를 한 마디로 설명해요. 다음: ${tk.order.slice(tk.idx + 1, tk.idx + 4).map((id) => esc(tkName(id))).join(', ') || '없음'}</p>`, '<button class="bt main big" id="tkn">다음 사람</button><button class="bt big" id="tkv">바로 투표</button>'];
   else if (tk.ph === 'vote') B = ['투표 시간', `<p class="tkbig">폰에서 라이어 같은 친구를 골라요</p><p class="tkp">투표한 친구 <b id="tkc">${Object.keys(tk.votes).length} / ${tk.order.length}</b> · 가장 많이 뽑힌 ${nl}명을 확인해요</p>`, '<button class="bt main big" id="tkn">투표 마치기</button>'];
   else if (tk.ph === 'guess') B = ['뽑힌 친구', `<div class="reslist">${tk.picked.map((id) => tk.liars.has(id)
-    ? `<div class="tcard" style="--c:#ef4444"><b>${esc(tkName(id))}</b><span>라이어였어요! 제시어를 말로 맞혀요</span><div class="seg" data-id="${id}"><button data-v="1" class="${tk.ok[id] === 1 ? 'on' : ''}">맞혔어요</button><button data-v="0" class="${tk.ok[id] === 0 ? 'on' : ''}">틀렸어요</button></div></div>`
+    ? `<div class="tcard" style="--c:#ef4444"><b>${esc(tkName(id))}</b><span>라이어였어요! ${tk.gw && tk.gw[id] ? `고른 답: <b>${esc(tk.gw[id])}</b>` : '폰에서 제시어를 골라요'}</span><div class="seg" data-id="${id}"><button data-v="1" class="${tk.ok[id] === 1 ? 'on' : ''}">맞혔어요</button><button data-v="0" class="${tk.ok[id] === 0 ? 'on' : ''}">틀렸어요</button></div></div>`
     : `<div class="tcard" style="--c:#64748b"><b>${esc(tkName(id))}</b><span>라이어가 아니었어요</span></div>`).join('')}</div>`, '<button class="bt main big" id="tkn">결과 보기</button>'];
   else { const r = lrResult(); if (game.ph !== 'end') setG({ ...game, ph: 'end', res: { ...r, word: tk.word, liars: [...tk.liars].map(tkName) } }); B = [r.win === 'c' ? '시민 승리!' : '라이어 승리!', `<p class="tkbig">제시어는 <b style="color:#facc15">${esc(tk.word)}</b></p><p class="tkp">라이어: ${[...tk.liars].map((id) => esc(tkName(id))).join(', ')}${r.guessed ? ' · 라이어가 제시어를 맞혔어요' : ''}</p>`, '<button class="bt main big" id="tkn">한 판 더</button><button class="bt big" id="tkh">처음으로</button>']; }
   tkShell(B[0], B[1], B[2]);

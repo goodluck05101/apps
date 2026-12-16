@@ -1,17 +1,17 @@
 // 칠판·폰 같이 쓰는 것: 테마 5종, 차 색깔, 작은 도움 함수
-export const THEMES = { neon: '네온', glass: '글래스', minimal: '미니멀', pastel: '파스텔', retro: '레트로' };
-const DOT = { neon: '#7c5cff', glass: '#7dd3fc', minimal: '#3b82f6', pastel: '#ff9ec7', retro: '#ffd23f' };
+export const THEMES = { dash: '대시보드', neon: '네온', glass: '글래스', minimal: '미니멀', pastel: '파스텔', retro: '레트로' };
+const DOT = { dash: '#2563eb', neon: '#7c5cff', glass: '#7dd3fc', minimal: '#3b82f6', pastel: '#ff9ec7', retro: '#ffd23f' };
 
 export function theme() {
-  const t = localStorage.getItem('cg_theme');
-  return THEMES[t] ? t : 'neon';
+  const t = localStorage.getItem('cg_theme2');   // 기본은 학급 대시보드와 같은 밝은 모양
+  return THEMES[t] ? t : 'dash';
 }
 export function setTheme(t) {
-  if (!THEMES[t]) t = 'neon';
-  localStorage.setItem('cg_theme', t);
+  if (!THEMES[t]) t = 'dash';
+  localStorage.setItem('cg_theme2', t);
   document.documentElement.dataset.theme = t;
   const m = document.querySelector('meta[name=theme-color]');
-  if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#070a14';
+  if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#f3f5f9';
   document.querySelectorAll('.thm b').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   window.dispatchEvent(new CustomEvent('theme', { detail: t }));
 }
