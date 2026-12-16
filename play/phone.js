@@ -89,7 +89,7 @@ function waitInfo() {
   const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show'].includes(game.ph) && !solo));
 }
 function resultsHtml(res) {
-  if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d' || game.g === 'boss3d' || game.g === 'duel' || game.g === 'hock3d')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
+  if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d' || game.g === 'boss3d' || game.g === 'hock3d')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
   if (game && game.g === 'br3d') { const w = res.win, t = (game.teams || {})[me.id]; return `<b style="font-size:20px;color:var(--tx)">${w == null || w < 0 ? '경기 끝!' : (w === t ? '우리 팀 승리!' : TEAMS[w][0] + '팀 승리!')}</b>`; }
   const mine = res.findIndex((r) => r[0] === me.id);
   const top = res.slice(0, 3).map((r, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(r[1])} ${r[3] ? fmtTime(r[3]) : ''}`).join('<br>');
@@ -119,7 +119,6 @@ function setGame(g) {
   if (g.g === 'hock3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'hock3d', './games/soccer3d.js?v=6', '하키 토너먼트');
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=4', '우리 반 땅따먹기');
   if (g.g === 'boss3d') return team3d(g, 'boss3d', './games/boss3d.js?v=2', '우리 반 레이드 보스전');
-  if (g.g === 'duel') return duel(g);
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
   if (!sessionStorage.getItem('cg_rl')) { sessionStorage.setItem('cg_rl', '1'); location.reload(); }
 }
@@ -175,13 +174,6 @@ function hockWait(g) {
     <p class="mut" style="margin:8px 0 12px">선생님이 경기를 시작하면 바로 바뀌어요.</p>
     ${(g.br || []).map((p, i, a) => `<p style="margin:6px 0;font-size:18px">${i === a.length - 1 ? '결승' : i + 1 + '경기'} : ${nm(p[0])} vs ${nm(p[1])}</p>`).join('')}
   </div></div>`;
-}
-
-// 1:1 짝 대결: 폰 화면 게임 (3D 아님)
-async function duel(g) {
-  const key = 'duel:' + g.round;
-  await open(key, './games/duel.js?v=1', '1:1 짝 대결', () => base(key));
-  if (G && G.update) G.update(g);
 }
 
 async function jam(g) {

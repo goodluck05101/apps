@@ -28,7 +28,6 @@ const HOCK_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="8
 const SOC_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#14532d"/><rect x="0" y="0" width="14" height="84" fill="#166534"/><rect x="28" y="0" width="14" height="84" fill="#166534"/><rect x="56" y="0" width="14" height="84" fill="#166534"/><rect x="6" y="14" width="72" height="56" fill="none" stroke="#fff" stroke-width="2"/><path d="M42 14v56" stroke="#fff" stroke-width="2"/><circle cx="42" cy="42" r="9" fill="none" stroke="#fff" stroke-width="2"/><rect x="2" y="32" width="4" height="20" fill="#ef4444"/><rect x="78" y="32" width="4" height="20" fill="#3b82f6"/><circle cx="54" cy="46" r="6" fill="#fff" stroke="#111" stroke-width="1.5"/><path d="M51 43l3 2 3-2M54 45v4" stroke="#111" stroke-width="1.2" fill="none"/></svg>`;
 const PAINT_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><g opacity=".95"><rect x="6" y="6" width="18" height="18" fill="#ef4444"/><rect x="24" y="6" width="18" height="18" fill="#ef4444"/><rect x="6" y="24" width="18" height="18" fill="#ef4444"/><rect x="42" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="60" width="18" height="18" fill="#3b82f6"/><rect x="42" y="60" width="18" height="18" fill="#3b82f6"/><rect x="60" y="24" width="18" height="18" fill="#22c55e"/><rect x="6" y="60" width="18" height="18" fill="#facc15"/></g><circle cx="38" cy="38" r="12" fill="#ef4444" opacity=".55"/><circle cx="38" cy="38" r="6" fill="#fff"/></svg>`;
 const BOSS_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1b0f3d"/><ellipse cx="42" cy="74" rx="34" ry="7" fill="#22d3ee" opacity=".25"/><circle cx="42" cy="40" r="22" fill="#6d28d9"/><path d="M26 24l-6-12 12 7zM58 24l6-12-12 7z" fill="#fde68a"/><circle cx="34" cy="36" r="5" fill="#fff"/><circle cx="50" cy="36" r="5" fill="#fff"/><circle cx="34" cy="37" r="2.4" fill="#ef4444"/><circle cx="50" cy="37" r="2.4" fill="#ef4444"/><path d="M33 50q9 -6 18 0" stroke="#111" stroke-width="3" fill="none"/><circle cx="42" cy="40" r="32" fill="none" stroke="#ff3df2" stroke-width="2" stroke-dasharray="4 4"/><path d="M8 70l14-10M76 70l-14-10" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
-const DUEL_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f172a"/><rect x="8" y="14" width="30" height="56" rx="6" fill="#7f1d1d" stroke="#fff" stroke-width="2"/><rect x="46" y="14" width="30" height="56" rx="6" fill="#16a34a" stroke="#fff" stroke-width="2"/><circle cx="23" cy="42" r="8" fill="#ef4444"/><circle cx="61" cy="42" r="8" fill="#bbf7d0"/><path d="M38 30l8 12-8 12" stroke="#facc15" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
 function netDot(s) { $('#net').className = 'dot ' + ({ ok: 'ok', wait: 'wait', lost: 'lost' }[s] || ''); }
@@ -52,7 +51,6 @@ function onEv(m) {
   if (game.g === 'soc3d' || game.g === 'hock3d') return scEv(m);
   if (game.g === 'paint3d') return ptEv(m);
   if (game.g === 'boss3d') return bsEv(m);
-  if (game.g === 'duel') return duEv(m);
   if (m.d && m.d.fin && game.ph === 'race' && !fins.find((f) => f[0] === m.id)) {
     fins.push([m.id, m.n, m.c, m.d.fin]);
     beep(1000 + fins.length * 40, 0.12, 'triangle');
@@ -168,14 +166,6 @@ function lobby() {
         </div>
         <button class="bt main big" id="startBs">시작</button>
       </div>
-      <div class="gcard du">
-        <div class="ic">${DUEL_SVG}</div>
-        <div style="flex:1">
-          <h3>1:1 짝 대결</h3>
-          <div class="mut">둘씩 짝을 지어요. 폰 화면이 초록색이 되면 먼저 누르는 친구가 1점, 3점 먼저 내면 이겨요.</div>
-        </div>
-        <button class="bt main big" id="startDu">시작</button>
-      </div>
       </div>
   </div>`;
   $('#laps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; laps = +b.dataset.n; localStorage.setItem('cg_laps', laps); [...$('#laps').children].forEach((x) => x.classList.toggle('on', x === b)); };
@@ -184,9 +174,9 @@ function lobby() {
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hsmin', (n) => (hsMin = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
-  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = startSc; $('#startPt').onclick = startPt; $('#startBs').onclick = startBs; $('#startDu').onclick = () => startDu(); $('#startHk').onclick = startHk; seg('#hkmin', 'cg_hkmin', (n) => (hkMin = n));
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = startSc; $('#startPt').onclick = startPt; $('#startBs').onclick = startBs; $('#startHk').onclick = startHk; seg('#hkmin', 'cg_hkmin', (n) => (hkMin = n));
   seg('#bnt', 'cg_bnt', (n) => (bNt = n));
-  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', duel: '.gcard.du', hockey: '.gcard.hk' }[Q.get('g')];
+  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', hockey: '.gcard.hk' }[Q.get('g')];
   if (pick) $('.glist').insertBefore($(pick), $('.glist').firstChild);
   lobbyWho();
   if (game.ph !== 'lobby') setG({ g: game.g || 'race3d', ph: 'lobby', round: game.round }, true);
@@ -1012,95 +1002,3 @@ function endBs(dead) {
   $('#home').onclick = lobby;
 }
 
-// ───────── 1:1 짝 대결 — 폰 화면이 초록이 되면 먼저 누르기, 3점 먼저 ─────────
-let du = null;
-const DU_WIN = 3, DU_MAX = 9;
-function startDu(only) {
-  const here = list.map((p) => p[0]);
-  const ids = (only || here).filter((id) => here.includes(id));
-  if (ids.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
-  for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-  const pr = {}, nm = { bot: '칠판 로봇' }, pairs = [];
-  for (let i = 0; i < ids.length; i += 2) { const a = ids[i], b = ids[i + 1] || 'bot'; pr[a] = b; if (b !== 'bot') pr[b] = a; pairs.push([a, b]); }
-  for (const id of ids) nm[id] = nameOf(id);
-  du = { pr, pairs, sc: {}, rn: 0, ph: 'count', resp: {}, last: {}, rw: {}, done: [], dl: 0, decT: 0, bot: 0 };
-  setG({ g: 'duel', ph: 'count', round: (game.round || 0) + 1, pr, nm, sc: {}, rn: 0, done: [] }, true);
-  beep(520, 0.12);
-  duView();
-  clearTimeout(phaseT); phaseT = setTimeout(duNext, 3000);
-}
-const duOpen = () => du.pairs.filter(([a]) => !du.done.includes(a));
-function duNext() {
-  if (page !== 'du') return;
-  if (!duOpen().length || du.rn >= DU_MAX) return endDu();
-  du.rn++; du.resp = {}; du.ph = 'play'; du.dl = 1500 + Math.floor(Math.random() * 2500);
-  du.bot = 250 + Math.floor(Math.random() * 200);
-  setG({ ...game, ph: 'play', rn: du.rn, dl: du.dl, sc: du.sc, done: du.done });
-  clearTimeout(du.decT); du.decT = setTimeout(duDecide, du.dl + 3000);
-  duDraw();
-}
-function duEv(m) {
-  if (!du || du.ph !== 'play' || !m.d || m.d.r !== du.rn || du.pr[m.id] == null || du.done.includes(m.id) || du.resp[m.id] != null) return;
-  let ms = Number(m.d.ms); if (!isFinite(ms)) return;
-  du.resp[m.id] = ms < 90 ? -1 : Math.min(ms, 5000);
-  const need = duOpen().flatMap(([a, b]) => (b === 'bot' ? [a] : [a, b]));
-  if (need.every((id) => du.resp[id] != null)) { clearTimeout(du.decT); du.decT = setTimeout(duDecide, 400); }
-}
-function duDecide() {
-  if (page !== 'du' || du.ph !== 'play') return;
-  du.ph = 'show'; du.last = {}; du.rw = {};
-  const val = (id) => (id === 'bot' ? du.bot : du.resp[id]);
-  for (const [a, b] of duOpen()) {
-    const ra = val(a), rb = val(b); du.last[a] = ra; if (b !== 'bot') du.last[b] = rb;
-    const sa = ra == null ? 1e9 : ra < 0 ? 2e9 : ra, sb = rb == null ? 1e9 : rb < 0 ? 2e9 : rb;
-    const w = sa === sb ? null : sa < sb ? a : b;
-    du.rw[a] = w == null ? 0 : w === a ? 1 : -1; du.rw[b] = -du.rw[a] || 0;
-    if (w) { du.sc[w] = (du.sc[w] || 0) + 1; if (du.sc[w] >= DU_WIN) du.done.push(a, b); }
-  }
-  setG({ ...game, ph: 'show', rn: du.rn, sc: du.sc, last: du.last, rw: du.rw, done: du.done });
-  beep(900, 0.1, 'triangle');
-  duDraw();
-  clearTimeout(phaseT); phaseT = setTimeout(duNext, 2600);
-}
-function duWin(a, b) { const x = du.sc[a] || 0, y = du.sc[b] || 0; return x === y ? null : x > y ? a : b; }
-function duView() {
-  page = 'du';
-  $('#ttl').textContent = '1:1 짝 대결';
-  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
-    <div class="winban" id="dut" style="--c:var(--ac)">곧 시작해요</div>
-    <div class="mvp">폰 화면이 초록색이 되면 먼저 누르는 친구가 1점! 먼저 ${DU_WIN}점 내면 이겨요.</div>
-    <div class="dugrid" id="dug"></div>
-    <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div>
-  </div></div>`;
-  $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요?')) endDu(); };
-  duDraw();
-}
-function duCards(fin) {
-  const t = (v) => (v == null ? '' : v < 0 ? '먼저 누름' : (v / 1000).toFixed(3) + '초');
-  return du.pairs.map(([a, b]) => {
-    const w = fin ? duWin(a, b) : du.done.includes(a) ? duWin(a, b) : null;
-    const side = (id) => `<div class="dus ${w === id ? 'win' : ''}"><b>${esc(id === 'bot' ? '칠판 로봇' : nameOf(id))}</b><span>${du.sc[id] || 0}</span><small>${du.ph === 'show' ? t(du.last[id]) : ''}</small></div>`;
-    return `<div class="dupair ${w ? 'fin' : ''}">${side(a)}<i>VS</i>${side(b)}</div>`;
-  }).join('');
-}
-function duDraw() {
-  if (page !== 'du') return;
-  $('#dut').textContent = du.rn ? du.rn + '번째 대결' + (du.ph === 'play' ? ' · 초록을 기다려요' : '') : '곧 시작해요';
-  $('#dug').innerHTML = duCards(false);
-}
-function endDu() {
-  if (page !== 'du') return;
-  clearTimeout(phaseT); clearTimeout(du.decT);
-  const w = du.pairs.map(([a, b]) => duWin(a, b)).filter((id) => id && id !== 'bot');
-  setG({ ...game, ph: 'end', res: { w }, sc: du.sc, done: du.done });
-  beep(1200, 0.3, 'triangle');
-  page = 'res'; $('#ttl').textContent = '1:1 짝 대결 결과';
-  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
-    <div class="winban" style="--c:var(--ac)">대결 끝!</div>
-    <div class="dugrid">${duCards(true)}</div>
-    <div class="btns">${w.length >= 2 ? '<button class="bt main big" id="win2">이긴 친구끼리 한 판 더</button>' : ''}<button class="bt big" id="again">모두 한 판 더</button><button class="bt big" id="home">처음으로</button></div>
-  </div></div>`;
-  if ($('#win2')) $('#win2').onclick = () => { lobby(); startDu(w); };
-  $('#again').onclick = () => { lobby(); startDu(); };
-  $('#home').onclick = lobby;
-}

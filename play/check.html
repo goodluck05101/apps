@@ -99,12 +99,6 @@ function start() {
           if (k(p) === 0 && bsnap.hp !== p.lhp && bsnap.hp % 100 === 0) { p.lhp = bsnap.hp; log('보스 체력 ' + bsnap.hp + ' / 팀 피해 ' + bsnap.dm.join(' : ')); }
         }
         p.net.state({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: 0, k: p.shots, q: 60 });
-      } else if (g.g === 'duel') {
-        if (g.ph === 'play' && g.rn !== p.rn && (g.pr || {})[p.id] && !(g.done || []).includes(p.id)) {
-          p.rn = g.rn; const rn = g.rn, early = Math.random() < 0.08;
-          setTimeout(() => p.net.send({ t: 'ev', d: { r: rn, ms: early ? -1 : 200 + Math.floor(Math.random() * 300) } }), early ? 400 : g.dl + 250);
-        }
-        if (g.ph === 'show' && g.rn !== p.srn && k(p) === 0) { p.srn = g.rn; log(g.rn + '번째: ' + Object.entries(g.sc || {}).map(([id, v]) => (g.nm[id] || id) + ' ' + v).join(', ')); }
       } else if (g.g === 'jam' && me != null) {
         const run = (g.runners || {})[me] === p.id;
         if (run) {

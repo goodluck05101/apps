@@ -46,15 +46,6 @@ body.board{overflow:hidden}
 .hsteams .big{font-size:clamp(60px,9vw,120px);font-weight:900;color:var(--c);line-height:1.1}
 .score.big2 span{font-size:34px;padding:8px 20px}
 .res .panel{overflow-x:hidden!important}
-.dugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:12px;margin:12px 0}
-.dupair{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px}
-.dupair.fin{opacity:.85}
-.dupair i{font-style:normal;font-weight:900;color:var(--mut)}
-.dus{flex:1;min-width:0;text-align:center;border-radius:14px;padding:6px}
-.dus b{display:block;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dus span{display:block;font-size:44px;font-weight:900;line-height:1.1}
-.dus small{display:block;min-height:1.2em;color:var(--mut);font-weight:700}
-.dus.win{background:linear-gradient(135deg,rgba(168,85,247,.35),rgba(245,158,11,.35))}
 /* 놀이터 첫 화면: 위 QR, 아래 게임 카드 */
 .bwrap.lobby{position:fixed;inset:0;min-height:0;display:flex;flex-direction:column;gap:18px;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top,0px) + 62px) clamp(12px,2.4vw,40px) 28px;word-break:keep-all}
 .hero{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:clamp(16px,3vw,40px);padding:clamp(16px,2.2vw,30px);flex:none;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--ac) 22%,var(--card)),var(--card) 60%)}
@@ -75,7 +66,7 @@ body.board{overflow:hidden}
 .gcard .mut{font-size:14px;line-height:1.5}
 .gcard .seg{margin-right:6px}.gcard .seg+.seg{margin-left:0}
 .gcard>.bt{grid-column:1/-1;width:100%;margin-top:2px}
-.gcard.br{--gc:var(--ac2)}.gcard.hs{--gc:#1fd1a5}.gcard.jm{--gc:#ff3df2}.gcard.sc{--gc:#22c55e}.gcard.pt{--gc:#f59e0b}.gcard.bs{--gc:#a855f7}.gcard.du{--gc:#38bdf8}.gcard.hk{--gc:#7dd3fc}
+.gcard.br{--gc:var(--ac2)}.gcard.hs{--gc:#1fd1a5}.gcard.jm{--gc:#ff3df2}.gcard.sc{--gc:#22c55e}.gcard.pt{--gc:#f59e0b}.gcard.bs{--gc:#a855f7}.gcard.hk{--gc:#7dd3fc}
 [data-theme=retro] .gcard{border:2px solid #000;border-radius:8px;box-shadow:4px 4px 0 #000}
 [data-theme=retro] .qr{border-radius:8px;box-shadow:0 0 0 3px #000}
 @media (pointer:coarse){.seg button{min-height:46px;padding:10px 16px}.gcard>.bt{min-height:54px}}
