@@ -57,7 +57,7 @@ export function create(opt) {
   noGun(hero); if (mine) scene.add(hero);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.35, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; hero.add(ring);
-  const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0 };
+  const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0, lock: 0, rs: 0 };
   const R0 = opt.resume; if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
 
@@ -81,7 +81,7 @@ export function create(opt) {
     if (d.sc) { el.querySelector('#s0 b').textContent = d.sc[0]; el.querySelector('#s1 b').textContent = d.sc[1]; }
     if (d.n != null) {
       if (seenGoals >= 0 && d.n > seenGoals && d.gl) {
-        const ours = d.gl[0] === side;
+        const ours = d.gl[0] === side; P.lock = 2.2; P.rs = 1.2;   // 골 뒤엔 모두 제자리로 가요
         T.big(ours || !mine ? '골!' : '아쉬워요', ours || !mine ? 'go' : 'out');
         T.msg(`${teamName(pair[d.gl[0]])} 골${d.gl[1] ? '\n' + d.gl[1] : ''}`); setTimeout(() => !over && T.msg(''), 2200);
         if (ours) { beep(1200, 0.3, 'triangle', 0.08); vibrate([40, 40, 120]); } else beep(300, 0.2, 'sawtooth', 0.05);
@@ -94,7 +94,9 @@ export function create(opt) {
   const camPos = new THREE.Vector3(P.x, 26, P.z + 18);
   S.run((now, dt) => {
     fromBoard(now);
-    const canMove = mine && ph === 'play' && !over;
+    if (P.rs > 0) { P.rs -= dt; if (P.rs <= 0) { P.x = sp.x; P.z = sp.z; P.h = sp.h; sendT = 9; } }
+    if (P.lock > 0) P.lock -= dt;
+    const canMove = mine && ph === 'play' && !over && P.lock <= 0;
     const [ix, iz] = C.get(), im = Math.min(1, Math.hypot(ix, iz)); let moving = false;
     if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; P.x += Math.sin(a) * SPEED * im * dt; P.z += Math.cos(a) * SPEED * im * dt; [P.x, P.z] = clampP(P.x, P.z); }
     P.cd -= dt; P.kick -= dt;
