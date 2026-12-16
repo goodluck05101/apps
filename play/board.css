@@ -103,3 +103,4 @@ body.board{overflow:hidden}
 .gcard>*{min-width:0}.gcard .seg{flex-wrap:wrap;max-width:100%}
 .top h1{min-width:0}
 @media (max-width:520px){.top{gap:5px;padding-left:8px;padding-right:8px}.top .thm{gap:3px;padding:4px 5px}.top .thm b{width:13px;height:13px}.top .bt{padding:8px 9px}}
+.gcard .ic>svg{width:100%;height:100%;display:block}
