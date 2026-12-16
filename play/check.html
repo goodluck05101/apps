@@ -6,6 +6,7 @@
 body{margin:0;font:14px system-ui,sans-serif;background:#0b0f1a;color:#e8eefc;word-break:keep-all}
 #wrap{display:flex;height:100vh}
 iframe{flex:1;border:0;background:#000}
+#pf{flex:none;width:360px;height:740px;align-self:center;border:2px solid #334;border-radius:12px}
 #log{width:300px;padding:10px;overflow:auto;border-left:1px solid #334}
 #log div{margin:2px 0}.ok{color:#5ef0a0}.bad{color:#ff7a8a}
 </style></head><body>
@@ -21,6 +22,25 @@ const names = ['하늘', '바다', '산들', '별빛', '노을'];
 let snaps = 0, game = null, bsnap = null;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 setTimeout(start, 2500);
+// ?ph=1 이면 폰 화면도 옆에 띄워요. 칸 밖으로 넘친 글자·버튼 수를 늘 셉니다.
+const QS = new URLSearchParams(location.search);
+if (QS.get('ph')) setTimeout(() => { const f = document.createElement('iframe'); f.id = 'pf'; f.src = 'index.html?r=' + localStorage.getItem('cg_board_room') + '&x=' + Date.now(); document.getElementById('wrap').insertBefore(f, document.getElementById('log')); }, 3000);
+let lastOv = '';
+setInterval(() => {
+  const out = [];
+  for (const f of document.querySelectorAll('iframe')) {
+    let d; try { d = f.contentDocument; } catch (e) { continue; } if (!d || !d.body) continue;
+    const W = d.documentElement.clientWidth;
+    for (const el of d.body.querySelectorAll('*')) {
+      if (!el.offsetParent || el.closest('svg') || el.tagName === 'CANVAS') continue;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      const ox = cs.overflowX === 'visible' && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0;
+      if (ox || r.right > W + 1 || r.left < -1) out.push((f.id || 'f') + ':' + el.tagName.toLowerCase() + '.' + (el.className || '') + ' ' + (el.textContent || '').trim().slice(0, 12));
+    }
+  }
+  const k = out.length + '|' + out.slice(0, 4).join(', ');
+  if (k !== lastOv) { lastOv = k; log('넘침 ' + out.length + (out.length ? ': ' + out.slice(0, 4).join(', ') : ''), out.length ? 'bad' : 'ok'); }
+}, 1500);
 function start() {
   const room = localStorage.getItem('cg_board_room');
   log('방 코드 ' + room);
