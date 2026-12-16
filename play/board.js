@@ -369,7 +369,7 @@ function startDemo() {
   netDot('ok');
 }
 
-$('#exit').onclick = () => { if (page === 'race') { if (confirm('경기를 끝내고 나갈까요?')) { endRace(); lobby(); } } else if (page === 'br') { if (confirm('경기를 끝내고 나갈까요?')) { endBr(-1); lobby(); } } else if (page === 'hs' || page === 'jm') { if (confirm('지금 판을 끝내고 나갈까요?')) { clearTimeout(phaseT); cancelAnimationFrame(raf); setG({ ...game, ph: 'end', res: null }); lobby(); } } else if (page === 'res') lobby(); else history.length > 1 ? history.back() : window.close(); };
+$('#exit').onclick = () => { if (page === 'race') { if (confirm('경기를 끝내고 나갈까요?')) { endRace(); lobby(); } } else if (page === 'br') { if (confirm('경기를 끝내고 나갈까요?')) { endBr(-1); lobby(); } } else if (page === 'hs' || page === 'jm') { if (confirm('지금 판을 끝내고 나갈까요?')) { clearTimeout(phaseT); cancelAnimationFrame(raf); setG({ ...game, ph: 'end', res: null }); lobby(); } } else if (page === 'res' || page === 'hk' && !(sc && sc.ph === 'play')) lobby(); else if (page && page !== 'lobby') { if (confirm('지금 게임을 끝내고 처음 화면으로 갈까요?')) { clearTimeout(phaseT); clearInterval(twT); cancelAnimationFrame(raf); tw = null; lobby(); } } else history.length > 1 ? history.back() : window.close(); };
 $('#fs').onclick = () => { const d = document; if (!d.fullscreenElement) d.documentElement.requestFullscreen && d.documentElement.requestFullscreen().catch(() => {}); else d.exitFullscreen(); };
 const muteB = $('#mute'); const mm = () => (muteB.textContent = localStorage.getItem('cg_mute') === '1' ? '🔇' : '🔊'); mm();
 muteB.onclick = () => { localStorage.setItem('cg_mute', localStorage.getItem('cg_mute') === '1' ? '0' : '1'); mm(); };
