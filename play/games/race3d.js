@@ -5,7 +5,7 @@ import { carColor, beep, vibrate, fmtTime } from '../common.js';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
 const BOXES = [90, 350, 600], BACKV = -14;
 
-const MAXV = 40, OFFV = 17, BOOSTV = 58, ACC = 26, TURN = 2.1, PTURN = 1.75;
+const MAXV = 40, OFFV = 17, BOOSTV = 52, ACC = 26, TURN = 2.1, PTURN = 1.6;
 
 // 테마별 풍경 색
 const PAL = {
@@ -287,7 +287,7 @@ export function create(opt) {
   }
 
   // 조작
-  let steer = 0, keyL = 0, keyR = 0, tilt = false, tiltV = 0, tiltDeg = 0, roll = 0;
+  let steer = 0, keyL = 0, keyR = 0, tilt = false, tiltV = 0, tiltDeg = 0, tiltF = 0, roll = 0;
   let rev = 0;
   const ins = [hold(el.querySelector('#r3L'), (v) => (keyL = v)), hold(el.querySelector('#r3R'), (v) => (keyR = v)), hold(el.querySelector('#r3bk'), (v) => (rev = v))];
   const itB = el.querySelector('#r3it');
@@ -388,7 +388,7 @@ export function create(opt) {
       }
       const tv = rev && phase === 'race' ? BACKV : maxv;
       if (car.v < tv) car.v = Math.min(tv, car.v + ACC * dt);
-      else car.v = Math.max(tv, car.v - (tv < 0 ? ACC * 2.2 : ACC * 3.6) * dt);
+      else car.v = Math.max(tv, car.v - (tv < 0 ? ACC * 2.2 : (off || car.slow > 0 ? ACC * 3.2 : ACC * 1.1)) * dt);   // 부스터가 끝나면 천천히 느려져요
       car.x += Math.sin(car.h) * car.v * dt; car.z += Math.cos(car.h) * car.v * dt;
       const n2 = nearest(T, car.x, car.z, nn.i);
       if (Math.abs(n2.lat) > WALL) { // 벽에 부딪힘
@@ -450,9 +450,11 @@ export function create(opt) {
     cam.lookAt(look);
     // 기울여 운전할 때: 폰을 기운 만큼 화면을 반대로 돌려 길이 늘 수평으로 보여요 (핸들 너머로 보는 느낌)
     const portrait = !((screen.orientation && screen.orientation.angle) || window.orientation);
-    roll += ((tilt && portrait ? tiltDeg * Math.PI / 180 : 0) - roll) * Math.min(1, dt * 10);
+    tiltF += (tiltDeg - tiltF) * Math.min(1, dt * 4);   // 손떨림은 걸러요
+    const want2 = tilt && portrait && Math.abs(tiltF) > 3 ? Math.max(-25, Math.min(25, tiltF)) * Math.PI / 180 : 0;
+    roll += (want2 - roll) * Math.min(1, dt * 5);
     if (Math.abs(roll) > 0.002) cam.rotateZ(-roll);
-    cam.fov += (((el.clientWidth < el.clientHeight) ? 78 : 62) + (car.boost > 0 ? 10 : 0) - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    cam.fov += (((el.clientWidth < el.clientHeight) ? 78 : 62) + (car.boost > 0 ? 5 : 0) - cam.fov) * Math.min(1, dt * 2); cam.updateProjectionMatrix();
     if (scene.userData.sun) scene.userData.sun.position.set(car.x, 60, car.z - 700);
 
     renderer.render(scene, cam);

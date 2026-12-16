@@ -223,7 +223,7 @@ async function race(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 레이싱 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 3D 레이싱';
-    const mod = await import('./games/race3d.js?v=8');
+    const mod = await import('./games/race3d.js?v=9');
     if (gameKey !== key) return;
     view.innerHTML = '';
     G = mod.create({
@@ -244,7 +244,7 @@ function resultsText(res) {
 
 function startSolo() {
   stopGame();
-  import('./games/race3d.js?v=8').then((mod) => {
+  import('./games/race3d.js?v=9').then((mod) => {
     view.innerHTML = '';
     $('#ttl').textContent = '혼자 연습하기';
     G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });
