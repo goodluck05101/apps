@@ -145,8 +145,8 @@ function lobby() {
       <div class="gcard sc">
         <div class="ic">${SOC_SVG}</div>
         <div style="flex:1">
-          <h3>3D 축구 <small>팀전</small></h3>
-          <div class="mut">공에 가까이 가서 슛을 눌러요. 토너먼트는 네 팀이 겨루고 칠판에 대진표가 나와요.</div>
+          <h3>3D 미식축구 <small>팀전</small></h3>
+          <div class="mut">공을 든 채 상대 팀 색 구역까지 달리면 득점! 버튼은 뺏기와 패스뿐이에요. 한 판이나 토너먼트로 해요.</div>
           <div class="seg" id="sctour">${[[1, '한 판'], [4, '토너먼트']].map(([n, t]) => `<button data-n="${n}" class="${n === scTour ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="scmin">${[3, 5].map((n) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${n}분</button>`).join('')}</div>
         </div>
@@ -238,7 +238,7 @@ function raceView() {
   $('#stop').onclick = () => { if (confirm('지금 경기를 끝낼까요?')) endRace(); };
   const cv = $('#map'), g = cv.getContext('2d'), T = track();
   const [x0, x1, z0, z1] = T.box;
-  let rkT = 0;
+  let rkT = 0, rbursts = []; const rfx = {};
   const draw = (now) => {
     raf = requestAnimationFrame(draw);
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -259,12 +259,26 @@ function raceView() {
     // 차들
     const rows = standings();
     g.font = `700 ${13 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
+    const R0 = 10 * dpr;
+    for (const r of rows) {   // 아이템 효과: 쓴 순간 고리가 퍼져요
+      if (r.x == null) continue; const o = rfx[r.id] || (rfx[r.id] = { zp: r.zp, ik: r.ik, b: 0 });
+      if (r.zp > o.zp) rbursts.push([r.x, r.z, '#ffe14d', now]); if (r.ik > o.ik) rbursts.push([r.x, r.z, '#8b5cf6', now]);
+      if ((r.e & 1) && !o.b) rbursts.push([r.x, r.z, '#ff8a00', now]);
+      o.zp = r.zp; o.ik = r.ik; o.b = r.e & 1;
+    }
+    rbursts = rbursts.filter((b) => now - b[3] < 800);
+    for (const b of rbursts) { const k = (now - b[3]) / 800; g.globalAlpha = 1 - k; g.strokeStyle = b[2]; g.lineWidth = 5 * dpr; g.beginPath(); g.arc(X(b[0]), Z(b[1]), R0 + k * 50 * dpr, 0, 7); g.stroke(); }
+    g.globalAlpha = 1;
     for (const r of rows.slice().reverse()) {
       if (r.x == null) continue;
       const px = X(r.x), pz = Z(r.z);
+      if (r.e & 1) { const L = (26 + Math.random() * 10) * dpr, bx = px - Math.sin(r.h) * L, bz = pz - Math.cos(r.h) * L, gr = g.createLinearGradient(px, pz, bx, bz); gr.addColorStop(0, 'rgba(255,230,120,.95)'); gr.addColorStop(0.4, 'rgba(255,110,0,.8)'); gr.addColorStop(1, 'rgba(255,60,0,0)'); g.strokeStyle = gr; g.lineWidth = 9 * dpr; g.beginPath(); g.moveTo(px, pz); g.lineTo(bx, bz); g.stroke(); }
+      if (r.e & 2) { g.strokeStyle = 'rgba(56,232,255,.85)'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(px, pz, R0 + (6 + Math.sin(now / 150) * 2) * dpr, 0, 7); g.stroke(); }
+      if (r.e & 8) { g.fillStyle = 'rgba(20,16,30,.85)'; for (const [a, b2] of [[-6, -4], [5, -6], [2, 5]]) { g.beginPath(); g.arc(px + a * dpr, pz + b2 * dpr, 6 * dpr, 0, 7); g.fill(); } }
       g.fillStyle = carColor(r.c); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * dpr;
       g.beginPath(); g.arc(px, pz, (r.place <= 3 ? 10 : 8) * dpr, 0, 7); g.fill(); g.stroke();
       g.fillStyle = css.getPropertyValue('--tx'); g.fillText(r.n, px, pz - 14 * dpr);
+      if ((r.e & 4) && (now / 90 | 0) % 3) { g.fillStyle = '#ffe14d'; g.strokeStyle = '#000'; g.lineWidth = 1.5 * dpr; const u = dpr * 1.3, bx = px + 12 * dpr, by = pz - 30 * dpr; g.beginPath(); [[2, -8], [-4, 1], [0, 1], [-3, 9], [5, -1], [1, -1], [4, -8]].forEach(([a, b2], i) => (i ? g.lineTo(bx + a * u, by + b2 * u) : g.moveTo(bx + a * u, by + b2 * u))); g.closePath(); g.fill(); g.stroke(); }
     }
     const left = raceT0 - now;
     $('#tm').textContent = left > 0 ? Math.min(3, Math.ceil(left / 1000)) : fmtTime(now - raceT0);
@@ -281,7 +295,7 @@ function standings() {
     if (!s && !p) continue;
     const d = (s && s[2]) || {};
     const f = fins.findIndex((x) => x[0] === id);
-    rows.push({ id, n: s ? s[0] : p[1], c: s ? s[1] : p[2], x: d.x, z: d.z, lap: d.l || 0, prog: (d.l || 0) * N + (d.i || 0), fin: f >= 0 ? fins[f][3] : 0, fo: f >= 0 ? f : 999 });
+    rows.push({ id, n: s ? s[0] : p[1], c: s ? s[1] : p[2], x: d.x, z: d.z, h: d.h || 0, e: d.e || 0, zp: d.zp || 0, ik: d.ik || 0, lap: d.l || 0, prog: (d.l || 0) * N + (d.i || 0), fin: f >= 0 ? fins[f][3] : 0, fo: f >= 0 ? f : 999 });
   }
   rows.sort((a, b) => (a.fo - b.fo) || (b.prog - a.prog));
   rows.forEach((r, i) => (r.place = i + 1));
@@ -679,76 +693,71 @@ function scPos(id) { const d = snap[id] && snap[id][2]; return d && d.x != null 
 function scEv(m) {
   if (!sc || sc.ph !== 'play' || !m.d || m.d.kick == null || sc.pause) return;
   const id = m.id, t = sc.teams[id], d = scPos(id), now = performance.now(), B = sc.b;
-  if (t == null || !d || now - (sc.cd[id] || 0) < 300 || Math.hypot(B.x - d.x, B.z - d.z) > REACH + 1.5 || B.y > 2.5) return;
-  sc.cd[id] = now; sc.nog = sc.nog || {};
+  if (t == null || !d || now - (sc.cd[id] || 0) < 300) return;
+  sc.cd[id] = now; sc.nog = sc.nog || {}; sc.fx = sc.fx || [];
   const o = sc.own;
+  if (m.d.pass != null) {   // 패스: 고른 친구에게 정확히 날아가 바로 잡혀요
+    const to = m.d.to, q = to && scPos(to);
+    if (o !== id || !q || to === id || sc.teams[to] !== t) return;
+    sc.own = null; sc.nog[id] = now + 600; sc.last = id;
+    sc.fly = { to, t: 0, dur: Math.max(0.35, Math.hypot(q.x - B.x, q.z - B.z) / 28) };
+    beep(640, 0.05, 'triangle', 0.03); return;
+  }
+  if (sc.fly || Math.hypot(B.x - d.x, B.z - d.z) > REACH + 1.5) return;
   if (o && o !== id) {   // 태클: 상대 공을 뺏어요
     if (sc.teams[o] === t) return;
-    sc.own = id; sc.last = id; sc.nog[o] = now + 900; sc.cd[o] = now + 700;
-    beep(300, 0.08, 'square', 0.04); return;
+    sc.own = id; sc.last = id; sc.nog[o] = now + 1200; sc.cd[o] = now + 1000;
+    sc.fx.push([B.x, B.z, '#ffe14d', now]); beep(140, 0.18, 'square', 0.07); return;
   }
-  sc.own = null; sc.nog[id] = now + 450;
-  let a = +m.d.kick || 0;
-  if (m.d.pass != null) {   // 패스: 우리 팀 친구 쪽으로 낮게 굴려요
-    const sp = KICK * Math.max(0.42, Math.min(0.8, 0.3 + (+m.d.pass || 10) / 45));
-    B.vx = Math.sin(a) * sp; B.vz = Math.cos(a) * sp; B.vy = 0.6; B.y = Math.max(B.y, 0.05); sc.last = id; beep(640, 0.05, 'triangle', 0.03); return;
-  }
-  const ga = Math.atan2((t ? -FX : FX) - B.x, -B.z);   // 상대 골대 쪽으로 살짝 도와줘요
-  let df = ga - a; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
-  if (Math.abs(df) < 1) a += df * 0.35;
-  B.vx = Math.sin(a) * KICK; B.vz = Math.cos(a) * KICK; B.vy = 3; B.y = Math.max(B.y, 0.1); sc.last = id;
-  beep(420, 0.05, 'square', 0.03);
+  if (!o && now > (sc.nog[id] || 0)) { sc.own = id; sc.last = id; beep(760, 0.05, 'triangle', 0.03); }
+}
+const ZONE = 5;   // 끝 구역 깊이: 공을 든 채 여기 들어가면 득점
+function scScore(t, who) {
+  const B = sc.b; sc.sc[t]++; sc.n++;
+  if (who) sc.goals[who] = (sc.goals[who] || 0) + 1;
+  sc.gl = [t, who ? nameOf(who) : ''];
+  sc.feed.unshift([t, who ? nameOf(who) : '']); sc.feed.length = Math.min(sc.feed.length, 6);
+  (sc.fx = sc.fx || []).push([B.x, B.z, teamColor(sc.pair ? sc.pair[t] : t), performance.now(), 1]);
+  B.vx = B.vz = 0; sc.pause = 2.2; sc.pubT = 1; sc.own = null; sc.fly = null;
+  if (sc.gold) sc.tEnd = performance.now() + 1800;
+  beep(1300, 0.35, 'triangle', 0.08);
 }
 function scStep(dt) {
   const B = sc.b;
-  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; } return; }
+  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; sc.fly = null; } return; }
   const now = performance.now(); sc.nog = sc.nog || {};
-  let od = sc.own && sc.teams[sc.own] != null ? scPos(sc.own) : null;
-  if (sc.own && !od) sc.own = null;
-  if (od) {   // 드리블: 공이 내 발 앞에 붙어 다녀요
-    const h = +od.h || 0, tx = od.x + Math.sin(h) * 1.2, tz = od.z + Math.cos(h) * 1.2, k = Math.min(1, dt * 12);
-    const nx = B.x + (tx - B.x) * k, nz = B.z + (tz - B.z) * k;
-    B.vx = B.vx * 0.7 + ((nx - B.x) / Math.max(dt, 0.01)) * 0.3; B.vz = B.vz * 0.7 + ((nz - B.z) / Math.max(dt, 0.01)) * 0.3;
-    B.x = nx; B.z = nz; B.y = 0; B.vy = 0;
-  } else {
-    B.x += B.vx * dt; B.z += B.vz * dt; B.y += B.vy * dt; B.vy -= 22 * dt;
-  }
-  if (B.y < 0) { B.y = 0; B.vy = -B.vy * 0.3; if (B.vy < 1.5) B.vy = 0; }
-  const f = Math.exp(-(B.y < 0.05 ? 1.0 : 0.15) * dt); B.vx *= f; B.vz *= f;
-  if (Math.abs(B.z) > FZ - BR) { B.z = Math.sign(B.z) * (FZ - BR); B.vz = -B.vz * 0.7; }
-  const mouth = Math.abs(B.z) < GW - BR && B.y < BAR;
-  if (!mouth && Math.abs(B.x) > FX - BR) { B.x = Math.sign(B.x) * (FX - BR); B.vx = -B.vx * 0.7; }
-  if (mouth && Math.abs(B.x) > FX + 0.9) {   // 골!
-    const t = B.x > 0 ? 0 : 1; sc.sc[t]++; sc.n++;
-    const who = sc.last && sc.teams[sc.last] === t ? sc.last : null;
-    if (who) sc.goals[who] = (sc.goals[who] || 0) + 1;
-    sc.gl = [t, who ? nameOf(who) : ''];
-    sc.feed.unshift([t, who ? nameOf(who) : '']); sc.feed.length = Math.min(sc.feed.length, 6);
-    B.vx = B.vz = 0; B.x = Math.sign(B.x) * (FX + 1.2); sc.pause = 2.2; sc.pubT = 1; sc.own = null;
-    if (sc.gold) sc.tEnd = performance.now() + 1800;
-    beep(1300, 0.35, 'triangle', 0.08);
+  if (sc.fly) {   // 패스 중: 받을 친구를 따라가요
+    const f = sc.fly, q = scPos(f.to);
+    if (!q || sc.teams[f.to] == null) { sc.fly = null; B.vx = B.vz = B.vy = 0; B.y = 0; return; }
+    const dx = q.x - B.x, dz = q.z - B.z, L = Math.hypot(dx, dz) || 1, st = Math.min(L, 28 * dt); f.t += dt;
+    B.x += dx / L * st; B.z += dz / L * st; B.vx = dx / L * 28; B.vz = dz / L * 28;
+    B.y = 0.9 + Math.sin(Math.min(1, f.t / f.dur) * Math.PI) * 2.4;
+    if (L < 1.3 || f.t > 3) { sc.fly = null; sc.own = f.to; sc.last = f.to; B.vx = B.vz = 0; B.y = 0.9; beep(760, 0.06, 'triangle', 0.04); }
     return;
   }
-  if (Math.abs(B.x) > FX + 1.8) { B.x = Math.sign(B.x) * (FX + 1.8); B.vx = -B.vx * 0.3; }
-  if (sc.own) return;
+  let od = sc.own && sc.teams[sc.own] != null ? scPos(sc.own) : null;
+  if (sc.own && !od) { sc.own = null; B.y = 0; }
+  if (od) {   // 공은 든 사람 손에 붙어 다녀요
+    const h = +od.h || 0, nx = od.x + Math.sin(h) * 0.8, nz = od.z + Math.cos(h) * 0.8;
+    B.vx = (nx - B.x) / Math.max(dt, 0.01); B.vz = (nz - B.z) / Math.max(dt, 0.01);
+    B.x = nx; B.z = nz; B.y = 0.9; B.vy = 0;
+    const t = sc.teams[sc.own];
+    if (t === 0 ? od.x > FX - ZONE : od.x < -(FX - ZONE)) scScore(t, sc.own);   // 터치다운!
+    return;
+  }
+  B.vx = B.vz = B.vy = 0; B.y = 0;   // 떨어진 공은 그 자리에 멈춰요
   for (const id in sc.teams) {
     const d = scPos(id); if (!d) continue;
-    const dx = B.x - d.x, dz = B.z - d.z, L = Math.hypot(dx, dz);
-    if (L < 1.5 && B.y < 1 && Math.hypot(B.vx, B.vz) < 16 && now > (sc.nog[id] || 0)) { sc.own = id; sc.last = id; return; }   // 굴러온 공은 잡아요
-    if (L < 1.25 && L > 0.01 && B.y < 1.4) {
-      const nx = dx / L, nz = dz / L; B.x = d.x + nx * 1.25; B.z = d.z + nz * 1.25;
-      const vn = B.vx * nx + B.vz * nz; if (vn < 3) { B.vx += (3 - vn) * nx; B.vz += (3 - vn) * nz; }
-      sc.last = id;
-    }
+    if (Math.hypot(B.x - d.x, B.z - d.z) < 1.6 && now > (sc.nog[id] || 0)) { sc.own = id; sc.last = id; return; }
   }
 }
 function scView() {
   page = 'sc';
   const sT = (x) => (sc.pair ? sc.pair[x] : x);
-  $('#ttl').textContent = sc.tour ? '3D 축구 · ' + sc.label : '3D 축구';
+  $('#ttl').textContent = sc.tour ? '3D 미식축구 · ' + sc.label : '3D 미식축구';
   view.innerHTML = `<div class="bwrap race">
     <div class="panel mapbox"><canvas id="map"></canvas><div class="timer" id="tm">3</div></div>
-    <div class="panel rank"><h3>점수</h3><div id="ssc" class="score big2"></div><h3 style="margin-top:12px">골</h3><div id="sfeed" class="feed"></div>${sc.tour ? '<h3 style="margin-top:12px">대진표</h3>' + hkBracketHtml() : ''}
+    <div class="panel rank"><h3>점수</h3><div id="ssc" class="score big2"></div><h3 style="margin-top:12px">득점</h3><div id="sfeed" class="feed"></div>${sc.tour ? '<h3 style="margin-top:12px">대진표</h3>' + hkBracketHtml() : ''}
       <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div></div>
   </div>`;
   $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요?')) endSc(); };
@@ -770,19 +779,25 @@ function scView() {
     g.fillStyle = '#1f7a3f'; g.fillRect(X(-FX), Y(-FZ), FX * 2 * s, FZ * 2 * s);
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * dpr; g.strokeRect(X(-FX), Y(-FZ), FX * 2 * s, FZ * 2 * s);
     g.beginPath(); g.moveTo(X(0), Y(-FZ)); g.lineTo(X(0), Y(FZ)); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 6 * s, 0, 7); g.stroke();
-    for (const t of [0, 1]) { g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX) : X(-FX) - 2.2 * s, Y(-GW), 2.2 * s, GW * 2 * s); }
+    for (const t of [0, 1]) { g.globalAlpha = 0.45; g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX - ZONE) : X(-FX), Y(-FZ), ZONE * s, FZ * 2 * s); g.globalAlpha = 1; g.beginPath(); g.moveTo(X(t ? FX - ZONE : -FX + ZONE), Y(-FZ)); g.lineTo(X(t ? FX - ZONE : -FX + ZONE), Y(FZ)); g.stroke(); }
+    sc.fx = (sc.fx || []).filter((f) => now - f[3] < 900);
+    for (const f of sc.fx) { const k = (now - f[3]) / 900; g.globalAlpha = 1 - k; g.strokeStyle = f[2]; g.lineWidth = (f[4] ? 8 : 5) * dpr; g.beginPath(); g.arc(X(f[0]), Y(f[1]), (1.5 + k * (f[4] ? 14 : 7)) * s, 0, 7); g.stroke(); }
+    g.globalAlpha = 1;
     g.font = `800 ${13 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
     for (const id in sc.teams) {
       const d = scPos(id); if (!d) continue;
       g.fillStyle = teamColor(sT(sc.teams[id])); g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(d.x), Y(d.z), 1.1 * s, 0, 7); g.fill(); g.stroke();
       g.fillStyle = '#fff'; g.fillText(nameOf(id), X(d.x), Y(d.z) - 1.6 * s);
     }
-    const B = sc.b; g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.beginPath(); g.arc(X(B.x), Y(B.z), (0.9 + B.y * 0.15) * s, 0, 7); g.fill(); g.stroke();
-    $('#tm').textContent = sc.gold ? '골든골' : sc.ph === 'play' ? fmtClock(Math.max(0, (sc.tEnd - now) / 1000)) : Math.max(1, 3 - Math.floor((now - (sc.cT || (sc.cT = now))) / 1000));
+    const B = sc.b;
+    if (sc.fly) { const q = scPos(sc.fly.to); if (q) { g.strokeStyle = '#ffe14d'; g.setLineDash([6 * dpr, 6 * dpr]); g.lineWidth = 3 * dpr; g.beginPath(); g.moveTo(X(B.x), Y(B.z)); g.lineTo(X(q.x), Y(q.z)); g.stroke(); g.setLineDash([]); } }
+    if (sc.own) { const q = scPos(sc.own); if (q) { g.strokeStyle = '#ffe14d'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(X(q.x), Y(q.z), 1.9 * s, 0, 7); g.stroke(); } }
+    g.save(); g.translate(X(B.x), Y(B.z)); g.rotate(now / 300); g.fillStyle = '#8b4513'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.ellipse(0, 0, (1.1 + B.y * 0.12) * s, (0.7 + B.y * 0.08) * s, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+    $('#tm').textContent = sc.gold ? '연장전' : sc.ph === 'play' ? fmtClock(Math.max(0, (sc.tEnd - now) / 1000)) : Math.max(1, 3 - Math.floor((now - (sc.cT || (sc.cT = now))) / 1000));
     if (now - uiT > 300) {
       uiT = now;
       $('#ssc').innerHTML = [0, 1].map((t) => `<span style="--c:${teamColor(sT(t))}"><b>${TEAMS[sT(t)][0]}</b>${sc.sc[t]}</span>`).join('');
-      $('#sfeed').innerHTML = sc.feed.map(([t, n]) => `<div><b style="color:${teamColor(sT(t))}">${teamName(sT(t))}</b> 골${n ? ' · ' + esc(n) : ''}</div>`).join('');
+      $('#sfeed').innerHTML = sc.feed.map(([t, n]) => `<div><b style="color:${teamColor(sT(t))}">${teamName(sT(t))}</b> 터치다운${n ? ' · ' + esc(n) : ''}</div>`).join('');
     }
   };
   raf = requestAnimationFrame(draw);
@@ -795,12 +810,12 @@ function endSc() {
   if (win >= 0) scKeep.wins[win]++;
   setG({ ...game, ph: 'end', res: { win, sc: sc.sc } });
   beep(1200, 0.3, 'triangle');
-  page = 'res'; $('#ttl').textContent = '축구 결과';
+  page = 'res'; $('#ttl').textContent = '미식축구 결과';
   const best = Object.entries(sc.goals).sort((a, b) => b[1] - a[1])[0];
   view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
     <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요'}</div>
     <div class="score big2">${[0, 1].map((t) => `<span style="--c:${teamColor(t)}"><b>${TEAMS[t][0]}</b>${sc.sc[t]}</span>`).join('')}</div>
-    ${best ? `<div class="mvp">골을 가장 많이 넣은 친구: <b>${esc(nameOf(best[0]))} (${best[1]}골)</b></div>` : ''}
+    ${best ? `<div class="mvp">터치다운을 가장 많이 한 친구: <b>${esc(nameOf(best[0]))} (${best[1]}번)</b></div>` : ''}
     <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(scKeep.wins, '판')}
     <div class="btns"><button class="bt main big" id="again">한 판 더</button><button class="bt big" id="reset">팀 다시 나누기</button><button class="bt big" id="home">처음으로</button></div>
   </div></div>`;
@@ -825,7 +840,7 @@ function hkBracketHtml() {
 }
 function hkBracket(note, pub) {
   cancelAnimationFrame(raf); clearTimeout(phaseT);
-  page = 'hk'; $('#ttl').textContent = '3D 축구 토너먼트';
+  page = 'hk'; $('#ttl').textContent = '3D 미식축구 토너먼트';
   const i = hk.m.findIndex((x) => x.w == null);
   const who = (t) => Object.keys(hk.teams).filter((id) => hk.teams[id] === t).map((id) => esc(nameOf(id))).join(', ');
   view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">

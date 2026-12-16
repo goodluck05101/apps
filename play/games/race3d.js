@@ -85,6 +85,38 @@ function makeCar(c) {
   return outer;
 }
 
+// 아이템 효과: 차에 붙는 불꽃(부스터)·방패·번개(맞음)·먹물(맞음). e: 1 부스터, 2 방패, 4 번개, 8 먹물
+let FXM = null;
+function fxMats() {
+  if (FXM) return FXM;
+  const add = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending });
+  const bs = new THREE.Shape(); [[0.35, 1.7], [-0.55, 0.05], [0.05, 0.05], [-0.4, -1.7], [0.65, 0.35], [0.05, 0.35], [0.55, 1.7]].forEach(([x, y], i) => (i ? bs.lineTo(x, y) : bs.moveTo(x, y)));
+  const cone = new THREE.ConeGeometry(0.42, 1, 10); cone.rotateX(-Math.PI / 2); cone.translate(0, 0, -0.5);
+  FXM = { add, cone, fo: add(0xff5a00, 0.9), fi: add(0xfff1a0, 0.95), sh: add(0x38e8ff, 0.2), shw: new THREE.MeshBasicMaterial({ color: 0x9ffcff, wireframe: true, transparent: true, opacity: 0.55, depthWrite: false }), sph: new THREE.IcosahedronGeometry(2.9, 1),
+    bolt: new THREE.ShapeGeometry(bs), bm: new THREE.MeshBasicMaterial({ color: 0xffe14d, side: THREE.DoubleSide, transparent: true, depthWrite: false }), spark: new THREE.OctahedronGeometry(0.25),
+    ink: new THREE.MeshLambertMaterial({ color: 0x15121f, transparent: true, opacity: 0.9 }), blob: new THREE.SphereGeometry(0.6, 10, 8), ring: new THREE.RingGeometry(0.85, 1, 40) };
+  return FXM;
+}
+function carFx(car) {
+  const M = fxMats(), f = {};
+  f.fl = new THREE.Group(); f.fl.position.set(0, 0.62, -2.25);
+  for (const x of [-0.55, 0.55]) { const o = new THREE.Mesh(M.cone, M.fo), i = new THREE.Mesh(M.cone, M.fi); o.position.x = i.position.x = x; i.scale.set(0.5, 0.5, 0.7); f.fl.add(o, i); }
+  f.sh = new THREE.Group(); f.sh.position.y = 0.9; f.sh.scale.set(1, 0.72, 1.25);
+  f.shw = new THREE.Mesh(M.sph, M.shw); f.sh.add(new THREE.Mesh(M.sph, M.sh), f.shw);
+  f.zp = new THREE.Group(); f.zp.position.y = 3.6; f.zp.add(new THREE.Mesh(M.bolt, M.bm));
+  f.sp = []; for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(M.spark, M.bm); f.zp.add(m); f.sp.push(m); }
+  f.ik = new THREE.Group(); for (const [x, y, z, r] of [[-0.5, 1.6, 0.2, 1], [0.5, 1.5, -0.3, 0.8], [0, 1.9, 0.6, 0.7], [0.2, 1.4, 1.2, 0.6]]) { const m = new THREE.Mesh(M.blob, M.ink); m.position.set(x, y, z); m.scale.setScalar(r); f.ik.add(m); }
+  for (const k of ['fl', 'sh', 'zp', 'ik']) { f[k].visible = false; car.add(f[k]); }
+  return (e, now, cam) => {
+    f.fl.visible = !!(e & 1); f.sh.visible = !!(e & 2); f.zp.visible = !!(e & 4); f.ik.visible = !!(e & 8);
+    if (e & 1) { const k = 1.6 + Math.sin(now / 25) * 0.4 + Math.random() * 0.6; f.fl.scale.set(1 + Math.random() * 0.25, 1 + Math.random() * 0.25, k); }
+    if (e & 2) { f.shw.rotation.y = now / 600; f.shw.rotation.x = now / 900; f.sh.children[0].material.opacity = 0.16 + Math.sin(now / 150) * 0.07; }
+    if (e & 4) { f.zp.lookAt(cam.position); f.zp.children[0].visible = (now / 90 | 0) % 3 !== 0; f.zp.children[0].scale.setScalar(1 + Math.random() * 0.2);
+      f.sp.forEach((m, k) => { const a = now / 120 + k; m.position.set(Math.cos(a) * 1.8, -2.4 + Math.sin(a * 1.7) * 0.6, Math.sin(a) * 1.8); m.visible = Math.random() > 0.3; }); }
+    if (e & 8) f.ik.children.forEach((m, k) => { m.position.y += Math.sin(now / 200 + k) * 0.004; });
+  };
+}
+
 function sky(p) {
   const geo = new THREE.SphereGeometry(900, 24, 12);
   const top = new THREE.Color(p.top), bot = new THREE.Color(p.bot), cols = [];
@@ -244,6 +276,9 @@ export function create(opt) {
   const R0 = opt.resume;
   if (R0 && R0.x != null) { car.x = R0.x; car.z = R0.z; car.h = R0.h || car.h; car.i = R0.i || car.i; car.lap = R0.l || 0; car.started = car.lap > 0; car.fin = R0.f || 0; }
   const me = makeCar(opt.me.c); scene.add(me);
+  const meFx = carFx(me), bursts = [];
+  function burst(x, z, c, big) { const m = new THREE.Mesh(fxMats().ring, fxMats().add(c, 0.95)); m.material.side = THREE.DoubleSide; m.rotation.x = -Math.PI / 2; m.position.set(x, 0.3, z); scene.add(m); bursts.push({ m, t: 0, big }); }
+  let shake = 0;
   // 아이템 상자: 먹으면 부스터나 번개가 나와요
   const qc = document.createElement('canvas'); qc.width = qc.height = 64; const qg = qc.getContext('2d');
   qg.fillStyle = '#facc15'; qg.fillRect(0, 0, 64, 64); qg.fillStyle = '#7c3aed'; qg.fillRect(5, 5, 54, 54); qg.fillStyle = '#fff'; qg.font = '900 44px sans-serif'; qg.textAlign = 'center'; qg.textBaseline = 'middle'; qg.fillText('?', 32, 35);
@@ -253,7 +288,7 @@ export function create(opt) {
     const m = new THREE.Mesh(qgeo, qm), x = T.x[bi] - T.tz[bi] * lat, z = T.z[bi] + T.tx[bi] * lat;
     m.position.set(x, 1.4, z); scene.add(m); boxes.push({ m, x, z, on: true, back: 0 });
   }
-  car.item = null; car.zap = 0; car.ink = 0; car.slow = 0; car.shield = 0; car.itcd = 0; car.pl = 1; car.tot = 1;
+  car.item = null; car.zap = 0; car.ink = 0; car.inkT = 0; car.slow = 0; car.shield = 0; car.itcd = 0; car.pl = 1; car.tot = 1;
   const ITN = { boost: '부스터', zap: '번개', shield: '방패', ink: '먹물', rocket: '로켓' };
   function pickItem() {   // 뒤에 있을수록 센 아이템이 잘 나와요
     const back = car.tot > 1 ? (car.pl - 1) / (car.tot - 1) : 0.5;
@@ -262,10 +297,14 @@ export function create(opt) {
     for (const k in w) { r -= w[k]; if (r <= 0) return k; } return 'boost';
   }
   const inkEl = document.createElement('div'); inkEl.className = 'r3-ink'; el.querySelector('.r3-wrap').appendChild(inkEl);
+  const fxEl = document.createElement('div'); fxEl.className = 'r3-fx'; el.querySelector('.r3-wrap').appendChild(fxEl);
+  const flEl = document.createElement('div'); flEl.className = 'r3-flash'; el.querySelector('.r3-wrap').appendChild(flEl);
+  function flash(c) { flEl.style.setProperty('--c', c); flEl.classList.remove('on'); void flEl.offsetWidth; flEl.classList.add('on'); }
+  const ICOL = { boost: [0xff8a00, '#ff8a00'], rocket: [0xff3d00, '#ff3d00'], shield: [0x38e8ff, '#38e8ff'], zap: [0xffe14d, '#ffe14d'], ink: [0x8b5cf6, '#8b5cf6'] };
   function hit(kind, n) {   // 앞차가 번개·먹물을 맞아요
-    if (car.shield > 0) { car.shield = 0; bigText('방패로 막았어요', 'lap'); beep(880, 0.15, 'triangle', 0.05); return; }
-    if (kind === 'zap') { car.slow = 1.6; bigText(n + ' 번개!', 'lap'); beep(200, 0.3, 'sawtooth', 0.06); vibrate([50, 30, 50]); }
-    else { inkEl.classList.remove('on'); void inkEl.offsetWidth; inkEl.classList.add('on'); bigText(n + ' 먹물!', 'lap'); beep(160, 0.25, 'sine', 0.06); vibrate(60); }
+    if (car.shield > 0) { car.shield = 0; bigText('방패로 막았어요', 'lap'); beep(880, 0.15, 'triangle', 0.05); burst(car.x, car.z, 0x38e8ff, 1); flash('#38e8ff'); return; }
+    if (kind === 'zap') { car.slow = 1.6; bigText(n + ' 번개!', 'lap'); beep(200, 0.3, 'sawtooth', 0.06); beep(90, 0.4, 'square', 0.05); vibrate([50, 30, 50]); flash('#ffe14d'); shake = 0.6; burst(car.x, car.z, 0xffe14d); }
+    else { car.inkT = 2.2; inkEl.classList.remove('on'); void inkEl.offsetWidth; inkEl.classList.add('on'); bigText(n + ' 먹물!', 'lap'); beep(160, 0.25, 'sine', 0.06); vibrate(60); shake = 0.3; }
   }
   function showItem() { itB.textContent = car.item ? ITN[car.item] : '아이템'; itB.classList.toggle('has', !!car.item); }
   function useItem() {
@@ -277,12 +316,13 @@ export function create(opt) {
     else if (it === 'zap') { car.zap++; bigText('번개!', 'go'); beep(300, 0.3, 'square', 0.06); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 1.6; }
     else { car.ink++; bigText('먹물!', 'go'); beep(180, 0.25, 'sine', 0.06); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 0.8; }
     vibrate(40); car.item = null; car.itcd = 3; showItem();
+    const ic = ICOL[it]; burst(car.x, car.z, ic[0], it === 'rocket'); flash(ic[1]); shake = Math.max(shake, it === 'rocket' ? 0.35 : 0.2);
   }
 
   const ghosts = new Map();   // id -> {g, x,z,h, tx,tz,th}
   function ghost(id, n, c) {
     let o = ghosts.get(id);
-    if (!o) { const g = makeCar(c); g.add(nameTag(n, carColor(c))); scene.add(g); o = { g, x: 0, z: 0, h: 0, tx: 0, tz: 0, th: 0, fresh: true, seen: 0 }; ghosts.set(id, o); }
+    if (!o) { const g = makeCar(c); g.add(nameTag(n, carColor(c))); scene.add(g); o = { g, fx: carFx(g), e: 0, x: 0, z: 0, h: 0, tx: 0, tz: 0, th: 0, fresh: true, seen: 0 }; ghosts.set(id, o); }
     return o;
   }
 
@@ -419,15 +459,16 @@ export function create(opt) {
       aim(o, d.x, d.z, now); o.th = d.h; o.seen = now;
       if (o.fresh) { o.x = d.x; o.z = d.z; o.h = d.h; o.fresh = false; o.zp = d.zp || 0; o.ik = d.ik || 0; }
       const behind = phase === 'race' && !car.fin && progress(d.l || 0, d.i || 0) < progress(car.lap, car.i);
-      if ((d.zp || 0) > o.zp) { o.zp = d.zp; if (behind) hit('zap', n); }
-      if ((d.ik || 0) > o.ik) { o.ik = d.ik; if (behind) hit('ink', n); }
+      if ((d.zp || 0) > o.zp) { o.zp = d.zp; burst(o.x, o.z, 0xffe14d, 1); if (behind) hit('zap', n); }
+      if ((d.ik || 0) > o.ik) { o.ik = d.ik; burst(o.x, o.z, 0x8b5cf6, 1); if (behind) hit('ink', n); }
+      o.e = d.e || 0;
       list.push({ id, n, c, p: progress(d.l || 0, d.i || 0), fin: d.f || 0 });
     }
     for (const [id, o] of ghosts) {
       if (now - o.seen > 5000) { scene.remove(o.g); ghosts.delete(id); continue; }
       follow(o, dt); const k = Math.min(1, dt * 10);
       let d = o.th - o.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.h += d * k;
-      o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h;
+      o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h + (o.e & 4 ? Math.sin(now / 60) * 0.5 : 0); o.fx(o.e, now, cam);
       for (const w of o.g.userData.wheels) w.rotation.x += 0.3;
     }
     for (const b of bots) botStep(b, dt);
@@ -446,6 +487,7 @@ export function create(opt) {
     const want = new THREE.Vector3(car.x - Math.sin(car.h) * cd, ch, car.z - Math.cos(car.h) * cd);
     camPos.lerp(want, Math.min(1, dt * 5));
     cam.position.copy(camPos);
+    if (shake > 0) { shake -= dt; cam.position.x += (Math.random() - 0.5) * shake; cam.position.y += (Math.random() - 0.5) * shake; }
     look.set(car.x + Math.sin(car.h) * 6, 1.2, car.z + Math.cos(car.h) * 6);
     cam.lookAt(look);
     // 기울여 운전할 때: 폰을 기운 만큼 화면을 반대로 돌려 길이 늘 수평으로 보여요 (핸들 너머로 보는 느낌)
@@ -457,17 +499,22 @@ export function create(opt) {
     cam.fov += (((el.clientWidth < el.clientHeight) ? 78 : 62) + (car.boost > 0 ? 5 : 0) - cam.fov) * Math.min(1, dt * 2); cam.updateProjectionMatrix();
     if (scene.userData.sun) scene.userData.sun.position.set(car.x, 60, car.z - 700);
 
+    if (car.inkT > 0) car.inkT -= dt;
+    const myE = (car.boost > 0 ? 1 : 0) | (car.shield > 0 ? 2 : 0) | (car.slow > 0 ? 4 : 0) | (car.inkT > 0 ? 8 : 0);
+    meFx(myE, now, cam);
+    fxEl.className = 'r3-fx' + (myE & 1 ? ' boost' : '') + (myE & 2 ? ' shield' : '');
+    for (let k = bursts.length - 1; k >= 0; k--) { const b = bursts[k]; b.t += dt; const q = b.t / (b.big ? 0.9 : 0.6); b.m.scale.setScalar(1 + q * (b.big ? 16 : 9)); b.m.material.opacity = 0.95 * (1 - q); if (q >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(k, 1); } }
     renderer.render(scene, cam);
 
     // 보내기 (1초 10번)
     sendT += dt;
     if (sendT > 0.1 && phase !== 'wait') {
       sendT = 0;
-      opt.send && opt.send({ x: +car.x.toFixed(1), z: +car.z.toFixed(1), h: +car.h.toFixed(2), i: car.i, l: car.lap, f: car.fin, zp: car.zap, ik: car.ink, q: fps });
+      opt.send && opt.send({ x: +car.x.toFixed(1), z: +car.z.toFixed(1), h: +car.h.toFixed(2), i: car.i, l: car.lap, f: car.fin, zp: car.zap, ik: car.ink, e: myE, q: fps });
     }
   }
 
-  function soloOthers() { const o = {}; for (const b of bots) o[b.id] = [b.n, b.c, { x: b.x, z: b.z, h: b.h, i: b.i, l: b.lap, f: b.fin }]; return o; }
+  function soloOthers() { const o = {}; for (const b of bots) o[b.id] = [b.n, b.c, { x: b.x, z: b.z, h: b.h, i: b.i, l: b.lap, f: b.fin, e: b.slow > 0 ? 4 : 0 }]; return o; }
 
   const plEl = el.querySelector('#r3pl'), ptEl = el.querySelector('#r3pt'), lpEl = el.querySelector('#r3lp'), tmEl = el.querySelector('#r3tm'), spEl = el.querySelector('#r3sp');
   const mg = mapCv.getContext('2d');
@@ -535,7 +582,13 @@ function injectCss() {
 .r3-big{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:96px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
 .r3-big.show{animation:r3pop 1s ease-out forwards}
 .r3-ink{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 30% 40%,#0b0b12 0 18%,transparent 19%),radial-gradient(circle at 68% 55%,#0b0b12 0 22%,transparent 23%),radial-gradient(circle at 50% 75%,#0b0b12 0 14%,transparent 15%)}
-.r3-ink.on{animation:r3ink 2.2s ease-out forwards}@keyframes r3ink{0%,55%{opacity:.95}100%{opacity:0}}
+.r3-ink.on{animation:r3ink 2.2s ease-out forwards}
+.r3-fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s,box-shadow .35s}
+.r3-fx.boost{opacity:1;box-shadow:inset 0 0 70px 14px rgba(255,110,0,.55);background:repeating-conic-gradient(from 0deg at 50% 60%,rgba(255,255,255,.22) 0 .7deg,transparent .7deg 7deg);-webkit-mask:radial-gradient(circle at 50% 60%,transparent 42%,#000 85%);mask:radial-gradient(circle at 50% 60%,transparent 42%,#000 85%);animation:r3spd .25s linear infinite}
+.r3-fx.shield{opacity:1;box-shadow:inset 0 0 60px 10px rgba(56,232,255,.5)}
+@keyframes r3spd{to{transform:rotate(3deg)}}
+.r3-flash{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 30px var(--c,#fff)}
+.r3-flash.on{animation:r3fl .5s ease-out}@keyframes r3fl{0%{opacity:.95}100%{opacity:0}}@keyframes r3ink{0%,55%{opacity:.95}100%{opacity:0}}
 .r3-big.go{color:#ffe14d}.r3-big.lap{font-size:56px}
 @keyframes r3pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{opacity:1}100%{transform:scale(1);opacity:0}}
 .r3-msg{position:absolute;left:16px;right:16px;top:44%;text-align:center;color:#fff;font-size:22px;font-weight:800;background:rgba(0,0,0,.5);border-radius:18px;padding:16px;display:none;backdrop-filter:blur(6px)}

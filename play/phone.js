@@ -115,7 +115,7 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=11', '우리 반 축구');
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=12', '우리 반 미식축구');
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=4', '우리 반 땅따먹기');
   if (g.g === 'boss3d') return team3d(g, 'boss3d', './games/boss3d.js?v=2', '우리 반 레이드 보스전');
@@ -168,7 +168,7 @@ async function team3d(g, name, file, title) {
 function hockWait(g) {
   stopGame();
   const t = (g.teams || {})[me.id], nm = (x) => x == null ? '?' : `<b style="color:${TEAMS[x][1]}">${TEAMS[x][0]}</b>`;
-  $('#ttl').textContent = '축구 토너먼트';
+  $('#ttl').textContent = '미식축구 토너먼트';
   view.innerHTML = `<div class="wrap"><div class="card" style="text-align:center">
     <h2>${t == null ? '이번엔 구경해요' : '우리 팀은 ' + nm(t)}</h2>
     <p class="mut" style="margin:8px 0 12px">선생님이 경기를 시작하면 바로 바뀌어요.</p>
@@ -223,7 +223,7 @@ async function race(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 레이싱 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 3D 레이싱';
-    const mod = await import('./games/race3d.js?v=9');
+    const mod = await import('./games/race3d.js?v=10');
     if (gameKey !== key) return;
     view.innerHTML = '';
     G = mod.create({
@@ -244,7 +244,7 @@ function resultsText(res) {
 
 function startSolo() {
   stopGame();
-  import('./games/race3d.js?v=9').then((mod) => {
+  import('./games/race3d.js?v=10').then((mod) => {
     view.innerHTML = '';
     $('#ttl').textContent = '혼자 연습하기';
     G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });
