@@ -117,7 +117,7 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=16', '우리 반 미식축구');
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=17', '우리 반 미식축구');
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=4', '우리 반 땅따먹기');
@@ -158,7 +158,7 @@ async function team3d(g, name, file, title) {
   const key = name + ':' + g.round;
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
   const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1;
-  await open(key, file, title, () => ({ ...base(key), team: t, teams, nt: g.nt || 2, pair: g.pair, kind: name, resume: g.ph === 'play' ? saved(key) : null,
+  await open(key, file, title, () => ({ ...base(key), team: t, teams, nt: g.nt || 2, pair: g.pair, kind: name, lv: g.lv, resume: g.ph === 'play' ? saved(key) : null,
     slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
   if (!G || !G.play || G._ph === g.ph) return;
   G._ph = g.ph;

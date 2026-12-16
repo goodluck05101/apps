@@ -69,6 +69,7 @@ export function create(opt) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.35, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; hero.add(ring);
   const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0, lock: 0, rs: 0, lunge: 0, fall: 0, wob: 0, tk: 0 };
+  const LV = [[2, 0.6], [1, 1], [0.3, 1.4]][opt.lv ?? 1] || [1, 1], RR = REACH + LV[0];   // 뺏기 난이도: 닿는 거리, 헛손질 넘어짐(초)
   const R0 = opt.resume; if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
 
@@ -107,7 +108,7 @@ export function create(opt) {
   function kick() {   // 뺏기: 앞으로 몸을 날려요
     if (!mine || ph !== 'play' || over || P.cd > 0 || P.fall > 0 || own === opt.me.id) return;
     P.cd = 0.6; P.lunge = 0.22; P.kick = 0.3; beep(330, 0.06, 'square', 0.04); vibrate(15);
-    const near = Math.hypot(shown.x - P.x, shown.z - P.z) < REACH + 1;
+    const near = Math.hypot(shown.x - P.x, shown.z - P.z) < RR;
     if (near) { opt.ev && opt.ev({ kick: +P.h.toFixed(2) }); }
     if (own && own !== opt.me.id && opt.teams[own] !== team) P.tk = 0.7;   // 0.7초 안에 못 뺏으면 헛손질: 1초 넘어져요
   }
@@ -139,7 +140,7 @@ export function create(opt) {
     fromBoard(now);
     if (P.rs > 0) { P.rs -= dt; if (P.rs <= 0) { P.x = sp.x; P.z = sp.z; P.h = sp.h; sendT = 9; } }
     if (P.lock > 0) P.lock -= dt;
-    if (P.tk > 0) { P.tk -= dt; if (P.tk <= 0 && own !== opt.me.id && mine) { P.fall = 1; shake = 0.25; T.big('헛손질! 넘어졌어요', 'out'); beep(200, 0.1, 'sawtooth', 0.04); vibrate(30); } }
+    if (P.tk > 0) { P.tk -= dt; if (P.tk <= 0 && own !== opt.me.id && mine) { P.fall = LV[1]; shake = 0.25; T.big('헛손질! 넘어졌어요', 'out'); beep(200, 0.1, 'sawtooth', 0.04); vibrate(30); } }
     P.fall -= dt; P.wob -= dt;
     const canMove = mine && ph === 'play' && !over && P.lock <= 0 && P.fall <= 0;
     const [ix, iz] = C.get(), im = Math.min(1, Math.hypot(ix, iz)); let moving = false;
@@ -157,18 +158,18 @@ export function create(opt) {
     shown.x += (gx - shown.x) * k; shown.z += (gz - shown.z) * k; shown.y += (gy - shown.y) * k;
     ball.position.set(shown.x, shown.y + BR, shown.z); ball.rotation.y += dt * 3;
     bsh.position.set(shown.x, 0.03, shown.z); pin.position.set(shown.x, shown.y + BR + 2.2 + Math.sin(now / 200) * 0.2, shown.z);
-    C.act.classList.toggle('ready', canMove && own !== opt.me.id && Math.hypot(shown.x - P.x, shown.z - P.z) < REACH + 1);
+    C.act.classList.toggle('ready', canMove && own !== opt.me.id && Math.hypot(shown.x - P.x, shown.z - P.z) < RR);
     // 패스 방향 화살표: 공을 들고 있으면 받을 친구 쪽으로 보여요
     tgt = mine && own === opt.me.id && ph === 'play' ? pickTarget() : null;
     arrow.visible = !!tgt; passB.classList.toggle('ready', !!tgt);
     if (tgt) { const L = Math.max(1, tgt.L - 1.4); arrow.position.set(P.x, 0.35, P.z); arrow.rotation.y = Math.atan2(tgt.x - P.x, tgt.z - P.z) - Math.PI / 2; shaft.scale.x = L; shaft.position.x = L / 2; head.position.x = L + 0.6; aring.position.set(tgt.x, 0.1, tgt.z); aring.scale.setScalar(1 + Math.sin(now / 120) * 0.12); }
     aring.visible = !!tgt;
     // 뺏기 표시: 몸을 날릴 쪽 화살표, 닿는 거리면 공 든 상대 발밑이 빨개져요
-    const foe = mine && ph === 'play' && !over && own && own !== opt.me.id && opt.teams[own] !== team, inR = foe && Math.hypot(shown.x - P.x, shown.z - P.z) < REACH + 1;
+    const foe = mine && ph === 'play' && !over && own && own !== opt.me.id && opt.teams[own] !== team, inR = foe && Math.hypot(shown.x - P.x, shown.z - P.z) < RR;
     tkA.visible = mine && ph === 'play' && !over && own !== opt.me.id && P.fall <= 0;
     if (tkA.visible) { tkA.position.set(P.x + Math.sin(P.h) * 2, 0.12, P.z + Math.cos(P.h) * 2); tkA.rotation.y = P.h; tkM.color.set(inR ? 0xef4444 : 0xffffff); }
     let dz = false;
-    if (mine && ph === 'play' && !over && own === opt.me.id) { const all = opt.others ? opt.others() : {}; for (const id in all) { if (id === '_b' || id === opt.me.id) continue; const t2 = opt.teams[id]; if (t2 == null || t2 === team || !pair.includes(t2)) continue; const d = (all[id] || [])[2]; if (d && d.x != null && Math.hypot(d.x - P.x, d.z - P.z) < REACH + 1.3) { dz = true; break; } } }
+    if (mine && ph === 'play' && !over && own === opt.me.id) { const all = opt.others ? opt.others() : {}; for (const id in all) { if (id === '_b' || id === opt.me.id) continue; const t2 = opt.teams[id]; if (t2 == null || t2 === team || !pair.includes(t2)) continue; const d = (all[id] || [])[2]; if (d && d.x != null && Math.hypot(d.x - P.x, d.z - P.z) < RR + 0.3) { dz = true; break; } } }
     warnEl.style.opacity = dz ? (Math.sin(now / 70) > 0 ? '1' : '0.25') : '0';
     tRing.visible = !!inR; if (inR) { tRing.position.set(shown.x, 0.08, shown.z); tRing.scale.setScalar(1 + Math.sin(now / 90) * 0.12); }
     for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k2 = b.t / (b.big ? 1 : 0.6); b.m.scale.setScalar(1 + k2 * (b.big ? 12 : 6)); b.m.material.opacity = 0.95 * (1 - k2); if (k2 >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); } }
