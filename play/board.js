@@ -689,6 +689,10 @@ function scEv(m) {
   }
   sc.own = null; sc.nog[id] = now + 450;
   let a = +m.d.kick || 0;
+  if (m.d.pass != null) {   // 패스: 우리 팀 친구 쪽으로 낮게 굴려요
+    const sp = KICK * Math.max(0.42, Math.min(0.8, 0.3 + (+m.d.pass || 10) / 45));
+    B.vx = Math.sin(a) * sp; B.vz = Math.cos(a) * sp; B.vy = 0.6; B.y = Math.max(B.y, 0.05); sc.last = id; beep(640, 0.05, 'triangle', 0.03); return;
+  }
   const ga = Math.atan2((t ? -FX : FX) - B.x, -B.z);   // 상대 골대 쪽으로 살짝 도와줘요
   let df = ga - a; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
   if (Math.abs(df) < 1) a += df * 0.35;

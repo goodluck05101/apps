@@ -287,7 +287,7 @@ export function create(opt) {
   }
 
   // 조작
-  let steer = 0, keyL = 0, keyR = 0, tilt = false, tiltV = 0;
+  let steer = 0, keyL = 0, keyR = 0, tilt = false, tiltV = 0, tiltDeg = 0, roll = 0;
   let rev = 0;
   const ins = [hold(el.querySelector('#r3L'), (v) => (keyL = v)), hold(el.querySelector('#r3R'), (v) => (keyR = v)), hold(el.querySelector('#r3bk'), (v) => (rev = v))];
   const itB = el.querySelector('#r3it');
@@ -295,12 +295,12 @@ export function create(opt) {
   const kb = keyboard((c) => { if (/Left|KeyA/.test(c)) keyL = 1; if (/Right|KeyD/.test(c)) keyR = 1; if (/Down|KeyS/.test(c)) rev = 1; if (c === 'Space') useItem(); },
     (c) => { if (/Left|KeyA/.test(c)) keyL = 0; if (/Right|KeyD/.test(c)) keyR = 0; if (/Down|KeyS/.test(c)) rev = 0; });
   ins.push(kb);
-  const onTilt = (e) => { if (e.gamma == null) return; const g = Math.max(-1, Math.min(1, e.gamma / 32)), a = Math.max(0, (Math.abs(g) - 0.12) / 0.88); tiltV = Math.sign(g) * Math.pow(a, 1.6); };   // 가운데는 둔하게, 많이 기울일수록 크게
+  const onTilt = (e) => { if (e.gamma == null) return; tiltDeg = Math.max(-40, Math.min(40, e.gamma)); const g = Math.max(-1, Math.min(1, e.gamma / 32)), a = Math.max(0, (Math.abs(g) - 0.12) / 0.88); tiltV = Math.sign(g) * Math.pow(a, 1.6); };   // 가운데는 둔하게, 많이 기울일수록 크게
   el.querySelector('#r3tilt').onclick = async () => {
     if (!tilt) {
       try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return; } } catch (e) { return; }
       addEventListener('deviceorientation', onTilt); tilt = true;
-    } else { removeEventListener('deviceorientation', onTilt); tilt = false; tiltV = 0; }
+    } else { removeEventListener('deviceorientation', onTilt); tilt = false; tiltV = 0; tiltDeg = 0; }
     el.querySelector('#r3tilt').textContent = tilt ? '👆 버튼으로 운전' : '📱 기울여서 운전';
     el.querySelector('#r3tilt').classList.toggle('on', tilt);
   };
@@ -448,6 +448,10 @@ export function create(opt) {
     cam.position.copy(camPos);
     look.set(car.x + Math.sin(car.h) * 6, 1.2, car.z + Math.cos(car.h) * 6);
     cam.lookAt(look);
+    // 기울여 운전할 때: 폰을 기운 만큼 화면을 반대로 돌려 길이 늘 수평으로 보여요 (핸들 너머로 보는 느낌)
+    const portrait = !((screen.orientation && screen.orientation.angle) || window.orientation);
+    roll += ((tilt && portrait ? tiltDeg * Math.PI / 180 : 0) - roll) * Math.min(1, dt * 10);
+    if (Math.abs(roll) > 0.002) cam.rotateZ(-roll);
     cam.fov += (((el.clientWidth < el.clientHeight) ? 78 : 62) + (car.boost > 0 ? 10 : 0) - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     if (scene.userData.sun) scene.userData.sun.position.set(car.x, 60, car.z - 700);
 

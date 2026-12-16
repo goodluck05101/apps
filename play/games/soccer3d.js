@@ -3,6 +3,7 @@ import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './ki
 import { makeHero, nameTag } from './br3d.js?v=3';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
+import { tap } from './input.js';
 
 import { FX, FZ, GW, BR, REACH, BAR, socSpawn as spawnAt, socClamp as clampP } from './fields.js?v=3';
 const SPEED = 10.5;
@@ -57,11 +58,32 @@ export function create(opt) {
   noGun(hero); if (mine) scene.add(hero);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.35, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; hero.add(ring);
-  const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0, lock: 0, rs: 0 };
+  const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0, lock: 0, rs: 0, dash: 0, dcd: 0 };
   const R0 = opt.resume; if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
 
   const C = controls(el, kick);
+  // 패스·스피드 버튼 (슛 버튼 위에 세로로)
+  if (!document.getElementById('sc3css')) { const st = document.createElement('style'); st.id = 'sc3css'; st.textContent = `.sc3-b{position:absolute;right:calc(18px + (min(30vw,128px) - min(21vw,86px)) / 2);width:min(21vw,86px);height:min(21vw,86px);border-radius:50%;border:2px solid rgba(255,255,255,.5);color:#fff;font-size:min(5vw,20px);font-weight:900;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}.sc3-b.on{transform:scale(.94)}.sc3-pass{bottom:calc(env(safe-area-inset-bottom,0px) + 34px + min(30vw,128px));background:rgba(34,211,238,.55)}.sc3-run{bottom:calc(env(safe-area-inset-bottom,0px) + 46px + min(30vw,128px) + min(21vw,86px));background:rgba(52,211,153,.55)}.sc3-run i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.5)}.sc3-b span{position:relative}.sc3-run.go{background:rgba(52,211,153,.95);color:#062}@media (orientation:landscape) and (max-height:500px){.sc3-pass{right:calc(30px + min(30vw,128px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}.sc3-run{right:calc(30px + min(30vw,128px));bottom:calc(env(safe-area-inset-bottom,0px) + 34px + min(21vw,86px))}}`; document.head.appendChild(st); }
+  const wrapEl = el.querySelector('.b3-wrap') || el;
+  const passB = document.createElement('button'); passB.className = 'sc3-b sc3-pass'; passB.innerHTML = '<span>패스</span>'; wrapEl.appendChild(passB);
+  const runB = document.createElement('button'); runB.className = 'sc3-b sc3-run'; runB.innerHTML = '<i></i><span>스피드</span>'; wrapEl.appendChild(runB);
+  tap(passB, pass); tap(runB, dash); if (!mine) { passB.style.display = 'none'; runB.style.display = 'none'; }
+  const runFill = runB.querySelector('i');
+  function dash() {
+    if (!mine || ph !== 'play' || over || P.dcd > 0) { beep(220, 0.05, 'sawtooth', 0.03); return; }
+    P.dash = 1.8; P.dcd = 6; beep(880, 0.08, 'triangle', 0.05); vibrate(20);
+  }
+  function pass() {
+    if (!mine || ph !== 'play' || over || P.cd > 0) return;
+    if (!(Math.hypot(shown.x - P.x, shown.z - P.z) < REACH && shown.y < 2)) { beep(220, 0.06, 'sawtooth', 0.03); return; }
+    // 가장 가까운 우리 팀 친구에게 굴려요. 없으면 앞으로 살짝 굴려요
+    const all = opt.others ? opt.others() : {}; let best = null, bd = 1e9;
+    for (const id in all) { if (id === opt.me.id || id === '_b' || opt.teams[id] !== team) continue; const d = (all[id] || [])[2]; if (!d || d.x == null) continue; const L = Math.hypot(d.x - P.x, d.z - P.z); if (L > 2 && L < bd) { bd = L; best = d; } }
+    const a = best ? Math.atan2(best.x - P.x, best.z - P.z) : P.h, dist = best ? bd : 12;
+    P.h = a; P.cd = 0.35; P.kick = 0.2;
+    opt.ev && opt.ev({ kick: +a.toFixed(2), pass: Math.round(dist) }); beep(640, 0.07, 'triangle', 0.05); vibrate(20);
+  }
   let ph = 'wait', tEnd = 0, over = false, B = { x: 0, z: 0, y: 0, vx: 0, vz: 0 }, recv = 0, lastRaw = null, seenGoals = -1, sendT = 0, hudT = 0, gg = 0, own = null;
   const shown = new THREE.Vector3();
   function kick() {
@@ -98,8 +120,9 @@ export function create(opt) {
     if (P.lock > 0) P.lock -= dt;
     const canMove = mine && ph === 'play' && !over && P.lock <= 0;
     const [ix, iz] = C.get(), im = Math.min(1, Math.hypot(ix, iz)); let moving = false;
-    if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; P.x += Math.sin(a) * SPEED * im * dt; P.z += Math.cos(a) * SPEED * im * dt; [P.x, P.z] = clampP(P.x, P.z); }
-    P.cd -= dt; P.kick -= dt;
+    if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * (P.dash > 0 ? 1.55 : 1); P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); }
+    P.cd -= dt; P.kick -= dt; P.dash -= dt; P.dcd -= dt;
+    runB.classList.toggle('go', P.dash > 0); runFill.style.height = P.dash > 0 ? '0' : Math.max(0, Math.min(1, P.dcd / 6)) * 100 + '%';
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);
     if (P.kick > 0) hero.userData.legs[0].rotation.x = -1.1;
@@ -130,6 +153,6 @@ export function create(opt) {
       const w = res.win; T.msg(`${res.sc[0]} : ${res.sc[1]}\n${w < 0 ? '비겼어요' : w === side ? '우리 팀 승리!' : teamName(pair[w]) + ' 승리'}`);
       if (w === side && mine) { T.big('승리!', 'go'); beep(1200, 0.4, 'triangle', 0.08); }
     },
-    destroy() { C.destroy(); S.destroy(); },
+    destroy() { C.destroy(); passB.remove(); runB.remove(); S.destroy(); },
   };
 }
