@@ -117,7 +117,7 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=15', '우리 반 미식축구');
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=16', '우리 반 미식축구');
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=4', '우리 반 땅따먹기');

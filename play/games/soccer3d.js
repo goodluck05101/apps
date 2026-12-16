@@ -78,8 +78,8 @@ export function create(opt) {
   const wrapEl = el.querySelector('.b3-wrap') || el;
   const passB = document.createElement('button'); passB.className = 'sc3-b sc3-pass'; passB.innerHTML = '<span>패스</span>'; wrapEl.appendChild(passB);
   tap(passB, pass); if (!mine) passB.style.display = 'none';
-  // 공을 든 내 폰: 수비가 닿는 거리에 오면 화면 테두리가 빨갛게 깜빡여요
-  const warnEl = document.createElement('div'); warnEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:inherit;box-shadow:inset 0 0 0 6px #ef4444,inset 0 0 36px rgba(239,68,68,.55);opacity:0;transition:opacity .08s'; wrapEl.appendChild(warnEl);
+  // 공을 든 내 폰: 수비가 닿는 거리에 오면 화면 테두리가 주황으로 깜빡여요
+  const warnEl = document.createElement('div'); warnEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:inherit;box-shadow:inset 0 0 0 6px #f97316,inset 0 0 36px rgba(249,115,22,.55);opacity:0;transition:opacity .08s'; wrapEl.appendChild(warnEl);
   // 패스 받을 친구: 내가 보는 쪽에 가까운 우리 팀 친구
   let tgt = null;
   function pickTarget() {
