@@ -40,3 +40,17 @@ button{font:inherit;cursor:pointer}
 body.ingame .top h1{color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 body.ingame .top .thm{display:none}
 body.ingame #view{display:none}
+
+.tkcard{text-align:center;word-break:keep-all}
+.tkcard h2{margin:4px 0 8px}
+.tkq{font-size:18px;font-weight:700;margin:8px 0}
+.tkok{font-size:18px;margin:10px 0;color:var(--mut)}
+.tkme{color:#facc15}
+.tkpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}
+.tkpick button{padding:14px 6px;border-radius:14px;border:1px solid var(--line);background:var(--card2,rgba(255,255,255,.06));color:var(--tx);font-size:16px;font-weight:800}
+.tkpick button:active{transform:scale(.96)}
+.tksec{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:10px;align-items:center}
+.tksee{width:100%}
+.tkrole{border:2px solid var(--c);border-radius:18px;padding:16px;width:100%;display:flex;flex-direction:column;gap:6px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tkrole b{font-size:34px;color:var(--c)}
+.tknote{font-size:15px;color:var(--mut);line-height:1.6}

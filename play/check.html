@@ -50,6 +50,11 @@ function start() {
     for (const p of ph) {
       const g = game || {}, teams = g.teams || {}, me0 = teams[p.id], me = g.pair ? (g.pair && g.pair.includes(me0) ? g.pair.indexOf(me0) : null) : me0, key = g.g + g.round;
       if (key !== p.key) { p.key = key; p.hp = 100; p.dead = 0; p.out = 0; p.shots = 0; p.jp = 0; p.fin = 0; p.stun = 0; if (me != null && g.g === 'soc3d') { const s = socSpawn(me, k(p) >> 1); p.x = s.x; p.z = s.z; } else if (me != null && g.g === 'paint3d') { const s = paintSpawn(me, g.nt || 2, k(p)); p.x = s.x; p.z = s.z; p.a = Math.random() * 6; p.bt = 3 + Math.random() * 3; } else if (me != null && g.g !== 'jam') { const s = spawn(g.g === 'hide3d' ? (me === g.hideTeam ? 0 : 1) : me, g.g === 'hide3d' ? 2 : (g.nt || 2), k(p)); p.x = s.x; p.z = s.z; } }
+      if (g.g === 'mafia' || g.g === 'liar') {   // 말 게임: 단계마다 아무나 골라요
+        const sk = g.round + g.ph + (g.day || ''), pool = (g.g === 'mafia' ? g.alive : g.order) || [];
+        if (doAct && p.sk !== sk && (g.ph === 'night' || g.ph === 'vote') && pool.includes(p.id)) { p.sk = sk; const o = pool.filter((x) => x !== p.id); if (o.length) { const t = pick(o); p.net.send({ t: 'ev', d: g.ph === 'vote' ? { vote: t } : { pick: t } }); log(p.n + ' ' + g.ph + ' 고름', 'ok'); } }
+        continue;
+      }
       if (g.g === 'race3d' || !g.g) {
         if (g.ph === 'race' && !p.fin) {
           if (!p.t0) p.t0 = now;

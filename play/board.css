@@ -85,3 +85,14 @@ body.board{overflow:hidden}
 .rjq span{display:block;color:#111;font-size:12px;font-weight:800;margin-top:4px;word-break:keep-all}
 .rjq.big{width:min(62vh,440px);left:50%;bottom:50%;transform:translate(-50%,50%)}.rjq.big span{font-size:20px}
 .rjq[hidden]{display:none}
+
+.gcard.mf{--gc:#ef4444}.gcard.lr{--gc:#22d3ee}
+.tk{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;overflow:auto;word-break:keep-all}
+.tkh{font-size:clamp(28px,4vw,48px);font-weight:900;margin:0}
+.tkbig{font-size:clamp(30px,5vw,64px);font-weight:900;margin:6px 0;line-height:1.25}
+.tkcur{color:#facc15;text-shadow:0 0 30px rgba(250,204,21,.5);font-size:clamp(48px,9vw,110px)}
+.tkp{font-size:clamp(18px,2.2vw,26px);color:var(--mut);margin:4px 0}
+.tkwho{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.tkwho span{padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-weight:700}
+.tkwho span.off{opacity:.35;text-decoration:line-through}
+#tkb .reslist{width:min(100%,900px)}

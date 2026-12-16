@@ -1,6 +1,6 @@
 // 학생 폰: 들어오기 → 기다리기 → 칠판이 고른 게임을 내 폰에서
 import { Net, makeId, nameId } from './net.js?v=4';
-import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime } from './common.js';
+import { $, esc, carSvg, CARS, themeDots, theme, setTheme, beep, fmtTime, vibrate } from './common.js';
 import { TEAMS } from './games/arena.js';
 
 const Q = new URLSearchParams(location.search);
@@ -79,14 +79,14 @@ function waitView() {
     <button class="bt" id="edit" style="margin-top:16px">이름·차 바꾸기</button>
   </div></div>`;
   $('#edit').onclick = () => { net && net.close(); net = null; joinView(); };
-  $('#back').onclick = () => { if (game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show'].includes(game.ph)) { gameKey = ''; setGame(game); } };
+  $('#back').onclick = () => { if (game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show', 'role', 'night', 'day', 'vote', 'out', 'word', 'talk', 'guess'].includes(game.ph)) { gameKey = ''; setGame(game); } };
   waitInfo();
 }
 function waitInfo() {
   const w = $('#who'); if (!w) return;
   w.innerHTML = list.length ? list.map(([id, n, c]) => `<span class="chip">${carSvg(c, 24)}${esc(n)}</span>`).join('') : '';
   if (game && game.ph === 'end' && game.res) $('#wmsg').innerHTML = resultsHtml(game.res);
-  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show'].includes(game.ph) && !solo));
+  const bk = $('#back'); if (bk) bk.classList.toggle('hide', !(game && ['race', 'count', 'fight', 'hide', 'seek', 'run', 'play', 'show', 'role', 'night', 'day', 'vote', 'out', 'word', 'talk', 'guess'].includes(game.ph) && !solo));
 }
 function resultsHtml(res) {
   if (game && (game.g === 'hide3d' || game.g === 'jam' || game.g === 'soc3d' || game.g === 'paint3d' || game.g === 'boss3d')) return '<b style="font-size:20px;color:var(--tx)">이번 판 끝!</b><br>칠판에서 점수를 봐요.';
@@ -116,6 +116,7 @@ function setGame(g) {
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
   if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=9', '우리 반 축구');
+  if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=4', '우리 반 땅따먹기');
   if (g.g === 'boss3d') return team3d(g, 'boss3d', './games/boss3d.js?v=2', '우리 반 레이드 보스전');
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
@@ -275,3 +276,63 @@ $('#exit').onclick = () => {
 addEventListener('theme', () => { if (solo && G) startSolo(); });
 
 if (me.n && (room || solo) && !Q.has('edit')) connect(); else joinView();
+
+// ── 말로 하는 게임: 마피아·라이어. 폰엔 내 비밀과 투표만 나와요 ──
+const MF_ROLE = { m: ['마피아', '#ef4444', '밤마다 동료와 함께 잡을 친구를 골라요. 들키지 않게 시민인 척해요.'], p: ['경찰', '#3b82f6', '밤마다 한 명을 골라 마피아인지 알아봐요.'], d: ['의사', '#22c55e', '밤마다 한 명을 골라 지켜요. 나를 골라도 돼요.'], c: ['시민', '#eab308', '낮에 이야기를 잘 듣고 마피아를 찾아 투표해요.'] };
+let TK = null;   // { key, sec: 내 비밀, pick: {단계: 고른 친구}, show }
+function talkGame(g) {
+  const key = g.g + ':' + g.round;
+  if (!TK || TK.key !== key) {
+    stopGame(); gameKey = key; TK = { key, sec: null, pick: {}, show: false, notes: [] };
+    G = { destroy() { TK = null; }, message() {}, onTo(d) { if (!TK) return; if (d.role || d.w || d.liar) TK.sec = d; if (d.chk) TK.notes.push(`${d.chk[0]}은(는) ${d.chk[1] ? '마피아예요!' : '마피아가 아니에요.'}`); if (d.mk) TK.notes.push(`${d.mk[0]}이(가) ${d.mk[1]}을(를) 골랐어요.`); if (d.role || d.w || d.liar) vibrate(40); talkDraw(game); } };
+    $('#ttl').textContent = g.g === 'mafia' ? '마피아' : '라이어 게임';
+  }
+  if (!TK.sec) net && net.send({ t: 'ev', d: { need: 1 } });
+  talkDraw(g);
+}
+function talkDraw(g) {
+  if (!TK || !g) return;
+  const S = TK.sec, nm = (id) => esc((g.names || {})[id] || '친구'), stepKey = g.ph + (g.day || '');
+  const secret = () => {
+    if (!S) return '<p class="mut">내 비밀을 받는 중이에요…</p>';
+    if (!TK.show) return '<button class="bt big tksee" id="tks">눌러서 몰래 보기</button>';
+    let h;
+    if (g.g === 'mafia') { const r = MF_ROLE[S.role]; h = `<div class="tkrole" style="--c:${r[1]}"><b>${r[0]}</b><span>${r[2]}</span>${S.mates && S.mates.length ? `<span>같은 편: ${S.mates.map(esc).join(', ')}</span>` : ''}</div>`; }
+    else h = S.liar ? `<div class="tkrole" style="--c:#ef4444"><b>라이어</b><span>주제는 ${esc(S.topic)}. 제시어를 아는 척해요.</span></div>` : `<div class="tkrole" style="--c:#22d3ee"><b>${esc(S.w)}</b><span>주제: ${esc(S.topic)}</span></div>`;
+    return h + '<button class="bt" id="tks">가리기</button>';
+  };
+  const pickList = (ids, label) => {
+    const done = TK.pick[stepKey];
+    if (done) return `<p class="tkok">${esc(label.done)}: <b>${nm(done)}</b></p>`;
+    return `<p class="tkq">${label.q}</p><div class="tkpick">${ids.map((id) => `<button data-id="${esc(id)}">${nm(id)}</button>`).join('')}</div>`;
+  };
+  const alive = g.alive || [], amIn = g.g === 'mafia' ? alive.includes(me.id) : (g.order || []).includes(me.id);
+  let body = '';
+  if (g.g === 'mafia') {
+    const r = S && S.role;
+    if (g.ph === 'end') { const w = g.res && g.res.win; body = `<h2>${w === 'm' ? '마피아 승리!' : '시민 승리!'}</h2><p class="mut">칠판에서 모두의 역할을 봐요.</p>`; }
+    else if (!amIn && g.ph !== 'role') body = '<h2>탈락했어요</h2><p class="mut">조용히 구경해요. 역할은 말하지 않아요.</p>';
+    else if (g.ph === 'role') body = '<h2>내 역할을 몰래 봐요</h2><p class="mut">아무에게도 보여 주지 않아요.</p>';
+    else if (g.ph === 'night') {
+      const q = { m: '잡을 친구를 골라요', p: '조사할 친구를 골라요', d: '지킬 친구를 골라요', c: '마피아 같은 친구를 골라요' }[r || 'c'];
+      const ids = alive.filter((id) => (r === 'm' || r === 'p' ? id !== me.id : true));
+      body = `<h2>밤이에요</h2>${pickList(ids, { q, done: '골랐어요' })}`;
+    } else if (g.ph === 'day') body = `<h2>낮이에요</h2><p class="tkq">${g.news && g.news.dead ? esc(g.news.dead) + '이(가) 밤에 잡혔어요.' : '밤에 아무도 잡히지 않았어요.'}</p><p class="mut">말로 이야기해요.</p>`;
+    else if (g.ph === 'vote') body = `<h2>투표해요</h2>${pickList(alive.filter((id) => id !== me.id), { q: '마피아 같은 친구를 골라요', done: '투표했어요' })}`;
+    else if (g.ph === 'out') body = `<h2>투표 결과</h2><p class="tkq">${g.out && g.out.n ? esc(g.out.n) + ' 탈락. ' + (g.out.m ? '마피아였어요!' : '마피아가 아니었어요.') : '아무도 나가지 않아요.'}</p>`;
+  } else {
+    const order = g.order || [];
+    if (g.ph === 'word') body = '<h2>제시어를 몰래 봐요</h2><p class="mut">칠판 순서대로 한 마디씩 말해요.</p>';
+    else if (g.ph === 'talk') { const cur = order[g.idx]; body = cur === me.id ? '<h2 class="tkme">내 차례예요!</h2><p class="mut">제시어를 한 마디로 말해요.</p>' : `<h2>${nm(cur)} 차례</h2><p class="mut">잘 듣고 라이어를 찾아요.</p>`; }
+    else if (g.ph === 'vote') body = amIn ? `<h2>투표해요</h2>${pickList(order.filter((id) => id !== me.id), { q: '라이어 같은 친구를 골라요', done: '투표했어요' })}` : '<h2>투표 중이에요</h2>';
+    else if (g.ph === 'guess') body = `<h2>뽑힌 친구</h2><p class="tkq">${(g.picked || []).map(esc).join(', ')}</p><p class="mut">${S && S.liar && (g.picked || []).includes(me.n) ? '라이어로 뽑혔어요! 제시어를 말로 맞혀요.' : '라이어가 제시어를 맞히는지 들어요.'}</p>`;
+    else if (g.ph === 'end') { const R = g.res || {}; body = `<h2>${R.win === 'c' ? '시민 승리!' : '라이어 승리!'}</h2><p class="tkq">제시어: <b>${esc(R.word || '')}</b></p><p class="mut">라이어: ${(R.liars || []).map(esc).join(', ')}</p>`; }
+  }
+  const notes = g.g === 'mafia' && TK.notes.length && TK.show ? `<div class="tknote">${TK.notes.slice(-4).map(esc).join('<br>')}</div>` : '';
+  view.innerHTML = `<div class="wrap"><div class="card tkcard">${body}<div class="tksec">${secret()}${notes}</div></div></div>`;
+  const sb = $('#tks'); if (sb) sb.onclick = () => { TK.show = !TK.show; beep(600, 0.04); talkDraw(game); };
+  view.querySelectorAll('.tkpick button').forEach((b) => (b.onclick = () => {
+    if (TK.pick[stepKey]) return; TK.pick[stepKey] = b.dataset.id; beep(760, 0.06); vibrate(20);
+    net && net.send({ t: 'ev', d: g.ph === 'vote' ? { vote: b.dataset.id } : { pick: b.dataset.id } }); talkDraw(game);
+  }));
+}

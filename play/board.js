@@ -26,6 +26,8 @@ const JAM_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84
 const BR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0f3d"/><stop offset="1" stop-color="#3a1d6e"/></linearGradient></defs><rect width="84" height="84" fill="url(#bg1)"/><circle cx="42" cy="50" r="30" fill="none" stroke="#ff3df2" stroke-width="3" stroke-dasharray="5 4"/><ellipse cx="42" cy="62" rx="34" ry="10" fill="#22d3ee" opacity=".25"/><g transform="translate(24 26)"><circle cx="8" cy="6" r="6" fill="#ef4444"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#ef4444"/><rect x="12" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><g transform="translate(46 26)"><circle cx="8" cy="6" r="6" fill="#3b82f6"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#3b82f6"/><rect x="-5" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><path d="M36 44h12" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
 const SOC_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#14532d"/><rect x="0" y="0" width="14" height="84" fill="#166534"/><rect x="28" y="0" width="14" height="84" fill="#166534"/><rect x="56" y="0" width="14" height="84" fill="#166534"/><rect x="6" y="14" width="72" height="56" fill="none" stroke="#fff" stroke-width="2"/><path d="M42 14v56" stroke="#fff" stroke-width="2"/><circle cx="42" cy="42" r="9" fill="none" stroke="#fff" stroke-width="2"/><rect x="2" y="32" width="4" height="20" fill="#ef4444"/><rect x="78" y="32" width="4" height="20" fill="#3b82f6"/><circle cx="54" cy="46" r="6" fill="#fff" stroke="#111" stroke-width="1.5"/><path d="M51 43l3 2 3-2M54 45v4" stroke="#111" stroke-width="1.2" fill="none"/></svg>`;
 const PAINT_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><g opacity=".95"><rect x="6" y="6" width="18" height="18" fill="#ef4444"/><rect x="24" y="6" width="18" height="18" fill="#ef4444"/><rect x="6" y="24" width="18" height="18" fill="#ef4444"/><rect x="42" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="42" width="18" height="18" fill="#3b82f6"/><rect x="60" y="60" width="18" height="18" fill="#3b82f6"/><rect x="42" y="60" width="18" height="18" fill="#3b82f6"/><rect x="60" y="24" width="18" height="18" fill="#22c55e"/><rect x="6" y="60" width="18" height="18" fill="#facc15"/></g><circle cx="38" cy="38" r="12" fill="#ef4444" opacity=".55"/><circle cx="38" cy="38" r="6" fill="#fff"/></svg>`;
+const MF_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#111827"/><circle cx="62" cy="20" r="10" fill="#fde68a"/><circle cx="66" cy="17" r="9" fill="#111827"/><path d="M14 74c0-16 12-26 28-26s28 10 28 26z" fill="#1f2937"/><circle cx="42" cy="36" r="13" fill="#374151"/><path d="M24 32h36l-5-12H29z" fill="#0b0f19"/><rect x="20" y="31" width="44" height="4" rx="2" fill="#0b0f19"/><rect x="33" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/><rect x="45" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/></svg>`;
+const LR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><rect x="10" y="16" width="40" height="28" rx="10" fill="#22d3ee"/><path d="M20 44l-4 10 12-10z" fill="#22d3ee"/><rect x="34" y="34" width="40" height="28" rx="10" fill="#facc15"/><path d="M64 62l4 10-12-10z" fill="#facc15"/><text x="30" y="36" font-size="18" font-weight="900" text-anchor="middle" fill="#0b1020">?</text><text x="54" y="54" font-size="16" font-weight="900" text-anchor="middle" fill="#0b1020">!</text></svg>`;
 const BOSS_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1b0f3d"/><ellipse cx="42" cy="74" rx="34" ry="7" fill="#22d3ee" opacity=".25"/><circle cx="42" cy="40" r="22" fill="#6d28d9"/><path d="M26 24l-6-12 12 7zM58 24l6-12-12 7z" fill="#fde68a"/><circle cx="34" cy="36" r="5" fill="#fff"/><circle cx="50" cy="36" r="5" fill="#fff"/><circle cx="34" cy="37" r="2.4" fill="#ef4444"/><circle cx="50" cy="37" r="2.4" fill="#ef4444"/><path d="M33 50q9 -6 18 0" stroke="#111" stroke-width="3" fill="none"/><circle cx="42" cy="40" r="32" fill="none" stroke="#ff3df2" stroke-width="2" stroke-dasharray="4 4"/><path d="M8 70l14-10M76 70l-14-10" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
@@ -50,6 +52,8 @@ function onEv(m) {
   if (game.g === 'soc3d') return scEv(m);
   if (game.g === 'paint3d') return ptEv(m);
   if (game.g === 'boss3d') return bsEv(m);
+  if (game.g === 'mafia') return mfEv(m);
+  if (game.g === 'liar') return lrEv(m);
   if (m.d && m.d.fin && game.ph === 'race' && !fins.find((f) => f[0] === m.id)) {
     fins.push([m.id, m.n, m.c, m.d.fin]);
     beep(1000 + fins.length * 40, 0.12, 'triangle');
@@ -157,6 +161,25 @@ function lobby() {
         </div>
         <button class="bt main big" id="startBs">시작</button>
       </div>
+      <div class="gcard mf">
+        <div class="ic">${MF_SVG}</div>
+        <div style="flex:1">
+          <h3>마피아 <small>반 전체</small></h3>
+          <div class="mut">폰에 내 역할만 몰래 나와요. 칠판이 밤과 낮을 진행하고, 토론은 말로, 투표는 폰으로 해요.</div>
+          <div class="seg" id="mft">${[[60, '토론 1분'], [120, '토론 2분'], [180, '토론 3분']].map(([n, t]) => `<button data-n="${n}" class="${n === mfTalk ? 'on' : ''}">${t}</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startMf">시작</button>
+      </div>
+      <div class="gcard lr">
+        <div class="ic">${LR_SVG}</div>
+        <div style="flex:1">
+          <h3>라이어 게임 <small>반 전체</small></h3>
+          <div class="mut">폰에 제시어가 나오고 라이어만 몰라요. 칠판 순서대로 한 마디씩 말하고, 투표는 폰으로 해요.</div>
+          <div class="seg" id="lrt">${['랜덤', ...Object.keys(lrTopics())].map((t) => `<button data-t="${esc(t)}" class="${t === lrTopic ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
+          <button class="bt" id="lrw" style="margin-top:6px">단어 넣기</button>
+        </div>
+        <button class="bt main big" id="startLr">시작</button>
+      </div>
       </div>
   </div>`;
   $('#laps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; laps = +b.dataset.n; localStorage.setItem('cg_laps', laps); [...$('#laps').children].forEach((x) => x.classList.toggle('on', x === b)); };
@@ -166,8 +189,11 @@ function lobby() {
   seg('#hsmin', 'cg_hssec', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
   $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = startBs;
-  seg('#bnt', 'cg_bnt', (n) => (bNt = n));
-  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', tour: '.gcard.sc' }[Q.get('g')];
+  seg('#bnt', 'cg_bnt', (n) => (bNt = n)); seg('#mft', 'cg_mft', (n) => (mfTalk = n));
+  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr;
+  $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
+  $('#lrw').onclick = () => { const v = prompt('라이어 게임에 쓸 단어를 쉼표로 나눠 넣어요. (예: 무지개, 눈사람, 운동회)', localStorage.getItem('cg_lrw') || ''); if (v == null) return; localStorage.setItem('cg_lrw', v); if (v.trim()) lrTopic = '선생님 단어', localStorage.setItem('cg_lrt', lrTopic); lobby(); };
+  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', tour: '.gcard.sc', mafia: '.gcard.mf', liar: '.gcard.lr' }[Q.get('g')];
   if (pick) $('.glist').insertBefore($(pick), $('.glist').firstChild);
   lobbyWho();
   if (game.ph !== 'lobby') setG({ g: game.g || 'race3d', ph: 'lobby', round: game.round }, true);
@@ -1011,3 +1037,184 @@ function endBs(dead) {
   $('#home').onclick = lobby;
 }
 
+// ───────── 말로 하는 게임: 마피아·라이어 (폰엔 내 비밀만, 칠판이 진행해요) ─────────
+const MF_ROLE = { m: ['마피아', '#ef4444'], p: ['경찰', '#3b82f6'], d: ['의사', '#22c55e'], c: ['시민', '#eab308'] };
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let tk = null, tkT = 0;   // 지금 하는 말 게임
+function tkName(id) { return (tk && tk.names[id]) || nameOf(id); }
+function tkTimer(sec) { tk.tEnd = sec ? performance.now() + sec * 1000 : 0; }
+function tkLoop(draw) { cancelAnimationFrame(raf); clearInterval(tkT); tkT = setInterval(() => { if (!tk || (page !== 'mf' && page !== 'lr')) { tk = null; return clearInterval(tkT); } const left = tk.tEnd ? Math.max(0, (tk.tEnd - performance.now()) / 1000) : null; const el = $('#tkt'); if (el) el.textContent = left == null ? '' : fmtClock(left); if (left === 0 && tk.onTime) { const f = tk.onTime; tk.onTime = null; f(); } draw(); }, 300); }
+function tkTally(votes, pool) {
+  const c = {}; for (const v of Object.values(votes)) if (pool.includes(v)) c[v] = (c[v] || 0) + 1;
+  return shuffle(Object.keys(c)).sort((a, b) => c[b] - c[a]).map((id) => [id, c[id]]);
+}
+function tkChips(ids, dead) { return `<div class="tkwho">${ids.map((id) => `<span class="${dead && dead.has(id) ? 'off' : ''}">${esc(tkName(id))}</span>`).join('')}</div>`; }
+function tkShell(title, body, btns) {
+  view.innerHTML = `<div class="bwrap res"><div class="panel tk"><div class="timer" id="tkt"></div><h2 class="tkh">${title}</h2><div id="tkb">${body}</div>
+    <div class="btns">${btns}<button class="bt big" id="tkq">그만하기</button></div></div></div>`;
+  $('#tkq').onclick = () => { if (confirm('이 게임을 그만할까요?')) { clearInterval(tkT); tk = null; lobby(); } };
+}
+
+// ── 마피아 ──
+let mfTalk = +(localStorage.getItem('cg_mft') || 120);
+function startMf() {
+  if (list.length < 4) { alert('네 명 넘게 들어와야 해요.'); return; }
+  const ids = shuffle(list.map((p) => p[0])), n = ids.length, nm = Math.max(1, Math.floor((n + 1) / 6));
+  const roles = {}; ids.forEach((id, i) => (roles[id] = i < nm ? 'm' : i === nm ? 'p' : i === nm + 1 && n >= 6 ? 'd' : 'c'));
+  tk = { g: 'mafia', roles, names: Object.fromEntries(list.map((p) => [p[0], p[1]])), dead: new Set(), day: 0, ph: 'role', act: {}, votes: {}, news: null, out: null };
+  page = 'mf'; setG({ g: 'mafia', ph: 'role', round: (game.round || 0) + 1, names: tk.names, alive: ids, nm }, true);
+  ids.forEach(mfTo); beep(520, 0.12);
+  tkTimer(15); tk.onTime = () => mfGo('night'); mfDraw(1);
+  tkLoop(() => mfDraw());
+}
+function mfAlive() { return Object.keys(tk.roles).filter((id) => !tk.dead.has(id)); }
+function mfTo(id) {
+  const r = tk.roles[id]; if (!r) return;
+  send({ t: 'to', id, d: { role: r, mates: r === 'm' ? Object.keys(tk.roles).filter((x) => tk.roles[x] === 'm' && x !== id).map(tkName) : null } });
+}
+function mfPub(extra) { setG({ ...game, ph: tk.ph, day: tk.day, alive: mfAlive(), news: tk.news, out: tk.out, ...extra }); }
+function mfGo(ph) {
+  tk.ph = ph; tk.act = {}; tk.votes = {};
+  if (ph === 'night') { tk.day++; tk.news = null; tk.out = null; tkTimer(45); tk.onTime = mfDawn; beep(300, 0.3, 'sine'); }
+  else if (ph === 'day') { tkTimer(mfTalk); tk.onTime = () => mfGo('vote'); beep(900, 0.2, 'triangle'); }
+  else if (ph === 'vote') { tkTimer(40); tk.onTime = mfJudge; beep(700, 0.15); }
+  else if (ph === 'out') { tkTimer(8); tk.onTime = () => mfGo('night'); }
+  mfPub(); mfDraw(1);
+}
+function mfWin() {
+  const a = mfAlive(), m = a.filter((id) => tk.roles[id] === 'm').length;
+  return m === 0 ? 'c' : m >= a.length - m ? 'm' : null;
+}
+function mfDawn() {
+  if (tk.ph !== 'night') return;
+  const kills = {}; for (const id in tk.act) if (tk.act[id].kill) kills[id] = tk.act[id].kill;
+  const top = tkTally(kills, mfAlive())[0], save = Object.values(tk.act).find((a) => a.save);
+  const victim = top && top[0];
+  if (victim && !(save && save.save === victim)) { tk.dead.add(victim); tk.news = { dead: tkName(victim) }; }
+  else tk.news = { dead: null, saved: !!victim };
+  const w = mfWin(); if (w) return mfEnd(w);
+  mfGo('day');
+}
+function mfJudge() {
+  if (tk.ph !== 'vote') return;
+  const t = tkTally(tk.votes, mfAlive());
+  if (!t.length || (t[1] && t[1][1] === t[0][1])) tk.out = { id: null };
+  else { const id = t[0][0]; tk.dead.add(id); tk.out = { n: tkName(id), m: tk.roles[id] === 'm' ? 1 : 0, v: t[0][1] }; }
+  const w = mfWin(); if (w) return mfEnd(w);
+  mfGo('out');
+}
+function mfEnd(w) {
+  tk.ph = 'end'; tkTimer(0);
+  setG({ ...game, ph: 'end', alive: mfAlive(), news: tk.news, out: tk.out, res: { win: w, roles: tk.roles } });
+  beep(1200, 0.4, 'triangle'); mfDraw(1);
+}
+function mfEv(m) {
+  if (!tk || tk.g !== 'mafia') return;
+  const id = m.id, d = m.d || {}, alive = mfAlive();
+  if (d.need) return mfTo(id);
+  if (!alive.includes(id)) return;
+  if (tk.ph === 'night' && d.pick && alive.includes(d.pick)) {
+    const r = tk.roles[id], a = (tk.act[id] = {});
+    if (r === 'm' && tk.roles[d.pick] !== 'm') { a.kill = d.pick; for (const x of alive) if (x !== id && tk.roles[x] === 'm') send({ t: 'to', id: x, d: { mk: [tkName(id), tkName(d.pick)] } }); }
+    else if (r === 'd') a.save = d.pick;
+    else if (r === 'p' && d.pick !== id) send({ t: 'to', id, d: { chk: [tkName(d.pick), tk.roles[d.pick] === 'm' ? 1 : 0] } });
+    if (alive.every((x) => tk.act[x])) { tkTimer(2); tk.onTime = mfDawn; }
+  } else if (tk.ph === 'vote' && d.vote && alive.includes(d.vote)) {
+    tk.votes[id] = d.vote;
+    if (alive.every((x) => tk.votes[x])) { tkTimer(2); tk.onTime = mfJudge; }
+  }
+}
+function mfDraw(full) {
+  if (!tk || tk.g !== 'mafia' || page !== 'mf') return;
+  const alive = mfAlive(), all = Object.keys(tk.roles), nm = all.filter((id) => tk.roles[id] === 'm').length;
+  const cnt = tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0;
+  if (!full) { const c = $('#tkc'); if (c) c.textContent = cnt + ' / ' + alive.length; return; }
+  $('#ttl').textContent = '마피아';
+  const B = {
+    role: ['폰에서 내 역할을 몰래 봐요', `<p class="tkbig">마피아 ${nm}명이 숨어 있어요</p><p class="tkp">역할은 아무에게도 말하지 않아요.</p>`, '<button class="bt main big" id="tkn">밤으로</button>'],
+    night: [`${tk.day}번째 밤`, `<p class="tkbig">모두 폰을 가리고 한 명씩 골라요</p><p class="tkp">말은 하지 않아요. 고른 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">아침으로</button>'],
+    day: [`${tk.day}번째 낮`, `<p class="tkbig">${tk.news && tk.news.dead ? esc(tk.news.dead) + '이(가) 밤에 잡혔어요' : tk.news && tk.news.saved ? '의사가 친구를 살렸어요' : '밤에 아무도 잡히지 않았어요'}</p><p class="tkp">누가 마피아일지 말로 이야기해요.</p>`, '<button class="bt main big" id="tkn">투표하기</button>'],
+    vote: ['투표 시간', `<p class="tkbig">폰에서 마피아 같은 친구를 골라요</p><p class="tkp">투표한 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">투표 마치기</button>'],
+    out: ['투표 결과', `<p class="tkbig">${tk.out && tk.out.n ? `${esc(tk.out.n)} 탈락 · ${tk.out.m ? '<b style="color:#ef4444">마피아였어요!</b>' : '마피아가 아니었어요'}` : '표가 같아서 아무도 나가지 않아요'}</p>`, '<button class="bt main big" id="tkn">밤으로</button>'],
+    end: [tk.ph === 'end' && game.res && game.res.win === 'm' ? '마피아 승리!' : '시민 승리!', `<div class="reslist">${all.map((id) => { const r = MF_ROLE[tk.roles[id]]; return `<div class="tcard" style="--c:${r[1]}"><b>${esc(tkName(id))}</b><span>${r[0]}${tk.dead.has(id) ? ' · 탈락' : ''}</span></div>`; }).join('')}</div>`, '<button class="bt main big" id="tkn">한 판 더</button><button class="bt big" id="tkh">처음으로</button>'],
+  }[tk.ph];
+  tkShell(B[0], B[1] + (tk.ph !== 'end' ? tkChips(all, tk.dead) : ''), B[2]);
+  const nx = { role: () => mfGo('night'), night: mfDawn, day: () => mfGo('vote'), vote: mfJudge, out: () => mfGo('night'), end: () => { lobby(); startMf(); } }[tk.ph];
+  $('#tkn').onclick = nx; if ($('#tkh')) $('#tkh').onclick = () => { clearInterval(tkT); tk = null; lobby(); };
+}
+
+// ── 라이어 ──
+const LR_WORDS = {
+  음식: '김밥 떡볶이 라면 피자 치킨 짜장면 비빔밥 햄버거 불고기 김치찌개 삼겹살 돈가스 초밥 만두 냉면 떡국 핫도그 붕어빵 아이스크림 케이크',
+  동물: '사자 호랑이 코끼리 기린 펭귄 토끼 고양이 강아지 판다 원숭이 돌고래 상어 거북이 개구리 독수리 다람쥐 하마 캥거루 낙타 부엉이',
+  장소: '학교 병원 도서관 놀이공원 수영장 바닷가 영화관 편의점 공항 지하철 캠핑장 미용실 박물관 동물원 체육관 식당 경찰서 우체국 마트 빵집',
+  직업: '선생님 의사 소방관 경찰관 요리사 가수 운동선수 유튜버 과학자 비행기 조종사 간호사 농부 화가 우주비행사 미용사 택배 기사 수의사 프로게이머 제빵사 마술사',
+  운동: '축구 농구 야구 배구 수영 태권도 줄넘기 피구 배드민턴 탁구 스키 스케이트 달리기 자전거 볼링 골프 씨름 발야구 테니스 체조',
+  물건: '연필 지우개 우산 시계 안경 가위 휴대폰 냉장고 칫솔 거울 의자 가방 운동화 모자 책상 리모컨 선풍기 이어폰 공책 자',
+};
+function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean); const t = { ...LR_WORDS }; if (my.length >= 2) t['선생님 단어'] = my; return t; }
+const lrList = (v) => (Array.isArray(v) ? v : v.split(' '));
+let lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
+function startLr() {
+  if (list.length < 3) { alert('세 명 넘게 들어와야 해요.'); return; }
+  const T = lrTopics(), keys = Object.keys(T), topic = T[lrTopic] ? lrTopic : keys[Math.floor(Math.random() * keys.length)];
+  const words = lrList(T[topic]), word = words[Math.floor(Math.random() * words.length)];
+  const ids = shuffle(list.map((p) => p[0])), n = ids.length, nl = n < 9 ? 1 : n < 18 ? 2 : 3;
+  tk = { g: 'liar', topic, word, liars: new Set(ids.slice(0, nl)), order: shuffle(ids.slice()), idx: 0, names: Object.fromEntries(list.map((p) => [p[0], p[1]])), ph: 'word', votes: {}, picked: [], ok: {} };
+  page = 'lr'; setG({ g: 'liar', ph: 'word', round: (game.round || 0) + 1, topic, nl, names: tk.names, order: tk.order, idx: 0 }, true);
+  ids.forEach(lrTo); beep(520, 0.12);
+  tkTimer(12); tk.onTime = () => lrGo('talk'); lrDraw(1);
+  tkLoop(() => lrDraw());
+}
+function lrTo(id) { if (tk.names[id]) send({ t: 'to', id, d: tk.liars.has(id) ? { liar: 1, topic: tk.topic } : { w: tk.word, topic: tk.topic } }); }
+function lrGo(ph) {
+  tk.ph = ph;
+  if (ph === 'talk') { tk.idx = 0; tkTimer(10); tk.onTime = lrNext; }
+  else if (ph === 'vote') { tk.votes = {}; tkTimer(45); tk.onTime = lrJudge; beep(700, 0.15); }
+  else tkTimer(0);
+  setG({ ...game, ph, idx: tk.idx, picked: tk.picked.map(tkName), ...(ph === 'end' ? { res: { ...lrResult(), word: tk.word, liars: [...tk.liars].map(tkName) } } : {}) }); lrDraw(1);
+}
+function lrNext() {
+  if (tk.ph !== 'talk') return;
+  tk.idx++; beep(660, 0.06);
+  if (tk.idx >= tk.order.length) return lrGo('vote');
+  tkTimer(10); tk.onTime = lrNext; setG({ ...game, idx: tk.idx }); lrDraw(1);
+}
+function lrJudge() {
+  if (tk.ph !== 'vote') return;
+  tk.picked = tkTally(tk.votes, tk.order).slice(0, tk.liars.size).map((x) => x[0]);
+  lrGo(tk.picked.some((id) => tk.liars.has(id)) ? 'guess' : 'end');
+}
+function lrEv(m) {
+  if (!tk || tk.g !== 'liar') return;
+  const id = m.id, d = m.d || {};
+  if (d.need) return lrTo(id);
+  if (tk.ph === 'vote' && d.vote && d.vote !== id && tk.names[d.vote] && tk.names[id]) {
+    tk.votes[id] = d.vote; lrDraw();
+    const here = tk.order.filter((x) => list.some((p) => p[0] === x));
+    if (here.every((x) => tk.votes[x])) { tkTimer(2); tk.onTime = lrJudge; }
+  }
+}
+function lrResult() {
+  const caught = tk.picked.filter((id) => tk.liars.has(id)), guessed = caught.some((id) => tk.ok[id] === 1);
+  return { caught, win: caught.length >= Math.ceil(tk.liars.size / 2) && !guessed ? 'c' : 'l', guessed };
+}
+function lrDraw(full) {
+  if (!tk || tk.g !== 'liar' || page !== 'lr') return;
+  if (!full) { const c = $('#tkc'); if (c) c.textContent = Object.keys(tk.votes).length + ' / ' + tk.order.length; return; }
+  $('#ttl').textContent = '라이어 게임';
+  const nl = tk.liars.size, cur = tk.order[tk.idx];
+  let B;
+  if (tk.ph === 'word') B = [`주제: ${esc(tk.topic)}`, `<p class="tkbig">폰에서 제시어를 몰래 봐요</p><p class="tkp">라이어 ${nl}명은 제시어를 몰라요. 들키지 않게 말해요.</p>`, '<button class="bt main big" id="tkn">말하기 시작</button>'];
+  else if (tk.ph === 'talk') B = [`주제: ${esc(tk.topic)}`, `<p class="tkp">지금 말할 차례</p><p class="tkbig tkcur">${esc(tkName(cur))}</p><p class="tkp">제시어를 한 마디로 설명해요. 다음: ${tk.order.slice(tk.idx + 1, tk.idx + 4).map((id) => esc(tkName(id))).join(', ') || '없음'}</p>`, '<button class="bt main big" id="tkn">다음 사람</button><button class="bt big" id="tkv">바로 투표</button>'];
+  else if (tk.ph === 'vote') B = ['투표 시간', `<p class="tkbig">폰에서 라이어 같은 친구를 골라요</p><p class="tkp">투표한 친구 <b id="tkc">${Object.keys(tk.votes).length} / ${tk.order.length}</b> · 가장 많이 뽑힌 ${nl}명을 확인해요</p>`, '<button class="bt main big" id="tkn">투표 마치기</button>'];
+  else if (tk.ph === 'guess') B = ['뽑힌 친구', `<div class="reslist">${tk.picked.map((id) => tk.liars.has(id)
+    ? `<div class="tcard" style="--c:#ef4444"><b>${esc(tkName(id))}</b><span>라이어였어요! 제시어를 말로 맞혀요</span><div class="seg" data-id="${id}"><button data-v="1" class="${tk.ok[id] === 1 ? 'on' : ''}">맞혔어요</button><button data-v="0" class="${tk.ok[id] === 0 ? 'on' : ''}">틀렸어요</button></div></div>`
+    : `<div class="tcard" style="--c:#64748b"><b>${esc(tkName(id))}</b><span>라이어가 아니었어요</span></div>`).join('')}</div>`, '<button class="bt main big" id="tkn">결과 보기</button>'];
+  else { const r = lrResult(); if (game.ph !== 'end') setG({ ...game, ph: 'end', res: { ...r, word: tk.word, liars: [...tk.liars].map(tkName) } }); B = [r.win === 'c' ? '시민 승리!' : '라이어 승리!', `<p class="tkbig">제시어는 <b style="color:#facc15">${esc(tk.word)}</b></p><p class="tkp">라이어: ${[...tk.liars].map((id) => esc(tkName(id))).join(', ')}${r.guessed ? ' · 라이어가 제시어를 맞혔어요' : ''}</p>`, '<button class="bt main big" id="tkn">한 판 더</button><button class="bt big" id="tkh">처음으로</button>']; }
+  tkShell(B[0], B[1], B[2]);
+  $('#tkn').onclick = { word: () => lrGo('talk'), talk: lrNext, vote: lrJudge, guess: () => lrGo('end'), end: () => { lobby(); startLr(); } }[tk.ph];
+  if ($('#tkv')) $('#tkv').onclick = () => lrGo('vote');
+  if ($('#tkh')) $('#tkh').onclick = () => { clearInterval(tkT); tk = null; lobby(); };
+  view.querySelectorAll('.seg[data-id]').forEach((s) => (s.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tk.ok[s.dataset.id] = +b.dataset.v; lrDraw(1); }));
+}
