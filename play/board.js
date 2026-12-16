@@ -85,7 +85,7 @@ function rejoinQR() {
   rjq.innerHTML = svg + '<span>나갔으면 다시 찍어요</span>';
   rjq.onclick = () => rjq.classList.toggle('big');
   document.body.appendChild(rjq);
-  setInterval(() => { rjq.hidden = page === 'lobby'; }, 400);
+  setInterval(() => { rjq.hidden = page === 'lobby' || page === 'seat'; }, 400);
 }
 function lobby() {
   delete document.documentElement.dataset.twd;
