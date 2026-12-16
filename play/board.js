@@ -779,7 +779,7 @@ function scView() {
     g.fillStyle = '#1f7a3f'; g.fillRect(X(-FX), Y(-FZ), FX * 2 * s, FZ * 2 * s);
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * dpr; g.strokeRect(X(-FX), Y(-FZ), FX * 2 * s, FZ * 2 * s);
     g.beginPath(); g.moveTo(X(0), Y(-FZ)); g.lineTo(X(0), Y(FZ)); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 6 * s, 0, 7); g.stroke();
-    for (const t of [0, 1]) { g.globalAlpha = 0.45; g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX - ZONE) : X(-FX), Y(-FZ), ZONE * s, FZ * 2 * s); g.globalAlpha = 1; g.beginPath(); g.moveTo(X(t ? FX - ZONE : -FX + ZONE), Y(-FZ)); g.lineTo(X(t ? FX - ZONE : -FX + ZONE), Y(FZ)); g.stroke(); }
+    for (const t of [0, 1]) { g.globalAlpha = 0.8; g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX - ZONE) : X(-FX), Y(-FZ), ZONE * s, FZ * 2 * s); g.globalAlpha = 1; g.beginPath(); g.moveTo(X(t ? FX - ZONE : -FX + ZONE), Y(-FZ)); g.lineTo(X(t ? FX - ZONE : -FX + ZONE), Y(FZ)); g.stroke(); }
     sc.fx = (sc.fx || []).filter((f) => now - f[3] < 900);
     for (const f of sc.fx) { const k = (now - f[3]) / 900; g.globalAlpha = 1 - k; g.strokeStyle = f[2]; g.lineWidth = (f[4] ? 8 : 5) * dpr; g.beginPath(); g.arc(X(f[0]), Y(f[1]), (1.5 + k * (f[4] ? 14 : 7)) * s, 0, 7); g.stroke(); }
     g.globalAlpha = 1;
