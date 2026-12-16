@@ -30,7 +30,6 @@ const PAINT_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="
 const TW_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><rect x="10" y="40" width="20" height="30" fill="#facc15"/><path d="M8 42l12-12 12 12z" fill="#fde68a"/><rect x="34" y="30" width="18" height="40" fill="#38bdf8"/><path d="M32 32l11-11 11 11z" fill="#bae6fd"/><rect x="56" y="44" width="18" height="26" fill="#f43f5e"/><path d="M54 46l11-10 11 10z" fill="#fecdd3"/><rect x="4" y="70" width="76" height="4" fill="#22c55e"/><g transform="rotate(-14 60 18)"><rect x="50" y="6" width="20" height="26" rx="3" fill="#a855f7" stroke="#fff" stroke-width="2"/><text x="60" y="24" font-size="14" font-weight="900" fill="#fff" text-anchor="middle">?</text></g></svg>`;
 const MF_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#111827"/><circle cx="62" cy="20" r="10" fill="#fde68a"/><circle cx="66" cy="17" r="9" fill="#111827"/><path d="M14 74c0-16 12-26 28-26s28 10 28 26z" fill="#1f2937"/><circle cx="42" cy="36" r="13" fill="#374151"/><path d="M24 32h36l-5-12H29z" fill="#0b0f19"/><rect x="20" y="31" width="44" height="4" rx="2" fill="#0b0f19"/><rect x="33" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/><rect x="45" y="37" width="7" height="3" rx="1.5" fill="#ef4444"/></svg>`;
 const LR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1e1b4b"/><rect x="10" y="16" width="40" height="28" rx="10" fill="#22d3ee"/><path d="M20 44l-4 10 12-10z" fill="#22d3ee"/><rect x="34" y="34" width="40" height="28" rx="10" fill="#facc15"/><path d="M64 62l4 10-12-10z" fill="#facc15"/><text x="30" y="36" font-size="18" font-weight="900" text-anchor="middle" fill="#0b1020">?</text><text x="54" y="54" font-size="16" font-weight="900" text-anchor="middle" fill="#0b1020">!</text></svg>`;
-const BOSS_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#1b0f3d"/><ellipse cx="42" cy="74" rx="34" ry="7" fill="#22d3ee" opacity=".25"/><circle cx="42" cy="40" r="22" fill="#6d28d9"/><path d="M26 24l-6-12 12 7zM58 24l6-12-12 7z" fill="#fde68a"/><circle cx="34" cy="36" r="5" fill="#fff"/><circle cx="50" cy="36" r="5" fill="#fff"/><circle cx="34" cy="37" r="2.4" fill="#ef4444"/><circle cx="50" cy="37" r="2.4" fill="#ef4444"/><path d="M33 50q9 -6 18 0" stroke="#111" stroke-width="3" fill="none"/><circle cx="42" cy="40" r="32" fill="none" stroke="#ff3df2" stroke-width="2" stroke-dasharray="4 4"/><path d="M8 70l14-10M76 70l-14-10" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
 const LR_WORDS = {
   음식: '김밥 떡볶이 라면 피자 치킨 짜장면 비빔밥 햄버거 불고기 김치찌개 삼겹살 돈가스 초밥 만두 냉면 떡국 핫도그 붕어빵 아이스크림 케이크',
   동물: '사자 호랑이 코끼리 기린 펭귄 토끼 고양이 강아지 판다 원숭이 돌고래 상어 거북이 개구리 독수리 다람쥐 하마 캥거루 낙타 부엉이',
@@ -64,7 +63,6 @@ function onEv(m) {
   if (game.g === 'jam') return jmEv(m);
   if (game.g === 'soc3d') return scEv(m);
   if (game.g === 'paint3d') return ptEv(m);
-  if (game.g === 'boss3d') return bsEv(m);
   if (game.g === 'mafia') return mfEv(m);
   if (game.g === 'liar') return lrEv(m);
   if (game.g === 'town') return twEv(m);
@@ -167,15 +165,6 @@ function lobby() {
         </div>
         <button class="bt main big" id="startPt">시작</button>
       </div>
-      <div class="gcard bs">
-        <div class="ic">${BOSS_SVG}</div>
-        <div style="flex:1">
-          <h3>3D 레이드 보스전 <small>팀전</small></h3>
-          <div class="mut">모든 팀이 같은 보스를 때려요. 피해를 가장 많이 준 팀이 이겨요. 보라색 충격파는 점프로 피해요.</div>
-          <div class="seg" id="bnt">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === bNt ? 'on' : ''}">${n}팀</button>`).join('')}</div>
-        </div>
-        <button class="bt main big" id="startBs">시작</button>
-      </div>
       <div class="gcard tw">
         <div class="ic">${TW_SVG}</div>
         <div style="flex:1">
@@ -213,13 +202,12 @@ function lobby() {
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hssec', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
-  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = startBs;
-  seg('#bnt', 'cg_bnt', (n) => (bNt = n)); seg('#mft', 'cg_mft', (n) => (mfTalk = n));
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; seg('#mft', 'cg_mft', (n) => (mfTalk = n));
   $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw;
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#lrw').onclick = () => { const v = prompt('라이어 게임에 쓸 단어를 쉼표로 나눠 넣어요. (예: 무지개, 눈사람, 운동회)', localStorage.getItem('cg_lrw') || ''); if (v == null) return; localStorage.setItem('cg_lrw', v); if (v.trim()) lrTopic = '선생님 단어', localStorage.setItem('cg_lrt', lrTopic); lobby(); };
-  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', boss: '.gcard.bs', tour: '.gcard.sc', mafia: '.gcard.mf', town: '.gcard.tw', liar: '.gcard.lr' }[Q.get('g')];
+  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', tour: '.gcard.sc', mafia: '.gcard.mf', town: '.gcard.tw', liar: '.gcard.lr' }[Q.get('g')];
   if (pick) $('.glist').insertBefore($(pick), $('.glist').firstChild);
   lobbyWho();
   if (game.ph !== 'lobby') setG({ g: game.g || 'race3d', ph: 'lobby', round: game.round }, true);
@@ -979,108 +967,6 @@ function endPt() {
   </div></div>`;
   $('#again').onclick = () => { lobby(); startPt(); };
   $('#reset').onclick = () => { ptKeep = null; lobby(); };
-  $('#home').onclick = lobby;
-}
-
-// ───────── 3D 레이드 보스전 (팀전) — 보스에게 피해를 가장 많이 준 팀이 이겨요 ─────────
-let bs = null, bsKeep = null;
-function startBs() {
-  if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
-  const nt = Math.min(bNt, list.length);
-  if (!bsKeep || bsKeep.nt !== nt) bsKeep = { nt, wins: new Array(nt).fill(0), teams: null };
-  const teams = keepTeams(bsKeep.teams, nt); bsKeep.teams = teams;
-  const mx = HP_PER * Object.keys(teams).length;
-  bs = { teams, nt, hp: mx, mx, dm: new Array(nt).fill(0), pd: {}, lastHit: {}, dur: 180, t0: 0, ph: 'count', pubT: 0, swN: 0, swT: 0, sw: null, x: 0, z: 0 };
-  snap = {};
-  setG({ g: 'boss3d', ph: 'count', round: (game.round || 0) + 1, teams, nt, dur: bs.dur }, true);
-  beep(520, 0.12);
-  bsView();
-  clearTimeout(phaseT);
-  phaseT = setTimeout(() => { bs.ph = 'play'; bs.t0 = performance.now(); bs.swT = bs.t0 + 4000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
-}
-function bsEv(m) {
-  if (!bs || bs.ph !== 'play' || !m.d || !m.d.hit) return;
-  const id = m.id, t = bs.teams[id], d = scPos(id), now = performance.now();
-  if (t == null || now - (bs.lastHit[id] || 0) < SHOT_GAP * 800) return;
-  if (d && (d.st || Math.hypot(d.x - bs.x, d.z - bs.z) > RAID_RANGE + BOSS_R + 10)) return;
-  bs.lastHit[id] = now; bs.hp--; bs.dm[t]++; bs.pd[id] = (bs.pd[id] || 0) + 1;
-  if (bs.hp <= 0) endBs(true);
-}
-function bsPub(now) {
-  const sw = bs.sw && now - bs.sw[3] < 3000 ? [bs.sw[0], bs.sw[1], bs.sw[2], Math.round(now - bs.sw[3])] : null;
-  send({ t: 's', d: { b: [Math.round(bs.x * 10) / 10, Math.round(bs.z * 10) / 10], hp: bs.hp, mx: bs.mx, dm: bs.dm, sw } });
-}
-function bsView() {
-  page = 'bs';
-  $('#ttl').textContent = '3D 레이드 보스전 · ' + bs.nt + '팀';
-  view.innerHTML = `<div class="bwrap race">
-    <div class="panel mapbox"><canvas id="map"></canvas><div class="timer" id="tm">3</div></div>
-    <div class="panel rank"><h3>보스 체력</h3><div style="height:22px;border-radius:11px;background:var(--line);overflow:hidden"><div id="bhp" style="height:100%;width:100%;background:linear-gradient(90deg,#a855f7,#ef4444);transition:width .3s"></div></div>
-      <h3 style="margin-top:12px">팀이 준 피해</h3><div id="bbars" style="display:flex;flex-direction:column;gap:8px"></div>
-      <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div></div>
-  </div>`;
-  $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요? 피해를 많이 준 팀이 이겨요.')) endBs(false); };
-  const cv = $('#map'), g = cv.getContext('2d'), obs = obstacles();
-  let uiT = 0;
-  const draw = (now) => {
-    raf = requestAnimationFrame(draw);
-    if (bs.ph === 'play') {
-      const ts = (now - bs.t0) / 1000; [bs.x, bs.z] = bossPos(ts);
-      if (now > bs.swT) { bs.swN++; bs.sw = [bs.swN, Math.round(bs.x * 10) / 10, Math.round(bs.z * 10) / 10, now]; bs.swT = now + SW_GAP * 1000; beep(140, 0.2, 'sawtooth', 0.04); }
-      bs.pubT += 1; if (bs.pubT >= 6) { bs.pubT = 0; bsPub(now); }
-      if (ts > bs.dur) return endBs(false);
-    }
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
-    const W = cv.width, H = cv.height, sc = (Math.min(W, H) / 2 - 16 * dpr) / (AR + 4), cx = W / 2, cz = H / 2;
-    const X = (x) => cx + x * sc, Z = (z) => cz + z * sc;
-    const css = getComputedStyle(document.documentElement);
-    g.clearRect(0, 0, W, H);
-    g.fillStyle = css.getPropertyValue('--line'); g.beginPath(); g.arc(cx, cz, AR * sc, 0, 7); g.fill();
-    g.fillStyle = css.getPropertyValue('--mut'); g.globalAlpha = 0.45;
-    for (const o of obs) { g.beginPath(); g.arc(X(o[0]), Z(o[1]), Math.max(2, o[2] * sc), 0, 7); g.fill(); }
-    g.globalAlpha = 1;
-    if (bs.sw && now - bs.sw[3] < 3000) { const rr = ((now - bs.sw[3]) / 1000) * SW_SPEED; if (rr < SW_MAX) { g.strokeStyle = '#ff3df2'; g.lineWidth = 4 * dpr; g.globalAlpha = 1 - rr / SW_MAX; g.beginPath(); g.arc(X(bs.sw[1]), Z(bs.sw[2]), rr * sc, 0, 7); g.stroke(); g.globalAlpha = 1; } }
-    g.fillStyle = '#7c3aed'; g.strokeStyle = '#fde68a'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(X(bs.x), Z(bs.z), BOSS_R * sc + 4 * dpr, 0, 7); g.fill(); g.stroke();
-    g.font = `700 ${13 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
-    for (const id in bs.teams) {
-      const d = scPos(id); if (!d) continue;
-      const px = X(d.x), pz = Z(d.z);
-      g.globalAlpha = d.st ? 0.45 : 1;
-      g.fillStyle = teamColor(bs.teams[id]); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.arc(px, pz, 8 * dpr, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = css.getPropertyValue('--tx'); g.fillText(nameOf(id), px, pz - 13 * dpr); g.globalAlpha = 1;
-    }
-    $('#tm').textContent = bs.ph === 'play' ? fmtClock(Math.max(0, bs.dur - (now - bs.t0) / 1000)) : Math.max(1, 3 - Math.floor((now - (bs.cT || (bs.cT = now))) / 1000));
-    if (now - uiT > 300) {
-      uiT = now;
-      $('#bhp').style.width = Math.max(0, (bs.hp * 100) / bs.mx) + '%';
-      const mx = Math.max(1, ...bs.dm);
-      $('#bbars').innerHTML = bs.dm.map((v, t) => `<div class="tcard" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span>${v}</span><div style="height:10px;border-radius:5px;background:var(--line);margin-top:4px"><div style="height:100%;width:${(v * 100) / mx}%;background:${teamColor(t)};border-radius:5px"></div></div></div>`).join('');
-    }
-  };
-  raf = requestAnimationFrame(draw);
-}
-function endBs(dead) {
-  if (page !== 'bs') return;
-  clearTimeout(phaseT); cancelAnimationFrame(raf);
-  const mx = Math.max(...bs.dm), win = bs.dm.filter((v) => v === mx).length > 1 ? -1 : bs.dm.indexOf(mx);
-  if (win >= 0) bsKeep.wins[win]++;
-  bsPub(performance.now());
-  setG({ ...game, ph: 'end', res: { win, dead: !!dead, dm: bs.dm } });
-  beep(1200, 0.3, 'triangle');
-  page = 'res'; $('#ttl').textContent = '레이드 보스전 결과';
-  const order = bs.dm.map((v, t) => t).sort((a, b) => bs.dm[b] - bs.dm[a]);
-  const best = Object.entries(bs.pd).sort((a, b) => b[1] - a[1])[0];
-  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
-    <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요'}</div>
-    <div class="mvp">${dead ? '보스를 물리쳤어요!' : '시간이 끝났어요. 보스 체력 ' + Math.round((bs.hp * 100) / bs.mx) + '% 남음'}</div>
-    <div class="reslist">${order.map((t, i) => `<div class="tcard ${i === 0 && win >= 0 ? 'win' : ''}" style="--c:${teamColor(t)}"><b>${i + 1}등 ${teamName(t)}</b><span>피해 ${bs.dm[t]}</span></div>`).join('')}</div>
-    ${best ? `<div class="mvp">가장 많이 때린 친구: <b>${esc(nameOf(best[0]))} (${best[1]}번)</b></div>` : ''}
-    <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(bsKeep.wins, '판')}
-    <div class="btns"><button class="bt main big" id="again">한 판 더</button><button class="bt big" id="reset">팀 다시 나누기</button><button class="bt big" id="home">처음으로</button></div>
-  </div></div>`;
-  $('#again').onclick = () => { lobby(); startBs(); };
-  $('#reset').onclick = () => { bsKeep = null; lobby(); };
   $('#home').onclick = lobby;
 }
 
