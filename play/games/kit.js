@@ -1,6 +1,7 @@
 // 축구·땅따먹기가 같이 쓰는 것: 3D 화면 준비, 조이스틱, 걷는 모습
 import * as THREE from '../vendor/three.module.min.js';
-import { PAL, injectCss } from './br3d.js?v=2';
+import { PAL, injectCss } from './br3d.js?v=3';
+import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 export { THREE };
 
 // 화면 준비 (WebGL이 안 되면 안내만 보여요)
@@ -30,20 +31,14 @@ export function stage(el, html, theme) {
 // 왼쪽 조이스틱 + 오른쪽 큰 버튼 (+ 키보드 WASD, 스페이스)
 export function controls(el, onAct) {
   const pad = el.querySelector('#b3pad'), knob = el.querySelector('#b3knob'), act = el.querySelector('#b3act');
-  let mx = 0, mz = 0, id = null, cx = 0, cy = 0; const keys = {};
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; pad.setPointerCapture(id); const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; mv(e); });
-  pad.addEventListener('pointermove', (e) => { if (e.pointerId === id) mv(e); });
-  const end = (e) => { if (e.pointerId !== id) return; id = null; mx = mz = 0; knob.style.transform = ''; };
-  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end); pad.addEventListener('lostpointercapture', end);
-  function mv(e) { const max = pad.clientWidth * 0.38; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; if (Math.hypot(dx, dy) / max < 0.15) { mx = mz = 0; return; } mx = dx / max; mz = dy / max; }
-  act.addEventListener('pointerdown', (e) => { e.preventDefault(); act.classList.add('on'); onAct(); });
-  const off = () => act.classList.remove('on'); act.addEventListener('pointerup', off); act.addEventListener('pointercancel', off);
-  const kd = (e) => { keys[e.code] = 1; if (e.code === 'Space') onAct(); }, ku = (e) => { keys[e.code] = 0; };
-  addEventListener('keydown', kd); addEventListener('keyup', ku);
+  let mx = 0, mz = 0;
+  const st = stick(pad, knob, (x, z) => { mx = x; mz = z; });
+  tap(act, onAct);
+  const kb = keyboard((c) => { if (c === 'Space') onAct(); }), keys = kb.keys;
   return {
     act,
     get() { return [mx + ((keys.KeyD || keys.ArrowRight) ? 1 : 0) - ((keys.KeyA || keys.ArrowLeft) ? 1 : 0), mz + ((keys.KeyS || keys.ArrowDown) ? 1 : 0) - ((keys.KeyW || keys.ArrowUp) ? 1 : 0)]; },
-    destroy() { removeEventListener('keydown', kd); removeEventListener('keyup', ku); },
+    destroy() { st.destroy(); kb.destroy(); },
   };
 }
 
@@ -79,14 +74,14 @@ export function crowd(scene, make) {
         const [n, , d] = others[id]; if (!d || d.x == null) continue;
         let o = m.get(id);
         if (!o) { o = make(id, n); if (!o) continue; o.x = d.x; o.z = d.z; o.h = d.h || 0; m.set(id, o); scene.add(o.g); }
-        o.tx = d.x; o.tz = d.z; o.th = d.h || 0; o.seen = now;
+        aim(o, d.x, d.z, now); o.th = d.h || 0; o.seen = now;
       }
       for (const [id, o] of m) {
         if (now - o.seen > 6000) { scene.remove(o.g); m.delete(id); continue; }
-        const k = Math.min(1, dt * 10), dx = o.tx - o.x, dz = o.tz - o.z; o.x += dx * k; o.z += dz * k;
+        const sp = follow(o, dt), k = Math.min(1, dt * 10);
         let dh = o.th - o.h; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2; o.h += dh * k;
         o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h;
-        const mv = Math.hypot(dx, dz) > 0.15; walk(o.g, mv ? now / 90 : 0, mv);
+        const mv = sp > 1.5; walk(o.g, mv ? now / 90 : 0, mv);
         each && each(id, o);
       }
     },

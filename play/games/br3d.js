@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, obstacles, spawn, zone, zoneDps, push, blocked, teamColor, teamName, TEAMS } from './arena.js';
 import { beep, vibrate } from '../common.js';
+import { stick, hold, tap, keyboard, aim, follow } from './input.js?v=1';
 
 export const PAL = {
   neon:    { top: 0x05030f, bot: 0x241046, fog: 0x1a0d33, ground: 0x15123a, sand: 0x2a1f55, sea: 0x0a0624, rock: 0x4b3f8a, crate: 0x7c5cff, leaf: 0x1fd1a5, trunk: 0x3b2a5a, zone: 0xff3df2, hemi: [0x8a7cff, 0x1a1030, 1.0], sun: 0.6, grid: 0x7c5cff },
@@ -201,28 +202,14 @@ export function create(opt) {
 
   // 조작: 왼쪽 동그라미로 움직이고, 오른쪽 버튼으로 쏘기
   const pad = el.querySelector('#b3pad'), knob = el.querySelector('#b3knob');
-  let mvX = 0, mvZ = 0, padId = null, padCx = 0, padCy = 0, firing = false;
-  const keys = {};
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); padId = e.pointerId; pad.setPointerCapture(e.pointerId); const r = pad.getBoundingClientRect(); padCx = r.left + r.width / 2; padCy = r.top + r.height / 2; padMove(e); });
-  pad.addEventListener('pointermove', (e) => { if (e.pointerId === padId) padMove(e); });
-  const padEnd = (e) => { if (e.pointerId !== padId) return; padId = null; mvX = mvZ = 0; knob.style.transform = ''; };
-  pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd); pad.addEventListener('lostpointercapture', padEnd);
-  function padMove(e) {
-    const max = pad.clientWidth * 0.38; let dx = e.clientX - padCx, dy = e.clientY - padCy; const d = Math.hypot(dx, dy);
-    if (d > max) { dx *= max / d; dy *= max / d; }
-    knob.style.transform = `translate(${dx}px,${dy}px)`;
-    const m = Math.hypot(dx, dy) / max; if (m < 0.15) { mvX = mvZ = 0; return; }
-    mvX = (dx / max); mvZ = (dy / max);
-  }
+  let mvX = 0, mvZ = 0, firing = false, kFire = false, tFire = false;
+  const ins = [stick(pad, knob, (x, z) => { mvX = x; mvZ = z; })];
   const fireB = el.querySelector('#b3fire'), dashB = el.querySelector('#b3dash');
-  const fOn = (e) => { e.preventDefault(); try { fireB.setPointerCapture(e.pointerId); } catch (er) {} firing = true; fireB.classList.add('on'); };
-  const fOff = () => { firing = false; fireB.classList.remove('on'); };
-  fireB.addEventListener('pointerdown', fOn); fireB.addEventListener('pointerup', fOff); fireB.addEventListener('pointercancel', fOff); fireB.addEventListener('lostpointercapture', fOff);
+  ins.push(hold(fireB, (v) => { tFire = !!v; firing = tFire || kFire; }));
   el.querySelector('.b3-wrap').addEventListener('contextmenu', (e) => e.preventDefault());
-  dashB.addEventListener('pointerdown', (e) => { e.preventDefault(); doDash(); });
-  const kd = (e) => { keys[e.code] = 1; if (e.code === 'Space') firing = true; if (e.code === 'ShiftLeft' || e.code === 'KeyE') doDash(); };
-  const ku = (e) => { keys[e.code] = 0; if (e.code === 'Space') firing = false; };
-  addEventListener('keydown', kd); addEventListener('keyup', ku);
+  tap(dashB, () => doDash());
+  const kb = keyboard((c) => { if (c === 'Space') { kFire = true; firing = true; } if (c === 'ShiftLeft' || c === 'KeyE') doDash(); }, (c) => { if (c === 'Space') { kFire = false; firing = tFire; } });
+  const keys = kb.keys; ins.push(kb);
   function doDash() { if (phase !== 'fight' || P.hp <= 0 || P.dashCd > 0) return; P.dash = 0.22; P.dashCd = 3; beep(420, 0.1, 'sawtooth', 0.05); vibrate(20); }
 
   function resize() {
@@ -317,7 +304,7 @@ export function create(opt) {
       const team = opt.teams[id] != null ? opt.teams[id] : -1;
       if (team < 0) continue;
       const o = ghost(id, n, team);
-      o.tx = d.x; o.tz = d.z; o.th = d.h || 0; o.seen = now;
+      aim(o, d.x, d.z, now); o.th = d.h || 0; o.seen = now;
       if (o.fresh) { o.x = d.x; o.z = d.z; o.h = o.th; o.fresh = false; o.shots = d.s || 0; }
       if (d.hp != null && d.hp !== o.hp) {
         if (d.hp < o.hp && d.hp > 0) puff(o.x, 1.6, o.z, 0xffffff, 3);
@@ -330,11 +317,10 @@ export function create(opt) {
     }
     for (const [id, o] of ghosts) {
       if (now - o.seen > 6000) { scene.remove(o.g); ghosts.delete(id); continue; }
-      const k = Math.min(1, dt * 10), mx = o.tx - o.x, mz = o.tz - o.z;
-      o.x += mx * k; o.z += mz * k;
+      const sp = follow(o, dt), k = Math.min(1, dt * 10);
       let d = o.th - o.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.h += d * k;
       o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h;
-      const mv = Math.hypot(mx, mz) > 0.15 && o.hp > 0; o.walk = mv ? now / 90 : 0; walkAnim(o.g, o.walk, mv);
+      const mv = sp > 1.5 && o.hp > 0; o.walk = mv ? now / 90 : 0; walkAnim(o.g, o.walk, mv);
       const b = o.g.userData.body;
       if (o.hp <= 0) { b.rotation.x = Math.min(Math.PI / 2, b.rotation.x + dt * 4); o.g.children.forEach((c) => { if (c !== b) c.visible = false; }); }
       else { b.rotation.x = 0; o.g.children.forEach((c) => (c.visible = true)); }
@@ -453,7 +439,7 @@ export function create(opt) {
     },
     destroy() {
       cancelAnimationFrame(raf);
-      removeEventListener('resize', resize); removeEventListener('keydown', kd); removeEventListener('keyup', ku);
+      removeEventListener('resize', resize); ins.forEach((x) => x.destroy());
       renderer.dispose(); scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); } });
       el.innerHTML = '';
     },

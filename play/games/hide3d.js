@@ -1,8 +1,9 @@
 // 우리 반 3D 숨바꼭질 (팀전) — 한 팀은 숨고, 한 팀은 찾아요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
 import { PR, obstacles, spawn, push, blocked, teamColor, teamName, TEAMS } from './arena.js';
-import { PAL, nameTag, makeHero, buildWorld, injectCss, esc } from './br3d.js?v=2';
+import { PAL, nameTag, makeHero, buildWorld, injectCss, esc } from './br3d.js?v=3';
 import { beep, vibrate } from '../common.js';
+import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 
 export const SEE = 16, SEE_HID = 5, CATCH = 4, HSPEED = 10.5, SSPEED = 10.5;
 // 바위·상자·나무 가까이 웅크리면 아주 가까이 와야 보여요
@@ -55,17 +56,11 @@ export function create(opt) {
 
   // 조작
   const pad = el.querySelector('#b3pad'), knob = el.querySelector('#b3knob'), act = el.querySelector('#h3act');
-  let mvX = 0, mvZ = 0, padId = null, padCx = 0, padCy = 0; const keys = {};
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); padId = e.pointerId; pad.setPointerCapture(e.pointerId); const r = pad.getBoundingClientRect(); padCx = r.left + r.width / 2; padCy = r.top + r.height / 2; padMove(e); });
-  pad.addEventListener('pointermove', (e) => { if (e.pointerId === padId) padMove(e); });
-  const padEnd = (e) => { if (e.pointerId !== padId) return; padId = null; mvX = mvZ = 0; knob.style.transform = ''; };
-  pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd); pad.addEventListener('lostpointercapture', padEnd);
-  function padMove(e) { const max = pad.clientWidth * 0.38; let dx = e.clientX - padCx, dy = e.clientY - padCy; const d = Math.hypot(dx, dy); if (d > max) { dx *= max / d; dy *= max / d; } knob.style.transform = `translate(${dx}px,${dy}px)`; if (Math.hypot(dx, dy) / max < 0.15) { mvX = mvZ = 0; return; } mvX = dx / max; mvZ = dy / max; }
-  act.addEventListener('pointerdown', (e) => { e.preventDefault(); act.classList.add('on'); doAct(); });
-  const actOff = () => act.classList.remove('on'); act.addEventListener('pointerup', actOff); act.addEventListener('pointercancel', actOff);
+  let mvX = 0, mvZ = 0;
+  const ins = [stick(pad, knob, (x, z) => { mvX = x; mvZ = z; })];
+  tap(act, () => doAct());
   el.querySelector('.b3-wrap').addEventListener('contextmenu', (e) => e.preventDefault());
-  const kd = (e) => { keys[e.code] = 1; if (e.code === 'Space') doAct(); }, ku = (e) => { keys[e.code] = 0; };
-  addEventListener('keydown', kd); addEventListener('keyup', ku);
+  const kb = keyboard((c) => { if (c === 'Space') doAct(); }), keys = kb.keys; ins.push(kb);
 
   function target() {   // 찾는 팀: 잡을 수 있는 가장 가까운 숨은 친구
     let best = null, bd = CATCH;
@@ -132,17 +127,17 @@ export function create(opt) {
       const [n, , d] = others[id]; if (!d || d.x == null) continue;
       const team = opt.teams[id]; if (team == null) continue;
       const o = ghost(id, n, team);
-      o.tx = d.x; o.tz = d.z; o.th = d.h || 0; o.seen = now; o.cr = !!d.cr; o.out = !!d.out;
+      aim(o, d.x, d.z, now); o.th = d.h || 0; o.seen = now; o.cr = !!d.cr; o.out = !!d.out;
       if (o.fresh) { o.x = d.x; o.z = d.z; o.h = o.th; o.fresh = false; }
       if (team === opt.hideTeam) { hidAll++; if (!o.out) hidLeft++; }
     }
     for (const [id, o] of ghosts) {
       if (now - o.seen > 6000) { scene.remove(o.g); ghosts.delete(id); continue; }
-      const k = Math.min(1, dt * 10), mx = o.tx - o.x, mz = o.tz - o.z; o.x += mx * k; o.z += mz * k;
+      const sp = follow(o, dt), k = Math.min(1, dt * 10);
       let d = o.th - o.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.h += d * k;
       o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h;
       o.g.userData.body.scale.y = o.cr ? 0.55 : 1;
-      const mv = Math.hypot(mx, mz) > 0.15; walk(o.g, mv ? now / 90 : 0, mv);
+      const mv = sp > 1.5; walk(o.g, mv ? now / 90 : 0, mv);
       let show = !o.out;
       if (show && role === 'seek' && o.team === opt.hideTeam) {
         const dist = Math.hypot(o.x - P.x, o.z - P.z), lim = o.cr ? (nearCover(o.x, o.z) ? SEE_HID : SEE_HID * 2) : SEE;
@@ -189,7 +184,7 @@ export function create(opt) {
       if (mine === res.win) { bigText('승리!', 'go'); beep(1200, 0.4, 'triangle', 0.08); }
     },
     destroy() {
-      cancelAnimationFrame(raf); removeEventListener('resize', resize); removeEventListener('keydown', kd); removeEventListener('keyup', ku);
+      cancelAnimationFrame(raf); removeEventListener('resize', resize); ins.forEach((x) => x.destroy());
       renderer.dispose(); scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); } });
       el.innerHTML = '';
     },

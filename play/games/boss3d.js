@@ -1,9 +1,10 @@
 // 우리 반 3D 레이드 보스전 (팀전) — 보스에게 피해를 가장 많이 준 팀이 이겨요
-import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=1';
-import { makeHero, nameTag, buildWorld } from './br3d.js?v=2';
+import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=2';
+import { makeHero, nameTag, buildWorld } from './br3d.js?v=3';
 import { PR, push, spawn as aSpawn, teamColor, teamName } from './arena.js';
 import { BOSS_R, BOSS_Y, RAID_RANGE, SW_SPEED, SW_MAX, SHOT_GAP } from './fields.js?v=3';
 import { beep, vibrate } from '../common.js';
+import { tap } from './input.js?v=1';
 const SPEED = 11;
 
 function makeBoss(p) {
@@ -45,7 +46,7 @@ export function create(opt) {
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null) return null; const g = makeHero(t); g.add(nameTag(n, teamColor(t))); return { g }; });
 
   const C = controls(el, fire), jb = el.querySelector('#rjump');
-  jb.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
+  tap(jb, jump);
   addEventListener('keydown', kj);
   function kj(e) { if (e.code === 'KeyJ' || e.code === 'ShiftLeft') jump(); }
   let swSeen = 0, ph = 'wait', tEnd = 0, over = false, lastRaw = null, sendT = 0, hudT = 0, flash = 0, beamT = 0;

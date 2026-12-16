@@ -1,6 +1,6 @@
 // 우리 반 3D 축구 (팀전) — 내 폰에서 내 선수를 움직이고, 공은 칠판이 굴려요
-import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=1';
-import { makeHero, nameTag } from './br3d.js?v=2';
+import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=2';
+import { makeHero, nameTag } from './br3d.js?v=3';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 

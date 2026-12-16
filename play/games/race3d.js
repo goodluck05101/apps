@@ -2,6 +2,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { track, nearest, HALF, WALL, N, PADS } from './track.js';
 import { carColor, beep, vibrate, fmtTime } from '../common.js';
+import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
+const BOXES = [60, 240, 420, 610], BACKV = -14;
 
 const MAXV = 40, OFFV = 17, BOOSTV = 58, ACC = 26, TURN = 2.1;
 
@@ -212,6 +214,8 @@ export function create(opt) {
     <div class="r3-msg" id="r3msg"></div>
     <button class="r3-btn l" id="r3L" aria-label="왼쪽"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="r3-btn r" id="r3R" aria-label="오른쪽"><svg viewBox="0 0 24 24" width="44" height="44"><path d="m9 4 8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="r3-side l" id="r3it">아이템</button>
+    <button class="r3-side r" id="r3bk">뒤로</button>
     <button class="r3-tilt" id="r3tilt">📱 기울여서 운전</button>
   </div>`;
   injectCss();
@@ -240,6 +244,27 @@ export function create(opt) {
   const R0 = opt.resume;
   if (R0 && R0.x != null) { car.x = R0.x; car.z = R0.z; car.h = R0.h || car.h; car.i = R0.i || car.i; car.lap = R0.l || 0; car.started = car.lap > 0; car.fin = R0.f || 0; }
   const me = makeCar(opt.me.c); scene.add(me);
+  // 아이템 상자: 먹으면 부스터나 번개가 나와요
+  const qc = document.createElement('canvas'); qc.width = qc.height = 64; const qg = qc.getContext('2d');
+  qg.fillStyle = '#facc15'; qg.fillRect(0, 0, 64, 64); qg.fillStyle = '#7c3aed'; qg.fillRect(5, 5, 54, 54); qg.fillStyle = '#fff'; qg.font = '900 44px sans-serif'; qg.textAlign = 'center'; qg.textBaseline = 'middle'; qg.fillText('?', 32, 35);
+  const qm = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(qc), transparent: true, opacity: 0.92 }), qgeo = new THREE.BoxGeometry(2, 2, 2);
+  const boxes = [];
+  for (const bi of BOXES) for (const lat of [-4.5, 0, 4.5]) {
+    const m = new THREE.Mesh(qgeo, qm), x = T.x[bi] - T.tz[bi] * lat, z = T.z[bi] + T.tx[bi] * lat;
+    m.position.set(x, 1.4, z); scene.add(m); boxes.push({ m, x, z, on: true, back: 0 });
+  }
+  car.item = null; car.zap = 0; car.slow = 0;
+  const ITN = { boost: '부스터', zap: '번개' };
+  function showItem() { itB.textContent = car.item ? ITN[car.item] : '아이템'; itB.classList.toggle('has', !!car.item); }
+  function useItem() {
+    if (!car.item || phase !== 'race') return;
+    if (car.item === 'boost') { car.boost = 2.2; bigText('부스터!', 'go'); beep(990, 0.2, 'sawtooth', 0.06); }
+    else {
+      car.zap++; bigText('번개!', 'go'); beep(300, 0.3, 'square', 0.06);
+      const myP = progress(car.lap, car.i); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 1.6;
+    }
+    vibrate(40); car.item = null; showItem();
+  }
 
   const ghosts = new Map();   // id -> {g, x,z,h, tx,tz,th}
   function ghost(id, n, c) {
@@ -250,18 +275,13 @@ export function create(opt) {
 
   // 조작
   let steer = 0, keyL = 0, keyR = 0, tilt = false, tiltV = 0;
-  const hold = (b, set) => {
-    // 손가락을 꾹 누르는 동안 확실히 눌려 있게 (손가락이 조금 미끄러져도 그대로)
-    const on = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) {} set(1); b.classList.add('on'); };
-    const off = (e) => { set(0); b.classList.remove('on'); };
-    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
-    b.addEventListener('contextmenu', (e) => e.preventDefault());
-  };
-  hold(el.querySelector('#r3L'), (v) => (keyL = v));
-  hold(el.querySelector('#r3R'), (v) => (keyR = v));
-  const kd = (e) => { if (/Left|KeyA/.test(e.code)) keyL = 1; if (/Right|KeyD/.test(e.code)) keyR = 1; };
-  const ku = (e) => { if (/Left|KeyA/.test(e.code)) keyL = 0; if (/Right|KeyD/.test(e.code)) keyR = 0; };
-  addEventListener('keydown', kd); addEventListener('keyup', ku);
+  let rev = 0;
+  const ins = [hold(el.querySelector('#r3L'), (v) => (keyL = v)), hold(el.querySelector('#r3R'), (v) => (keyR = v)), hold(el.querySelector('#r3bk'), (v) => (rev = v))];
+  const itB = el.querySelector('#r3it');
+  tap(itB, () => useItem());
+  const kb = keyboard((c) => { if (/Left|KeyA/.test(c)) keyL = 1; if (/Right|KeyD/.test(c)) keyR = 1; if (/Down|KeyS/.test(c)) rev = 1; if (c === 'Space') useItem(); },
+    (c) => { if (/Left|KeyA/.test(c)) keyL = 0; if (/Right|KeyD/.test(c)) keyR = 0; if (/Down|KeyS/.test(c)) rev = 0; });
+  ins.push(kb);
   const onTilt = (e) => { if (e.gamma != null) tiltV = Math.max(-1, Math.min(1, e.gamma / 28)); };
   el.querySelector('#r3tilt').onclick = async () => {
     if (!tilt) {
@@ -306,7 +326,7 @@ export function create(opt) {
     const want = Math.atan2(tx - b.x, tz - b.z);
     let d = want - b.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     b.h += Math.max(-TURN * dt, Math.min(TURN * dt, d * 3 * dt * 2));
-    b.v = Math.min(MAXV * b.sk, b.v + ACC * dt);
+    b.v = Math.min(MAXV * b.sk, b.v + ACC * dt); if (b.slow > 0) { b.slow -= dt; b.v = Math.min(b.v, 14); }
     b.x += Math.sin(b.h) * b.v * dt; b.z += Math.cos(b.h) * b.v * dt;
     const nn = nearest(T, b.x, b.z, b.i); lapCheck(b, nn.i); b.i = nn.i;
     if (b.lap > opt.laps && !b.fin) b.fin = raceMs;
@@ -344,14 +364,17 @@ export function create(opt) {
       // 빨라지는 판
       for (const [pi, pl] of PADS) { const di = Math.abs(nn.i - pi); if ((di < 5 || di > N - 5) && Math.abs(nn.lat - pl) < 2.6 && car.boost <= 0) { car.boost = 1.3; beep(990, 0.15, 'sawtooth', 0.05); vibrate(40); } }
       if (car.boost > 0) { car.boost -= dt; maxv = BOOSTV; }
+      if (car.slow > 0) { car.slow -= dt; maxv = Math.min(maxv, 14); }
+      if (!car.item && phase === 'race') for (const bx of boxes) if (bx.on && Math.hypot(bx.x - car.x, bx.z - car.z) < 2.9) { bx.on = false; bx.m.visible = false; bx.back = now + 4000; car.item = Math.random() < 0.55 ? 'boost' : 'zap'; showItem(); beep(660, 0.1); beep(990, 0.12); vibrate(30); break; }
       if (phase === 'done' || opt.autopilot) { // 도착 뒤엔 천천히 알아서 달려요 (autopilot은 시험용)
         const ahead = (nn.i + 12) % N; const want = Math.atan2(T.x[ahead] - car.x, T.z[ahead] - car.z);
         let d = want - car.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; car.h += d * dt * (opt.autopilot && phase !== 'done' ? 4 : 2); if (phase === 'done') maxv = 18;
       } else {
-        car.h -= steer * TURN * dt * Math.min(1, 0.35 + car.v / MAXV);
+        car.h -= steer * TURN * dt * (car.v < -0.5 ? -1 : 1) * Math.min(1, 0.35 + Math.abs(car.v) / MAXV);
       }
-      car.v += (car.v < maxv ? ACC : -ACC * 1.6) * dt;
-      if (car.v > maxv && car.boost <= 0) car.v = Math.max(maxv, car.v - ACC * 2 * dt);
+      const tv = rev && phase === 'race' ? BACKV : maxv;
+      if (car.v < tv) car.v = Math.min(tv, car.v + ACC * dt);
+      else car.v = Math.max(tv, car.v - (tv < 0 ? ACC * 2.2 : ACC * 3.6) * dt);
       car.x += Math.sin(car.h) * car.v * dt; car.z += Math.cos(car.h) * car.v * dt;
       const n2 = nearest(T, car.x, car.z, nn.i);
       if (Math.abs(n2.lat) > WALL) { // 벽에 부딪힘
@@ -367,7 +390,8 @@ export function create(opt) {
         else if (car.lap > 1) { bigText(car.lap === opt.laps ? '마지막 랩!' : car.lap + '랩', 'lap'); beep(760, 0.15); }
       }
     }
-    me.position.set(car.x, 0, car.z); me.rotation.y = car.h;
+    me.position.set(car.x, 0, car.z); me.rotation.y = car.h + (car.slow > 0 ? Math.sin(now / 60) * 0.5 : 0);
+    for (const bx of boxes) { if (!bx.on && now > bx.back) { bx.on = true; bx.m.visible = true; } if (bx.on) bx.m.rotation.y = bx.m.rotation.x = now / 700; }
     me.rotation.z = -steer * 0.05 * Math.min(1, car.v / MAXV);
     for (const w of me.userData.wheels) w.rotation.x += car.v * dt / 0.42;
 
@@ -378,14 +402,14 @@ export function create(opt) {
       if (id === opt.me.id || id === '_b') continue;
       const [n, c, d] = others[id]; if (!d || d.x == null) continue;
       const o = ghost(id, n, c);
-      o.tx = d.x; o.tz = d.z; o.th = d.h; o.seen = now;
-      if (o.fresh) { o.x = d.x; o.z = d.z; o.h = d.h; o.fresh = false; }
+      aim(o, d.x, d.z, now); o.th = d.h; o.seen = now;
+      if (o.fresh) { o.x = d.x; o.z = d.z; o.h = d.h; o.fresh = false; o.zp = d.zp || 0; }
+      if ((d.zp || 0) > o.zp) { o.zp = d.zp; if (phase === 'race' && !car.fin && progress(d.l || 0, d.i || 0) < progress(car.lap, car.i)) { car.slow = 1.6; bigText(n + ' 번개!', 'lap'); beep(200, 0.3, 'sawtooth', 0.06); vibrate([50, 30, 50]); } }
       list.push({ id, n, c, p: progress(d.l || 0, d.i || 0), fin: d.f || 0 });
     }
     for (const [id, o] of ghosts) {
       if (now - o.seen > 5000) { scene.remove(o.g); ghosts.delete(id); continue; }
-      const k = Math.min(1, dt * 10);
-      o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k;
+      follow(o, dt); const k = Math.min(1, dt * 10);
       let d = o.th - o.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.h += d * k;
       o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h;
       for (const w of o.g.userData.wheels) w.rotation.x += 0.3;
@@ -417,7 +441,7 @@ export function create(opt) {
     sendT += dt;
     if (sendT > 0.1 && phase !== 'wait') {
       sendT = 0;
-      opt.send && opt.send({ x: +car.x.toFixed(1), z: +car.z.toFixed(1), h: +car.h.toFixed(2), i: car.i, l: car.lap, f: car.fin, q: fps });
+      opt.send && opt.send({ x: +car.x.toFixed(1), z: +car.z.toFixed(1), h: +car.h.toFixed(2), i: car.i, l: car.lap, f: car.fin, zp: car.zap, q: fps });
     }
   }
 
@@ -454,7 +478,7 @@ export function create(opt) {
     message(s) { msg.textContent = s || ''; msg.classList.toggle('show', !!s); },
     destroy() {
       cancelAnimationFrame(raf);
-      removeEventListener('resize', resize); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('deviceorientation', onTilt);
+      removeEventListener('resize', resize); ins.forEach((x) => x.destroy()); removeEventListener('deviceorientation', onTilt);
       renderer.dispose(); scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); } });
       el.innerHTML = '';
     },
@@ -480,6 +504,10 @@ function injectCss() {
 .r3-btn{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:min(34vw,150px);height:min(34vw,150px);border-radius:28px;border:2px solid rgba(255,255,255,.35);background:rgba(15,20,40,.35);color:#fff;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);touch-action:none}
 .r3-btn.l{left:14px}.r3-btn.r{right:14px}
 .r3-btn.on{background:rgba(255,255,255,.35);transform:scale(.96)}
+.r3-side{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 30px + min(34vw,150px));width:min(34vw,150px);height:60px;border-radius:20px;border:2px solid rgba(255,255,255,.35);background:rgba(15,20,40,.35);color:#fff;font-size:19px;font-weight:900;backdrop-filter:blur(4px);touch-action:none;font-family:inherit}
+.r3-side.l{left:14px;opacity:.6}.r3-side.r{right:14px}
+.r3-side.has{opacity:1;background:rgba(250,204,21,.9);color:#111;box-shadow:0 0 24px rgba(250,204,21,.7)}
+.r3-side.on{background:rgba(255,255,255,.35);transform:scale(.96)}
 .r3-tilt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 50px);border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:7px 12px;font-size:13px}
 .r3-tilt.on{background:rgba(124,92,255,.6)}
 .r3-big{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:96px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
