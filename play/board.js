@@ -133,7 +133,7 @@ function lobby() {
         <div class="ic">${HIDE_SVG}</div>
         <div style="flex:1">
           <h3>3D 숨바꼭질 <small>팀전</small></h3>
-          <div class="mut">한 팀은 숨고 한 팀은 찾아요. 판마다 역할이 바뀌어요. 칠판엔 숨은 곳이 안 나와요.</div>
+          <div class="mut">한 팀은 숨고 한 팀은 찾아요. 한 명이라도 끝까지 숨으면 숨는 팀, 다 찾으면 찾는 팀이 이겨요. 판마다 역할이 바뀌어요.</div>
           <div class="seg" id="hsmin">${[60, 90].map((n) => `<button data-n="${n}" class="${n === hsSec ? 'on' : ''}">찾기 ${n === 60 ? '1분' : '1분 30초'}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startHs">시작</button>
@@ -590,7 +590,7 @@ function hsView() {
     $('#hstm').textContent = hs.ph === 'count' ? '' : fmtClock(left);
     $('#hsl').textContent = hsLeft(); $('#hsg').textContent = hs.caught.size;
     $('#hsfeed').innerHTML = hs.feed.map(([a, b]) => `<div><b style="color:${teamColor(1 - hs.hideTeam)}">${esc(a)}</b>이(가) <b style="color:${teamColor(hs.hideTeam)}">${esc(b)}</b>을(를) 찾았어요</div>`).join('');
-    $('#hssc').innerHTML = scoreBoard(hsKeep.score);
+    $('#hssc').innerHTML = scoreBoard(hsKeep.score, "승");
     if (hs.ph === 'seek' && left <= 0) endHs();
   };
   raf = requestAnimationFrame(tick);
@@ -598,10 +598,9 @@ function hsView() {
 function endHs() {
   if (page !== 'hs') return;
   clearTimeout(phaseT); cancelAnimationFrame(raf);
-  const left = hsLeft(), got = hs.caught.size, pts = [0, 0];
-  pts[hs.hideTeam] = left; pts[1 - hs.hideTeam] = got;
-  hsKeep.score[0] += pts[0]; hsKeep.score[1] += pts[1];
-  const win = pts[0] === pts[1] ? -1 : (pts[0] > pts[1] ? 0 : 1);
+  // 한 명이라도 끝까지 숨으면 숨는 팀, 다 잡으면 찾는 팀이 이겨요
+  const left = hsLeft(), got = hs.caught.size, win = left > 0 ? hs.hideTeam : 1 - hs.hideTeam, pts = [0, 0];
+  pts[win] = 1; hsKeep.score[win]++;
   setG({ ...game, ph: 'end', res: { win, hidLeft: left, got, pts } });
   beep(1200, 0.3, 'triangle');
   page = 'res'; $('#ttl').textContent = '숨바꼭질 결과';
@@ -609,10 +608,10 @@ function endHs() {
   const survivors = hsHiders().filter((id) => !hs.caught.has(id)).map(nameOf);
   view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
     <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 이번 판 승리!' : '이번 판은 비겼어요'}</div>
-    <div class="mvp">${teamName(hs.hideTeam)}: 끝까지 숨은 친구 ${left}명 = ${pts[hs.hideTeam]}점 · ${teamName(1 - hs.hideTeam)}: 찾은 친구 ${got}명 = ${pts[1 - hs.hideTeam]}점</div>
+    <div class="mvp">${left ? `${teamName(hs.hideTeam)} ${left}명이 끝까지 숨었어요` : `${teamName(1 - hs.hideTeam)}이 모두 찾았어요`} · 찾은 친구 ${got}명</div>
     ${survivors.length ? `<div class="mvp">끝까지 숨은 친구: ${survivors.map((n) => `<b>${esc(n)}</b>`).join(' ')}</div>` : ''}
     ${best ? `<div class="mvp">가장 많이 찾은 친구: <b>${esc(nameOf(best[0]))} (${best[1]}명)</b></div>` : ''}
-    <h3 style="text-align:center;margin:14px 0 6px">전체 점수</h3>${scoreBoard(hsKeep.score)}
+    <h3 style="text-align:center;margin:14px 0 6px">전체 점수</h3>${scoreBoard(hsKeep.score, "승")}
     <div class="btns"><button class="bt main big" id="again">역할 바꿔 다음 판</button><button class="bt big" id="reset">점수 처음부터</button><button class="bt big" id="home">처음으로</button></div>
   </div></div>`;
   $('#again').onclick = () => { lobby(); startHs(); };
