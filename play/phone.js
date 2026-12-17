@@ -297,11 +297,12 @@ function talkDraw(g) {
   const S = TK.sec, nm = (id) => esc((g.names || {})[id] || '친구'), stepKey = g.ph + (g.day || '');
   const secret = () => {
     if (!S) return '<p class="mut">내 비밀을 받는 중이에요…</p>';
-    if (!TK.show) return '<button class="bt big tksee" id="tks">눌러서 몰래 보기</button>';
+    const once = g.g === 'mafia', seen = once && sessionStorage.getItem('tk1:' + room + TK.key);
+    if (!TK.show) return seen ? '<p class="mut">역할은 처음 한 번만 볼 수 있어요.</p>' : `<button class="bt big tksee" id="tks">눌러서 몰래 보기${once ? ' (한 번만, 4초)' : ''}</button>`;
     let h;
     if (g.g === 'mafia') { const r = MF_ROLE[S.role]; h = `<div class="tkrole" style="--c:${r[1]}"><b>${r[0]}</b><span>${r[2]}</span>${S.mates && S.mates.length ? `<span>같은 편: ${S.mates.map(esc).join(', ')}</span>` : ''}</div>`; }
     else h = S.liar ? `<div class="tkrole" style="--c:#ef4444"><b>라이어</b><span>주제는 ${esc(S.topic)}. 제시어를 아는 척해요.</span></div>` : `<div class="tkrole" style="--c:#22d3ee"><b>${esc(S.w)}</b><span>주제: ${esc(S.topic)}</span></div>`;
-    return h + '<button class="bt" id="tks">가리기</button>';
+    return h + (once ? '<p class="mut">곧 사라져요. 다시 볼 수 없어요.</p>' : '<button class="bt" id="tks">가리기</button>');
   };
   const pickList = (ids, label) => {
     const done = TK.pick[stepKey];
@@ -331,10 +332,14 @@ function talkDraw(g) {
     else if (g.ph === 'guess') body = `<h2>뽑힌 친구</h2><p class="tkq">${(g.picked || []).map(esc).join(', ')}</p><p class="mut">${S && S.liar && (g.picked || []).includes(me.n) ? '라이어로 뽑혔어요! 제시어를 말로 맞혀요.' : '라이어가 제시어를 맞히는지 들어요.'}</p>`;
     else if (g.ph === 'end') { const R = g.res || {}; body = `<h2>${R.win === 'c' ? '시민 승리!' : '라이어 승리!'}</h2><p class="tkq">제시어: <b>${esc(R.word || '')}</b></p><p class="mut">라이어: ${(R.liars || []).map(esc).join(', ')}</p>`; }
   }
-  const notes = g.g === 'mafia' && TK.notes.length && TK.show ? `<div class="tknote">${TK.notes.slice(-4).map(esc).join('<br>')}</div>` : '';
+  const notes = g.g === 'mafia' && TK.notes.length && g.ph === 'night' ? `<div class="tknote">${TK.notes.slice(-4).map(esc).join('<br>')}</div>` : '';
   view.innerHTML = `<div class="wrap"><div class="card tkcard">${body}<div class="tksec">${secret()}${notes}</div></div></div>`;
   view.querySelectorAll('[data-gw]').forEach((b) => (b.onclick = () => { if (TK.gw) return; TK.gw = b.dataset.gw; beep(760, 0.06); vibrate(20); net && net.send({ t: 'ev', d: { guess: TK.gw } }); talkDraw(game); }));
-  const sb = $('#tks'); if (sb) sb.onclick = () => { TK.show = !TK.show; beep(600, 0.04); talkDraw(game); };
+  const sb = $('#tks'); if (sb) sb.onclick = () => {
+    if (g.g === 'mafia') { if (sessionStorage.getItem('tk1:' + room + TK.key)) return; sessionStorage.setItem('tk1:' + room + TK.key, 1); TK.show = true; const k = TK.key; setTimeout(() => { if (TK && TK.key === k) { TK.show = false; talkDraw(game); } }, 4000); }
+    else TK.show = !TK.show;
+    beep(600, 0.04); talkDraw(game);
+  };
   view.querySelectorAll('.tkpick button').forEach((b) => (b.onclick = () => {
     if (TK.pick[stepKey]) return; TK.pick[stepKey] = b.dataset.id; beep(760, 0.06); vibrate(20);
     net && net.send({ t: 'ev', d: g.ph === 'vote' ? { vote: b.dataset.id } : { pick: b.dataset.id } }); talkDraw(game);
