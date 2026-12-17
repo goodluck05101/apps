@@ -20,8 +20,8 @@ export function decoys() {   // [x, z, 종류 0 바위 1 상자 2 덤불]
 }
 export const SPOT_N = ['풀숲', '텐트', '통'];
 export function spots() {   // [x, z, 반지름, 종류 0 풀숲 1 텐트 2 통]
-  if (SPOT) return SPOT; const g = rnd(53), out = [], want = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2];
-  for (let t = 0; t < 4000 && out.length < want.length; t++) { const k = want[out.length], rad = [3.6, 2.4, 1.4][k], a = g() * Math.PI * 2, d = 12 + Math.sqrt(g()) * 78, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, rad + 3, [...out, ...decoys()])) out.push([x, z, rad, k]); }
+  if (SPOT) return SPOT; const g = rnd(53), out = [], want = [...Array(18).fill(0), ...Array(6).fill(1), ...Array(8).fill(2)];
+  for (let t = 0; t < 4000 && out.length < want.length; t++) { const k = want[out.length], rad = [3.6, 2.4, 1.4][k], a = g() * Math.PI * 2, d = 10 + Math.sqrt(g()) * 70, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, rad + 3, [...out, ...decoys()])) out.push([x, z, rad, k]); }
   return (SPOT = out);
 }
 export const spotAt = (x, z) => spots().findIndex((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] * 0.85);
@@ -34,7 +34,7 @@ function makeProp(k) {
 }
 function makeSpot(q) {
   const g = new THREE.Group(), [x, z, rad, k] = q;
-  if (k === 0) { const M = new THREE.MeshLambertMaterial({ color: 0x5aa83a, flatShading: true }); for (let i = 0; i < 9; i++) { const a = i * 2.4, d = i ? rad * 0.55 : 0, c = new THREE.Mesh(new THREE.ConeGeometry(1.3, 3.4, 5), M); c.position.set(Math.cos(a) * d, 1.7, Math.sin(a) * d); g.add(c); } }
+  if (k === 0) { const M = new THREE.MeshLambertMaterial({ color: 0x84cc16, flatShading: true }); for (let i = 0; i < 9; i++) { const a = i * 2.4, d = i ? rad * 0.55 : 0, c = new THREE.Mesh(new THREE.ConeGeometry(1.5, 4, 5), M); c.position.set(Math.cos(a) * d, 2, Math.sin(a) * d); g.add(c); } }
   else if (k === 1) { const c = new THREE.Mesh(new THREE.ConeGeometry(rad + 0.4, 3.6, 4), new THREE.MeshLambertMaterial({ color: 0xe8794a, flatShading: true })); c.position.y = 1.8; g.add(c); const d = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2), new THREE.MeshBasicMaterial({ color: 0x3b1d12, side: THREE.DoubleSide })); d.position.set(0, 1, rad * 0.62); d.rotation.x = -0.35; g.add(d); }
   else { const c = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.05, 2.6, 14), new THREE.MeshLambertMaterial({ color: 0x2f6fb1 })); c.position.y = 1.3; g.add(c); const b = new THREE.Mesh(new THREE.TorusGeometry(rad * 1.01, 0.1, 6, 18), new THREE.MeshLambertMaterial({ color: 0x1e3a5f })); b.rotation.x = Math.PI / 2; b.position.y = 1.9; g.add(b); }
   g.position.set(x, 0, z); return g;

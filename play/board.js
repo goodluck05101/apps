@@ -488,6 +488,12 @@ function endBr(win) {
 
 // 팀 나누기: 이미 팀이 있으면 그대로 두고, 새로 온 친구만 사람이 적은 팀에
 let phaseT = 0;
+function mixTeams(old, nt) {
+  const teams = {}, cnt = new Array(nt).fill(0), here = list.map((p) => p[0]);
+  if (old) for (const id of here) if (old[id] != null && old[id] < nt) { teams[id] = old[id]; cnt[old[id]]++; }
+  for (const id of here.filter((x) => teams[x] == null).sort(() => Math.random() - 0.5)) { const t = cnt.indexOf(Math.min(...cnt)); teams[id] = t; cnt[t]++; }
+  return teams;
+}
 function keepTeams(old, nt) {
   const teams = seatTeams(nt), cnt = new Array(nt).fill(0);
   const here = list.map((p) => p[0]);
@@ -540,7 +546,7 @@ function scoreBoard(score, unit = '점') { return `<div class="score">${score.ma
 let hs = null, hsKeep = null;   // hsKeep: 판이 바뀌어도 남는 팀·점수
 function startHs() {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
-  const teams = keepTeams(hsKeep && hsKeep.teams, 2);
+  const teams = mixTeams(hsKeep && hsKeep.teams, 2);   // 모둠과 상관없이 한 명씩 무작위로 섞어요
   hsKeep = hsKeep || { score: [0, 0], n: 0 }; hsKeep.teams = teams;
   const hideTeam = hsKeep.n % 2; hsKeep.n++;
   hs = { teams, hideTeam, caught: new Set(), feed: [], got: {}, dur: hsSec, hideSec: 30, ph: 'count', tEnd: 0, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
@@ -612,9 +618,10 @@ function endHs() {
     ${survivors.length ? `<div class="mvp">끝까지 숨은 친구: ${survivors.map((n) => `<b>${esc(n)}</b>`).join(' ')}</div>` : ''}
     ${best ? `<div class="mvp">가장 많이 찾은 친구: <b>${esc(nameOf(best[0]))} (${best[1]}명)</b></div>` : ''}
     <h3 style="text-align:center;margin:14px 0 6px">전체 점수</h3>${scoreBoard(hsKeep.score, "승")}
-    <div class="btns"><button class="bt main big" id="again">역할 바꿔 다음 판</button><button class="bt big" id="reset">점수 처음부터</button><button class="bt big" id="home">처음으로</button></div>
+    <div class="btns"><button class="bt main big" id="again">역할 바꿔 다음 판</button><button class="bt big" id="mix">팀 다시 섞기</button><button class="bt big" id="reset">점수 처음부터</button><button class="bt big" id="home">처음으로</button></div>
   </div></div>`;
   $('#again').onclick = () => { lobby(); startHs(); };
+  $('#mix').onclick = () => { hsKeep = null; lobby(); startHs(); };
   $('#reset').onclick = () => { if (confirm('팀과 점수를 처음부터 다시 할까요?')) { hsKeep = null; lobby(); } };
   $('#home').onclick = lobby;
 }
