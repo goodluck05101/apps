@@ -19,6 +19,13 @@ export function decoys() {   // [x, z, 종류 0 바위 1 상자 2 덤불]
   return (DEC = out);
 }
 export const SPOT_N = ['풀숲', '텐트', '통'];
+function hit(ax, az, bx, bz, x, z, r) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-6, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); return Math.hypot(ax + dx * t - x, az + dz * t - z) < r && Math.hypot(bx - x, bz - z) > r * 0.5; }
+export function canSee(ax, az, bx, bz) {   // 벽·나무에 더해 바위·상자·덤불·풀숲·텐트·통 뒤에 있으면 안 보여요
+  if (blocked(ax, az, bx, bz) <= 1) return false;
+  for (const q of decoys()) if (hit(ax, az, bx, bz, q[0], q[1], 1.1)) return false;
+  for (const q of spots()) if (hit(ax, az, bx, bz, q[0], q[1], q[2] * 0.9)) return false;
+  return true;
+}
 export function spots() {   // [x, z, 반지름, 종류 0 풀숲 1 텐트 2 통]
   if (SPOT) return SPOT; const g = rnd(53), out = [], want = [...Array(18).fill(0), ...Array(6).fill(1), ...Array(8).fill(2)];
   for (let t = 0; t < 4000 && out.length < want.length; t++) { const k = want[out.length], rad = [3.6, 2.4, 1.4][k], a = g() * Math.PI * 2, d = 10 + Math.sqrt(g()) * 70, x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, rad + 3, [...out, ...decoys()])) out.push([x, z, rad, k]); }
@@ -85,7 +92,7 @@ export function create(opt) {
   const ghosts = new Map();
   function ghost(id, n, team) {
     let o = ghosts.get(id);
-    if (!o) { const g = makeHero(team); g.add(nameTag(n, teamColor(team))); scene.add(g); o = { g, n, team, x: 0, z: 0, h: 0, tx: 0, tz: 0, th: 0, fresh: true, seen: 0, dz: 0, out: false, vis: 1, props: [0, 1, 2].map((k) => { const m = makeProp(k); m.visible = false; scene.add(m); return m; }), star: new THREE.Mesh(new THREE.OctahedronGeometry(0.7), starM), ph: Math.random() * 4 }; o.star.visible = false; scene.add(o.star); ghosts.set(id, o); }
+    if (!o) { const g = makeHero(team), tg = nameTag(n, teamColor(team)); if (role === 'seek' && team === opt.hideTeam) { tg.material.depthTest = true; tg.renderOrder = 0; } g.add(tg); scene.add(g); o = { g, n, team, x: 0, z: 0, h: 0, tx: 0, tz: 0, th: 0, fresh: true, seen: 0, dz: 0, out: false, vis: 1, props: [0, 1, 2].map((k) => { const m = makeProp(k); m.visible = false; scene.add(m); return m; }), star: new THREE.Mesh(new THREE.OctahedronGeometry(0.7), starM), ph: Math.random() * 4 }; o.star.visible = false; scene.add(o.star); ghosts.set(id, o); }
     return o;
   }
 
@@ -99,7 +106,7 @@ export function create(opt) {
 
   function target(plain) {   // 찾는 팀: 잡을 수 있는 가장 가까운 숨은 친구 (plain: 변신한 친구는 빼고 — 버튼 반짝임용)
     let best = null, bd = CATCH;
-    for (const [id, o] of ghosts) { if (o.team !== opt.hideTeam || o.out || o.vis < 0.5 || (plain && o.dz)) continue; const d = Math.hypot(o.x - P.x, o.z - P.z); if (d < bd && blocked(P.x, P.z, o.x, o.z) > 1) { bd = d; best = id; } }
+    for (const [id, o] of ghosts) { if (o.team !== opt.hideTeam || o.out || o.vis < 0.5 || (plain && o.dz)) continue; const d = Math.hypot(o.x - P.x, o.z - P.z); if (d < bd && (spotAt(o.x, o.z) >= 0 || canSee(P.x, P.z, o.x, o.z))) { bd = d; best = id; } }
     return best;
   }
   function doAct() {
@@ -183,7 +190,7 @@ export function create(opt) {
       if (hider && role === 'seek') {
         const dist = Math.hypot(o.x - P.x, o.z - P.z);
         if (phase !== 'seek') { show = false; pv = 0; }
-        else if (!o.dz) show = si >= 0 ? dist < NEAR : dist < SEE && blocked(P.x, P.z, o.x, o.z) > 1;
+        else if (!o.dz) show = si >= 0 ? dist < NEAR : dist < SEE && canSee(P.x, P.z, o.x, o.z);
         if (si >= 0 && phase === 'seek') busy.add(si);
         o.star.visible = tail && ((now / 1000 + o.ph) % 5) < 0.7; if (o.star.visible) { o.star.position.set(o.x, 5 + Math.sin(now / 120) * 0.4, o.z); o.star.rotation.y = now / 200; }
       } else o.star.visible = false;

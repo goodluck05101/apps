@@ -144,7 +144,7 @@ async function hide(g) {
   const key = 'hide3d:' + g.round;
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
   const teams = g.teams || {}, t = teams[me.id], role = t == null ? 'watch' : t === g.hideTeam ? 'hide' : 'seek';
-  await open(key, './games/hide3d.js?v=7', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
+  await open(key, './games/hide3d.js?v=8', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
     slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
   if (!G || !G.setPhase || G._ph === g.ph) return;
   G._ph = g.ph;
