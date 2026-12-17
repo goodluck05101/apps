@@ -134,6 +134,7 @@ export function create(opt) {
     <div class="b3-pad" id="b3pad"><div class="b3-knob" id="b3knob"></div></div>
     <button class="b3-fire" id="b3fire" aria-label="쏘기"><svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="b3-dash" id="b3dash" aria-label="빠르게 피하기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h9M2 12h11M4 17h9M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i id="b3dcd"></i></button>
+    ${(opt.heal || []).includes(opt.me.id) ? '<button class="b3-heal" id="b3heal" aria-label="치료"><b>✚</b><small>치료</small><i id="b3hcd"></i></button>' : ''}
   </div>`;
   injectCss();
   const cv = el.querySelector('.b3-cv'), mapCv = el.querySelector('.b3-map');
@@ -170,6 +171,7 @@ export function create(opt) {
     if (!o) {
       const g = makeHero(Math.max(0, team)); const tag = nameTag(n, teamColor(Math.max(0, team))); g.add(tag);
       const bar = hpBar(); g.add(bar);
+      if ((opt.heal || []).includes(id)) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#16a34a'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(26, 12, 12, 40); x.fillRect(12, 26, 40, 12); const t = new THREE.CanvasTexture(c); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true })); sp.scale.set(1.3, 1.3, 1); sp.position.y = 4.7; g.add(sp); }
       if (team === myTeam) { const mark = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.2, 20), new THREE.MeshBasicMaterial({ color: teamColor(team), transparent: true, opacity: 0.8, depthWrite: false })); mark.rotation.x = -Math.PI / 2; mark.position.y = 0.06; g.add(mark); }
       scene.add(g);
       o = { g, bar, n, x: 0, z: 0, h: 0, tx: 0, tz: 0, th: 0, hp: HP, team, shots: -1, a: 0, fresh: true, seen: 0, walk: 0 };
@@ -208,6 +210,8 @@ export function create(opt) {
   ins.push(hold(fireB, (v) => { tFire = !!v; firing = tFire || kFire; }));
   el.querySelector('.b3-wrap').addEventListener('contextmenu', (e) => e.preventDefault());
   tap(dashB, () => doDash());
+  const healB = el.querySelector('#b3heal'); let healCd = 0;
+  if (healB) tap(healB, () => { if (phase !== 'fight' || P.hp <= 0 || healCd > 0 || over) return; healCd = 8; opt.ev && opt.ev({ heal: 1 }); puff(P.x, 1.2, P.z, 0x4ade80, 14); beep(880, 0.12, 'sine', 0.05); vibrate(20); });
   const kb = keyboard((c) => { if (c === 'Space') { kFire = true; firing = true; } if (c === 'ShiftLeft' || c === 'KeyE') doDash(); }, (c) => { if (c === 'Space') { kFire = false; firing = tFire; } });
   const keys = kb.keys; ins.push(kb);
   function doDash() { if (phase !== 'fight' || P.hp <= 0 || P.dashCd > 0) return; P.dash = 0.22; P.dashCd = 3; beep(420, 0.1, 'sawtooth', 0.05); vibrate(20); }
@@ -285,7 +289,7 @@ export function create(opt) {
       zoneEl.classList.toggle('show', outside);
       if (outside) { P.zoneT += dt; if (P.zoneT >= 0.5) { P.zoneT = 0; hurt(zoneDps(Z.k) * 0.5, '', '구역 밖'); } }
     } else zoneEl.classList.remove('show');
-    P.dash -= dt; P.dashCd -= dt; P.hurt -= dt;
+    P.dash -= dt; P.dashCd -= dt; P.hurt -= dt; healCd -= dt;
     hero.position.set(P.x, 0, P.z);
     let dh = (firing ? P.a : P.h) - hero.rotation.y; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
     hero.rotation.y += dh * Math.min(1, dt * 14);
@@ -409,7 +413,7 @@ export function create(opt) {
     hpT.textContent = myTeam >= 0 ? Math.max(0, Math.round(P.hp)) : '구경';
     kEl.textContent = P.kills + '명 물리침';
     tmEl.innerHTML = teamAlive.map((n, t) => `<span class="${t === myTeam ? 'mine' : ''} ${n ? '' : 'gone'}" style="--c:${teamColor(t)}"><i></i>${TEAMS[t][0]} ${n}</span>`).join('');
-    dcd.style.height = Math.max(0, P.dashCd / 3) * 100 + '%';
+    dcd.style.height = Math.max(0, P.dashCd / 3) * 100 + '%'; if (healB) healB.querySelector('i').style.height = Math.max(0, healCd / 8) * 100 + '%';
     mg.clearRect(0, 0, 120, 120);
     mg.fillStyle = 'rgba(0,0,0,.35)'; mg.beginPath(); mg.arc(60, 60, R * msc, 0, 7); mg.fill();
     mg.strokeStyle = '#' + new THREE.Color(p.zone).getHexString(); mg.lineWidth = 2; mg.beginPath(); mg.arc(mx(Z.x), mz(Z.z), Z.r * msc, 0, 7); mg.stroke();
@@ -428,6 +432,8 @@ export function create(opt) {
     // 칠판이 보낸 것: 맞음, 물리침, 끝
     onTo(d) {
       if (d.hit) hurt(DMG, d.by, d.bn);
+      if (d.heal && P.hp > 0 && myTeam >= 0 && !over) { const was = P.hp; P.hp = Math.min(HP, P.hp + d.heal); puff(P.x, 1.2, P.z, 0x4ade80, 12); bigText('+' + Math.round(P.hp - was), 'go'); beep(1000, 0.15, 'sine', 0.05); vibrate(20); feedLine(`<b>${esc(d.bn || '')}</b>이(가) 치료해 줬어요`, '#4ade80'); }
+      if (d.hd != null) feedLine(d.hd ? `우리 팀 ${d.hd}명을 치료했어요` : '가까이 있는 우리 팀이 없어요', '#4ade80');
       if (d.kill) { P.kills++; bigText('물리침!', 'ko'); beep(1500, 0.18, 'triangle', 0.07); vibrate([30, 30, 60]); feedLine(`<b>${esc(d.kill)}</b> 물리침`, teamColor(myTeam)); }
     },
     end(res) {
@@ -485,6 +491,7 @@ export function injectCss() {
 .b3-fire{position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:min(30vw,128px);height:min(30vw,128px);border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(239,68,68,.55);color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none}
 .b3-fire.on{background:rgba(239,68,68,.85);transform:scale(.95)}
 .b3-dash{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(34,211,238,.45);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.b3-heal{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(22,163,74,.7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transform:translateZ(0);line-height:1}.b3-heal b{font-size:26px}.b3-heal small{font-size:11px;font-weight:800}.b3-heal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-dash i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:92px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
 .b3-big.show{animation:b3pop 1.1s ease-out forwards}

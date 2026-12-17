@@ -372,9 +372,10 @@ let br = null;   // {teams, dead:Set, kills, hits, feed, t0, dur}
 function startBr() {
   if (list.length < 2 && !Q.has('demo')) { alert('두 명 넘게 들어와야 팀을 나눌 수 있어요.'); return; }
   const nt = Math.min(nTeams, Math.max(2, list.length)), teams = keepTeams(null, nt);
-  br = { teams, nt, dead: new Set(), kills: {}, hits: {}, feed: [], t0: 0, dur: brMin * 60, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
+  const heal = [...Array(nt).keys()].map((t) => { const m = Object.keys(teams).filter((id) => teams[id] === t); return m[Math.floor(Math.random() * m.length)]; }).filter(Boolean);   // 팀마다 힐러 한 명
+  br = { teams, nt, heal, hcd: {}, dead: new Set(), kills: {}, hits: {}, feed: [], t0: 0, dur: brMin * 60, names: Object.fromEntries(list.map((p) => [p[0], p[1]])) };
   snap = {}; fps = {};
-  setG({ g: 'br3d', ph: 'count', round: (game.round || 0) + 1, teams, nt, dur: br.dur, dead: [] }, true);
+  setG({ g: 'br3d', ph: 'count', round: (game.round || 0) + 1, teams, nt, dur: br.dur, dead: [], heal }, true);
   beep(520, 0.12);
   brView();
   setTimeout(() => { if (game.g === 'br3d' && game.ph === 'count') { br.t0 = performance.now(); setG({ ...game, ph: 'fight', t0: Date.now() }); } }, 3000);
@@ -396,6 +397,12 @@ function brEv(m) {
     const a = snap[id] && snap[id][2], b = snap[tg] && snap[tg][2];
     if (a && b && Math.hypot(a.x - b.x, a.z - b.z) > RANGE + 8) return;
     send({ t: 'to', id: tg, d: { hit: 1, by: id, bn: nameOf(id) } });
+  } else if (d.heal) {   // 힐러: 가까운 우리 팀 체력 +40, 8초에 한 번, 자기는 빼고
+    const now = performance.now(), a = snap[id] && snap[id][2];
+    if (!br.heal.includes(id) || !brAlive(id) || !a || now - (br.hcd[id] || -1e9) < 7500) return;
+    br.hcd[id] = now; let n = 0;
+    for (const x in T) { if (x === id || T[x] !== T[id] || !brAlive(x)) continue; const b = snap[x] && snap[x][2]; if (b && Math.hypot(a.x - b.x, a.z - b.z) < 10) { send({ t: 'to', id: x, d: { heal: 40, bn: nameOf(id) } }); n++; } }
+    send({ t: 'to', id, d: { hd: n } }); beep(880, 0.12, 'sine');
   } else if (d.dead) {
     if (T[id] == null || br.dead.has(id)) return;
     br.dead.add(id);
@@ -451,7 +458,8 @@ function brView() {
       const px = X(d.x), pz = Z(d.z), al = brAlive(id), col = teamColor(br.teams[id]);
       if (!al) { g.strokeStyle = col; g.lineWidth = 3 * dpr; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(px - 6 * dpr, pz - 6 * dpr); g.lineTo(px + 6 * dpr, pz + 6 * dpr); g.moveTo(px + 6 * dpr, pz - 6 * dpr); g.lineTo(px - 6 * dpr, pz + 6 * dpr); g.stroke(); g.globalAlpha = 1; continue; }
       g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.arc(px, pz, 8 * dpr, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = css.getPropertyValue('--tx'); g.fillText(s[0], px, pz - 13 * dpr);
+      if (br.heal.includes(id)) { g.fillStyle = '#fff'; g.fillRect(px - 5 * dpr, pz - 1.5 * dpr, 10 * dpr, 3 * dpr); g.fillRect(px - 1.5 * dpr, pz - 5 * dpr, 3 * dpr, 10 * dpr); }
+      g.fillStyle = css.getPropertyValue('--tx'); g.fillText((br.heal.includes(id) ? '✚ ' : '') + s[0], px, pz - 13 * dpr);
     }
     $('#tm').textContent = br.t0 ? '남은 시간 ' + fmtClock(Math.max(0, br.dur - tSec)) : Math.max(1, 3 - Math.floor((now - (br.cT || (br.cT = now))) / 1000));
     if (now - uiT > 300) { uiT = now; brSide(); }
