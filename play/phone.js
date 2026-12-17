@@ -483,14 +483,16 @@ function shipGame(g) {
 function shipDraw(g) {
   if (!SP || !g) return;
   const S = SP.s, mine = (g.teams || {})[me.id];
-  const bars = (g.pr || []).map((p, t) => `<div class="spbar2" style="--c:${TEAMS[t][1]}"><b>${TEAMS[t][0]}</b><i><u style="width:${Math.round(p * 100)}%"></u></i></div>`).join('');
+  const tip = SP.fx && Date.now() - SP.fxT < 2500 ? { 'f-ok': '맞았어요! 빨라져요', 'f-no': '그 단추가 아니에요', 'f-hit': '운석에 맞았어요!' }[SP.fx] : '';
+  const bars = (g.ph === 'play' ? `<div class="sptop"><span>남은 시간 ${Math.floor((g.sec || 0) / 60)}:${String((g.sec || 0) % 60).padStart(2, '0')}</span><b>${esc(tip)}</b></div>` : '') + (g.pr || []).map((p, t) => `<div class="spbar2 ${t === mine ? 'me' : ''}" style="--c:${TEAMS[t][1]}"><b>${t === mine ? '우리' : TEAMS[t][0]}</b><i><u style="width:${Math.round(p * 100)}%"></u></i></div>`).join('');
   let body;
   if (g.ph === 'end') { const w = g.res && g.res.win; body = `<div class="spcmd"><small>경기 끝</small><b>${w >= 0 ? TEAMS[w][0] + '팀 승리!' : '비겼어요'}</b></div>`; }
   else if (mine == null) body = '<div class="spcmd"><small>이번 판은 구경해요</small><b>다음 판부터 같이 해요</b></div>';
   else if (!S) body = '<p class="mut">단추를 받는 중이에요…</p>';
   else if (S.fix) body = `<div class="spcmd fix"><small>우주선이 멈췄어요! 모두 수리 단추를 눌러요</small><b>수리 ${S.fn}/${S.fm}</b></div><button class="spbtn big" id="spfx" ${S.fxd ? 'disabled' : ''}>${S.fxd ? '눌렀어요! 친구를 기다려요' : '수리!'}</button>`;
-  else body = `<div class="spcmd"><small>${g.ph === 'play' ? '친구에게 크게 외쳐요' : '곧 출발해요'}</small><b>${S.c ? '「' + esc(S.c) + '」 눌러!' : '준비!'}</b><i><u id="spbar"></u></i></div>
+  else body = `<div class="spcmd"><small>${g.ph !== 'play' ? '곧 출발해요' : S.w ? esc(S.w) + '에게 크게 외쳐요' : '친구에게 크게 외쳐요'}</small><b>${S.c ? '「' + esc(S.c) + '」 눌러!' : '준비!'}</b><i><u id="spbar"></u></i></div>
     <div class="sphp"><span>우주선 체력</span><i><u style="width:${S.hp}%;background:${S.hp > 40 ? '#22c55e' : '#ef4444'}"></u></i></div>
+    <div class="mut" style="text-align:center;font-size:14px">아래는 내 단추예요. 친구가 외치면 눌러요</div>
     <div class="spbtns">${S.b.map((b) => `<button class="spbtn" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
   view.innerHTML = `<div class="wrap spwrap ${SP.fx && Date.now() - SP.fxT < 400 ? SP.fx : ''}" style="--c:${mine != null ? TEAMS[mine][1] : 'var(--ac)'}"><div class="spteams">${bars}</div>${body}</div>`;
   view.querySelectorAll('.spbtn[data-b]').forEach((el) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 150); net && net.send({ t: 'ev', d: { b: el.dataset.b } }); }));

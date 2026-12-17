@@ -1460,7 +1460,7 @@ function shCmd(id) {   // 같은 팀 친구 단추 하나를 명령으로 줘요
 }
 function shTo(id, fb) {
   const t = sh.teams[id], c = sh.cmd[id], now = performance.now();
-  send({ t: 'to', id, d: { sp: { t, b: sh.btn[id], c: sh.ph === 'play' && c ? c.b : '', e: c ? Math.max(0, c.end - now) : 0, hp: Math.round(sh.hp[t]), fix: !!sh.fix[t], fxd: sh.fix[t] ? sh.fxd[t].has(id) : false, fn: sh.fix[t] ? sh.fxd[t].size : 0, fm: shMembers(t, true).length, fb: fb || '' } } });
+  send({ t: 'to', id, d: { sp: { t, b: sh.btn[id], c: sh.ph === 'play' && c ? c.b : '', w: c ? sh.names[sh.own[t + ':' + c.b]] || '' : '', e: c ? Math.max(0, c.end - now) : 0, hp: Math.round(sh.hp[t]), fix: !!sh.fix[t], fxd: sh.fix[t] ? sh.fxd[t].has(id) : false, fn: sh.fix[t] ? sh.fxd[t].size : 0, fm: shMembers(t, true).length, fb: fb || '' } } });
 }
 function shTeamTo(t, fb) { for (const id of shMembers(t)) shTo(id, fb); }
 function shPub() { setG({ ...game, ph: sh.ph, pr: sh.dist.map((d) => Math.min(1, d / SH_L)), hp: sh.hp.map(Math.round), fix: sh.fix.map((f) => (f ? 1 : 0)), sec: sh.tEnd ? Math.max(0, Math.round((sh.tEnd - performance.now()) / 1000)) : SH_DUR }); }
