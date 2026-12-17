@@ -1034,7 +1034,7 @@ function startMf() {
   const ids = shuffle(list.map((p) => p[0])), n = ids.length, nm = Math.max(1, Math.floor((n + 1) / 6));
   const roles = {}; ids.forEach((id, i) => (roles[id] = i < nm ? 'm' : i === nm ? 'p' : i === nm + 1 && n >= 6 ? 'd' : 'c'));
   tk = { g: 'mafia', roles, names: Object.fromEntries(list.map((p) => [p[0], p[1]])), dead: new Set(), day: 0, ph: 'role', act: {}, votes: {}, news: null, out: null };
-  page = 'mf'; setG({ g: 'mafia', ph: 'role', round: (game.round || 0) + 1, names: tk.names, alive: ids, nm }, true);
+  page = 'mf'; setG({ g: 'mafia', ph: 'role', round: (game.round || 0) + 1, names: tk.names, alive: ids, nm, sec: 15 }, true);
   ids.forEach(mfTo); beep(520, 0.12);
   tkTimer(15); tk.onTime = () => mfGo('night'); mfDraw(1);
   tkLoop(() => mfDraw());
@@ -1044,7 +1044,7 @@ function mfTo(id) {
   const r = tk.roles[id]; if (!r) return;
   send({ t: 'to', id, d: { role: r, mates: r === 'm' ? Object.keys(tk.roles).filter((x) => tk.roles[x] === 'm' && x !== id).map(tkName) : null } });
 }
-function mfPub(extra) { setG({ ...game, ph: tk.ph, day: tk.day, alive: mfAlive(), news: tk.news, out: tk.out, ...extra }); }
+function mfPub(extra) { setG({ ...game, ph: tk.ph, day: tk.day, alive: mfAlive(), news: tk.news, out: tk.out, sec: tk.tEnd ? Math.max(0, Math.round((tk.tEnd - performance.now()) / 1000)) : 0, cnt: tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0, ...extra }); }
 function mfGo(ph) {
   tk.ph = ph; tk.act = {}; tk.votes = {};
   if (ph === 'night') { tk.day++; tk.news = null; tk.out = null; tkTimer(45); tk.onTime = mfDawn; beep(300, 0.3, 'sine'); }
@@ -1091,9 +1091,11 @@ function mfEv(m) {
     else if (r === 'd') a.save = d.pick;
     else if (r === 'p' && d.pick !== id) send({ t: 'to', id, d: { chk: [tkName(d.pick), tk.roles[d.pick] === 'm' ? 1 : 0] } });
     if (alive.every((x) => tk.act[x])) { tkTimer(2); tk.onTime = mfDawn; }
+    mfPub();
   } else if (tk.ph === 'vote' && d.vote && alive.includes(d.vote)) {
     tk.votes[id] = d.vote;
     if (alive.every((x) => tk.votes[x])) { tkTimer(2); tk.onTime = mfJudge; }
+    mfPub();
   }
 }
 function mfDraw(full) {

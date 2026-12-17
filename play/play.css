@@ -62,3 +62,6 @@ body.ingame #view{display:none}
 .tkrole b{font-size:clamp(24px,10cqi,52px);color:var(--c);line-height:1.2}
 @media (orientation:landscape) and (max-height:500px){.tksec{margin-top:10px;padding-top:10px}}
 .tknote{font-size:15px;color:var(--mut);line-height:1.6}
+
+.tkprog{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:clamp(15px,4.6cqi,20px)}.tkprog span{font-variant-numeric:tabular-nums;font-weight:800}
+.tkwho{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tkwho span{padding:.3em .7em;border-radius:999px;border:1px solid var(--line,#8886);font-weight:700;font-size:14px;word-break:keep-all}.tkwho span.off{opacity:.4;text-decoration:line-through}

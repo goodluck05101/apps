@@ -286,7 +286,7 @@ function talkGame(g) {
   const key = g.g + ':' + g.round;
   if (!TK || TK.key !== key) {
     stopGame(); gameKey = key; TK = { key, sec: null, pick: {}, show: false, notes: [] };
-    G = { destroy() { TK = null; }, message() {}, onTo(d) { if (!TK) return; if (d.role || d.w || d.liar) TK.sec = d; if (d.chk) TK.notes.push(`${d.chk[0]}은(는) ${d.chk[1] ? '마피아예요!' : '마피아가 아니에요.'}`); if (d.mk) TK.notes.push(`${d.mk[0]}이(가) ${d.mk[1]}을(를) 골랐어요.`); if (d.role || d.w || d.liar) vibrate(40); talkDraw(game); } };
+    G = { destroy() { if (TK) clearInterval(TK.iv); TK = null; }, message() {}, onTo(d) { if (!TK) return; if (d.role || d.w || d.liar) TK.sec = d; if (d.chk) TK.notes.push(`${d.chk[0]}은(는) ${d.chk[1] ? '마피아예요!' : '마피아가 아니에요.'}`); if (d.mk) TK.notes.push(`${d.mk[0]}이(가) ${d.mk[1]}을(를) 골랐어요.`); if (d.role || d.w || d.liar) vibrate(40); talkDraw(game); } };
     $('#ttl').textContent = g.g === 'mafia' ? '마피아' : '라이어 게임';
   }
   if (!TK.sec) net && net.send({ t: 'ev', d: { need: 1 } });
@@ -315,12 +315,12 @@ function talkDraw(g) {
     const r = S && S.role;
     if (g.ph === 'end') { const w = g.res && g.res.win; body = `<h2>${w === 'm' ? '마피아 승리!' : '시민 승리!'}</h2><p class="mut">칠판에서 모두의 역할을 봐요.</p>`; }
     else if (!amIn && g.ph !== 'role') body = '<h2>탈락했어요</h2><p class="mut">조용히 구경해요. 역할은 말하지 않아요.</p>';
-    else if (g.ph === 'role') body = '<h2>내 역할을 몰래 봐요</h2><p class="mut">아무에게도 보여 주지 않아요.</p>';
+    else if (g.ph === 'role') body = `<h2>내 역할을 몰래 봐요</h2><p class="mut">마피아 ${g.nm || 1}명이 숨어 있어요. 아무에게도 보여 주지 않아요.</p>`;
     else if (g.ph === 'night') {
       const q = { m: '잡을 친구를 골라요', p: '조사할 친구를 골라요', d: '지킬 친구를 골라요', c: '마피아 같은 친구를 골라요' }[r || 'c'];
       const ids = alive.filter((id) => (r === 'm' || r === 'p' ? id !== me.id : true));
       body = `<h2>밤이에요</h2>${pickList(ids, { q, done: '골랐어요' })}`;
-    } else if (g.ph === 'day') body = `<h2>낮이에요</h2><p class="tkq">${g.news && g.news.dead ? esc(g.news.dead) + '이(가) 밤에 잡혔어요.' : '밤에 아무도 잡히지 않았어요.'}</p><p class="mut">말로 이야기해요.</p>`;
+    } else if (g.ph === 'day') body = `<h2>낮이에요</h2><p class="tkq">${g.news && g.news.dead ? esc(g.news.dead) + '이(가) 밤에 잡혔어요.' : g.news && g.news.saved ? '의사가 친구를 살렸어요.' : '밤에 아무도 잡히지 않았어요.'}</p><p class="mut">말로 이야기해요.</p>`;
     else if (g.ph === 'vote') body = `<h2>투표해요</h2>${pickList(alive.filter((id) => id !== me.id), { q: '마피아 같은 친구를 골라요', done: '투표했어요' })}`;
     else if (g.ph === 'out') body = `<h2>투표 결과</h2><p class="tkq">${g.out && g.out.n ? esc(g.out.n) + ' 탈락. ' + (g.out.m ? '마피아였어요!' : '마피아가 아니었어요.') : '아무도 나가지 않아요.'}</p>`;
   } else {
@@ -332,8 +332,18 @@ function talkDraw(g) {
     else if (g.ph === 'guess') body = `<h2>뽑힌 친구</h2><p class="tkq">${(g.picked || []).map(esc).join(', ')}</p><p class="mut">${S && S.liar && (g.picked || []).includes(me.n) ? '라이어로 뽑혔어요! 제시어를 말로 맞혀요.' : '라이어가 제시어를 맞히는지 들어요.'}</p>`;
     else if (g.ph === 'end') { const R = g.res || {}; body = `<h2>${R.win === 'c' ? '시민 승리!' : '라이어 승리!'}</h2><p class="tkq">제시어: <b>${esc(R.word || '')}</b></p><p class="mut">라이어: ${(R.liars || []).map(esc).join(', ')}</p>`; }
   }
+  let prog = '';
+  if (g.g === 'mafia') {
+    if (g.sec && TK.tk !== stepKey + ':' + g.sec) { TK.tk = stepKey + ':' + g.sec; TK.tEnd = Date.now() + g.sec * 1000; }
+    if (!g.sec || g.ph === 'end') TK.tEnd = 0;
+    const ph = { role: '역할 보기', night: (g.day || 1) + '번째 밤', day: (g.day || 1) + '번째 낮', vote: '투표', out: '투표 결과', end: '끝' }[g.ph] || '';
+    const names = g.names || {}, all = Object.keys(names), roles = g.res && g.res.roles;
+    const cnt = g.ph === 'night' || g.ph === 'vote' ? `<p class="mut">${g.ph === 'night' ? '고른' : '투표한'} 친구 ${g.cnt || 0} / ${alive.length}</p>` : '';
+    prog = `<div class="tkprog"><b>${ph}</b><span id="tkt2"></span></div>${cnt}<div class="tkwho">${all.map((id) => { const off = !alive.includes(id), r = roles && MF_ROLE[roles[id]]; return `<span class="${off ? 'off' : ''}"${r ? ` style="border-color:${r[1]};color:${r[1]}"` : ''}>${nm(id)}${r ? ' · ' + r[0] : ''}</span>`; }).join('')}</div>`;
+  }
   const notes = g.g === 'mafia' && TK.notes.length && g.ph === 'night' ? `<div class="tknote">${TK.notes.slice(-4).map(esc).join('<br>')}</div>` : '';
-  view.innerHTML = `<div class="wrap"><div class="card tkcard">${body}<div class="tksec">${secret()}${notes}</div></div></div>`;
+  view.innerHTML = `<div class="wrap"><div class="card tkcard">${body}<div class="tksec">${secret()}${notes}</div>${prog}</div></div>`;
+  clearInterval(TK.iv); const tt = $('#tkt2'); if (tt && TK.tEnd) { const f = () => { const l = Math.max(0, Math.ceil((TK.tEnd - Date.now()) / 1000)); tt.textContent = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); }; f(); TK.iv = setInterval(f, 500); }
   view.querySelectorAll('[data-gw]').forEach((b) => (b.onclick = () => { if (TK.gw) return; TK.gw = b.dataset.gw; beep(760, 0.06); vibrate(20); net && net.send({ t: 'ev', d: { guess: TK.gw } }); talkDraw(game); }));
   const sb = $('#tks'); if (sb) sb.onclick = () => {
     if (g.g === 'mafia') { if (sessionStorage.getItem('tk1:' + room + TK.key)) return; sessionStorage.setItem('tk1:' + room + TK.key, 1); TK.show = true; const k = TK.key; setTimeout(() => { if (TK && TK.key === k) { TK.show = false; talkDraw(game); } }, 4000); }
