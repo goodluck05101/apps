@@ -1514,6 +1514,7 @@ function shView() {
   </div>`;
   $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요?')) endSh(); };
   sh.scene = shipScene($('#shv'), sh.nt, Array.from({ length: sh.nt }, (_, t) => teamColor(t)));
+  if (!sh.scene) $('#shv').insertAdjacentHTML('beforeend', `<div style="position:absolute;inset:60px 40px 30px;display:flex;flex-direction:column;justify-content:space-around">${Array.from({ length: sh.nt }, (_, t) => `<div style="position:relative;height:40px;border-bottom:3px dashed ${teamColor(t)}"><svg class="shf" viewBox="0 0 40 30" width="56" height="42" style="position:absolute;bottom:-6px;left:0;transition:left .3s"><path d="M40 15 L8 2 L12 15 L8 28 Z" fill="${teamColor(t)}"/><path d="M8 10 L0 15 L8 20 Z" fill="#ffa23a"/></svg></div>`).join('')}</div>`);
   let last = performance.now(), uiT = 0;
   const draw = (now) => {
     raf = requestAnimationFrame(draw);
@@ -1523,6 +1524,7 @@ function shView() {
     $('#tm').textContent = sh.ph === 'play' ? fmtClock(Math.max(0, (sh.tEnd - now) / 1000)) : Math.max(1, 3 - Math.floor((now - (sh.cT || (sh.cT = now))) / 1000));
     if (now - uiT > 250) {
       uiT = now;
+      if (!sh.scene) document.querySelectorAll('#shv .shf').forEach((el, t) => { el.style.left = `calc(${Math.min(100, sh.dist[t] / SH_L * 100)}% - ${Math.min(100, sh.dist[t] / SH_L * 100) * 0.56}px)`; el.style.opacity = sh.fix[t] ? 0.4 : 1; });
       $('#sbars').innerHTML = sh.dist.map((d, t) => { const pc = Math.min(100, Math.round(d / SH_L * 100)), hp = Math.round(sh.hp[t]); return `<div class="tcard" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span>${sh.fix[t] ? '수리 중!' : pc + '%'}</span><div style="height:12px;border-radius:6px;background:var(--line);margin-top:4px"><div style="height:100%;width:${pc}%;background:${teamColor(t)};border-radius:6px"></div></div><div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px"><div style="height:100%;width:${hp}%;background:${hp > 40 ? '#22c55e' : '#ef4444'};border-radius:3px"></div></div></div>`; }).join('');
     }
   };
