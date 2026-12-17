@@ -1,6 +1,6 @@
 // 축구·땅따먹기가 같이 쓰는 것: 3D 화면 준비, 조이스틱, 걷는 모습
 import * as THREE from '../vendor/three.module.min.js';
-import { PAL, injectCss } from './br3d.js?v=3';
+import { PAL, injectCss } from './br3d.js?v=4';
 import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 export { THREE };
 
@@ -93,7 +93,7 @@ export function css() {
   const s = document.createElement('style'); s.id = 'k3css';
   s.textContent = `
 .k3-top{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);display:flex;justify-content:center;gap:8px;pointer-events:none;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);flex-wrap:wrap;padding:0 10px}
-.k3-top span{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);border-radius:12px;padding:5px 11px;font-size:16px;font-weight:900;backdrop-filter:blur(6px);white-space:nowrap}
+.k3-top span{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);border-radius:12px;padding:5px 11px;font-size:16px;font-weight:900;white-space:nowrap}
 .k3-top span i{width:12px;height:12px;border-radius:50%;background:var(--c)}
 .k3-top span.mine{box-shadow:0 0 0 2px var(--c)}
 .k3-act{font-size:24px;font-weight:900;line-height:1.1;overflow:hidden;background:rgba(124,92,255,.55)}

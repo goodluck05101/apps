@@ -460,15 +460,16 @@ export function injectCss() {
 .b3-wrap{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#000}
 .b3-wrap.hit::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(239,68,68,.75);animation:b3hit .35s ease-out forwards}
 @keyframes b3hit{to{opacity:0}}
-.b3-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.b3-cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.b3-wrap{height:100vh;height:100dvh;bottom:auto}.b3-wrap>:not(canvas){z-index:2}.b3-pad,.b3-fire,.k3-pass{transform:translateZ(0)}
 .b3-hud{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 56px);display:flex;align-items:flex-start;gap:8px;padding:0 12px;pointer-events:none;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)}
-.b3-me{background:rgba(0,0,0,.42);border-radius:14px;padding:8px 10px;backdrop-filter:blur(6px);min-width:120px}
+.b3-me{background:rgba(0,0,0,.42);border-radius:14px;padding:8px 10px;min-width:120px}
 .b3-hp{position:relative;height:18px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
 .b3-hp i{position:absolute;left:0;top:0;bottom:0;width:100%;background:#4ade80;border-radius:9px;transition:width .15s}
 .b3-hp span{position:relative;display:block;text-align:center;font-size:13px;font-weight:800;line-height:18px}
 .b3-k{font-size:12px;margin-top:5px;opacity:.9}
 .b3-teams{display:flex;flex-direction:column;gap:4px}
-.b3-teams span{display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.42);border-radius:10px;padding:3px 9px;font-size:13px;font-weight:800;backdrop-filter:blur(6px)}
+.b3-teams span{display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.42);border-radius:10px;padding:3px 9px;font-size:13px;font-weight:800}
 .b3-teams span i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 .b3-teams span.mine{box-shadow:0 0 0 2px var(--c)}
 .b3-teams span.gone{opacity:.4;text-decoration:line-through}
@@ -479,7 +480,7 @@ export function injectCss() {
 .b3-zone::after{content:"안전 구역 밖이에요! 빛나는 원 안으로"}
 .b3-zone.show{display:block;animation:b3blink 1s infinite}
 @keyframes b3blink{50%{opacity:.6}}
-.b3-pad{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:min(40vw,170px);height:min(40vw,170px);border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(15,20,40,.3);backdrop-filter:blur(4px);touch-action:none}
+.b3-pad{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:min(40vw,170px);height:min(40vw,170px);border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(15,20,40,.3);touch-action:none}
 .b3-knob{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none}
 .b3-fire{position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:min(30vw,128px);height:min(30vw,128px);border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(239,68,68,.55);color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none}
 .b3-fire.on{background:rgba(239,68,68,.85);transform:scale(.95)}
@@ -489,7 +490,7 @@ export function injectCss() {
 .b3-big.show{animation:b3pop 1.1s ease-out forwards}
 .b3-big.go{color:#ffe14d}.b3-big.ko{color:#ffe14d;font-size:60px}.b3-big.out{color:#f87171}
 @keyframes b3pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}70%{opacity:1}100%{transform:scale(1);opacity:0}}
-.b3-msg{position:absolute;left:16px;right:16px;top:44%;text-align:center;color:#fff;font-size:21px;font-weight:800;background:rgba(0,0,0,.5);border-radius:18px;padding:16px;display:none;white-space:pre-line;backdrop-filter:blur(6px);pointer-events:none}
+.b3-msg{position:absolute;left:16px;right:16px;top:44%;text-align:center;color:#fff;font-size:21px;font-weight:800;background:rgba(0,0,0,.5);border-radius:18px;padding:16px;display:none;white-space:pre-line;pointer-events:none}
 .b3-msg.show{display:block}
 `;
   document.head.appendChild(s);
