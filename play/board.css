@@ -157,3 +157,5 @@ body.board{overflow:hidden}
 .dgc.sel{outline:4px solid var(--tx);outline-offset:2px}
 .dgc.lift{opacity:.3}
 .dgc.ghost{position:fixed;left:0;top:0;z-index:99;pointer-events:none;background:var(--ac);box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:grabbing}
+
+.tkarrows{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:10px;font-size:clamp(13px,min(2.2cqi,2.6vh),24px)}.tkarrows b{color:#ef4444}

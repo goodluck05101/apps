@@ -1059,10 +1059,12 @@ function mfTo(id) {
   const r = tk.roles[id]; if (!r) return;
   send({ t: 'to', id, d: { role: r, mates: r === 'm' ? Object.keys(tk.roles).filter((x) => tk.roles[x] === 'm' && x !== id).map(tkName) : null } });
 }
-function mfPub(extra) { setG({ ...game, ph: tk.ph, day: tk.day, alive: mfAlive(), news: tk.news, out: tk.out, sec: tk.tEnd ? Math.max(0, Math.round((tk.tEnd - performance.now()) / 1000)) : 0, cnt: tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0, ...extra }); }
+function mfPub(extra) { setG({ ...game, ph: tk.ph, day: tk.day, alive: mfAlive(), news: tk.news, out: tk.out, sec: tk.tEnd ? Math.max(0, Math.round((tk.tEnd - performance.now()) / 1000)) : 0, cnt: tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'point' ? Object.keys(tk.acc || {}).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0, ...extra }); }
 function mfGo(ph) {
   tk.ph = ph; tk.act = {}; tk.votes = {};
   if (ph === 'night') { tk.day++; tk.news = null; tk.out = null; tkTimer(45); tk.onTime = mfDawn; beep(300, 0.3, 'sine'); }
+  else if (ph === 'point') { tk.acc = {}; tkTimer(20); tk.onTime = mfDefend; beep(900, 0.2, 'triangle'); }
+  else if (ph === 'defend') { tkTimer(15); tk.onTime = mfDefNext; beep(760, 0.12); }
   else if (ph === 'day') { tkTimer(mfTalk); tk.onTime = () => mfGo('vote'); beep(900, 0.2, 'triangle'); }
   else if (ph === 'vote') { tkTimer(40); tk.onTime = mfJudge; beep(700, 0.15); }
   else if (ph === 'out') { tkTimer(8); tk.onTime = () => mfGo('night'); }
@@ -1080,7 +1082,19 @@ function mfDawn() {
   if (victim && !(save && save.save === victim)) { tk.dead.add(victim); tk.news = { dead: tkName(victim) }; }
   else tk.news = { dead: null, saved: !!victim };
   const w = mfWin(); if (w) return mfEnd(w);
-  mfGo('day');
+  mfGo('point');
+}
+function mfDefend() {   // 지목을 많이 받은 2~3명이 15초씩 변명해요
+  if (tk.ph !== 'point') return;
+  const t = tkTally(tk.acc, mfAlive()), n = mfAlive().length >= 7 ? 3 : 2;
+  tk.dq = t.slice(0, n).map((x) => x[0]); tk.di = 0;
+  if (!tk.dq.length) return mfGo('day');
+  mfGo('defend'); mfPub({ dq: tk.dq.map(tkName), cur: tk.dq[0] }); mfDraw(1);
+}
+function mfDefNext() {
+  if (tk.ph !== 'defend') return;
+  if (++tk.di >= tk.dq.length) return mfGo('day');
+  tkTimer(15); tk.onTime = mfDefNext; beep(760, 0.12); mfPub({ cur: tk.dq[tk.di] }); mfDraw(1);
 }
 function mfJudge() {
   if (tk.ph !== 'vote') return;
@@ -1107,6 +1121,10 @@ function mfEv(m) {
     else if (r === 'p' && d.pick !== id) send({ t: 'to', id, d: { chk: [tkName(d.pick), tk.roles[d.pick] === 'm' ? 1 : 0] } });
     if (alive.every((x) => tk.act[x])) { tkTimer(2); tk.onTime = mfDawn; }
     mfPub();
+  } else if (tk.ph === 'point' && d.pick && alive.includes(d.pick) && d.pick !== id) {
+    tk.acc[id] = d.pick;
+    if (alive.every((x) => tk.acc[x])) { tkTimer(2); tk.onTime = mfDefend; }
+    mfPub(); mfDraw(1);
   } else if (tk.ph === 'vote' && d.vote && alive.includes(d.vote)) {
     tk.votes[id] = d.vote;
     if (alive.every((x) => tk.votes[x])) { tkTimer(2); tk.onTime = mfJudge; }
@@ -1116,19 +1134,21 @@ function mfEv(m) {
 function mfDraw(full) {
   if (!tk || tk.g !== 'mafia' || page !== 'mf') return;
   const alive = mfAlive(), all = Object.keys(tk.roles), nm = all.filter((id) => tk.roles[id] === 'm').length;
-  const cnt = tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0;
+  const cnt = tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'point' ? Object.keys(tk.acc || {}).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0;
   if (!full) { const c = $('#tkc'); if (c) c.textContent = cnt + ' / ' + alive.length; return; }
   $('#ttl').textContent = '마피아';
   const B = {
     role: ['폰에서 내 역할을 몰래 봐요', `<p class="tkbig">마피아 ${nm}명이 숨어 있어요</p><p class="tkp">역할은 아무에게도 말하지 않아요.</p>`, '<button class="bt main big" id="tkn">밤으로</button>'],
     night: [`${tk.day}번째 밤`, `<p class="tkbig">모두 폰을 가리고 한 명씩 골라요</p><p class="tkp">말은 하지 않아요. 고른 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">아침으로</button>'],
+    point: [`${tk.day}번째 낮 · 지목`, `<p class="tkbig">${tk.news && tk.news.dead ? esc(tk.news.dead) + '이(가) 밤에 잡혔어요' : tk.news && tk.news.saved ? '의사가 친구를 살렸어요' : '밤에 아무도 잡히지 않았어요'}</p><p class="tkp">폰에서 가장 의심 가는 친구를 한 명 골라요. 고른 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">변명 듣기</button>'],
+    defend: ['변명 시간', `<p class="tkp">지금 변명하는 친구</p><p class="tkbig tkcur">${esc(tkName((tk.dq || [])[tk.di]))}</p><p class="tkp">다음: ${(tk.dq || []).slice(tk.di + 1).map((id) => esc(tkName(id))).join(', ') || '없음'}</p><div class="tkarrows">${Object.entries(tk.acc || {}).map(([a, b]) => `<span>${esc(tkName(a))} → <b>${esc(tkName(b))}</b></span>`).join('')}</div>`, '<button class="bt main big" id="tkn">다음 친구</button>'],
     day: [`${tk.day}번째 낮`, `<p class="tkbig">${tk.news && tk.news.dead ? esc(tk.news.dead) + '이(가) 밤에 잡혔어요' : tk.news && tk.news.saved ? '의사가 친구를 살렸어요' : '밤에 아무도 잡히지 않았어요'}</p><p class="tkp">누가 마피아일지 말로 이야기해요.</p>`, '<button class="bt main big" id="tkn">투표하기</button>'],
     vote: ['투표 시간', `<p class="tkbig">폰에서 마피아 같은 친구를 골라요</p><p class="tkp">투표한 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">투표 마치기</button>'],
     out: ['투표 결과', `<p class="tkbig">${tk.out && tk.out.n ? `${esc(tk.out.n)} 탈락 · ${tk.out.m ? '<b style="color:#ef4444">마피아였어요!</b>' : '마피아가 아니었어요'}` : '표가 같아서 아무도 나가지 않아요'}</p>`, '<button class="bt main big" id="tkn">밤으로</button>'],
     end: [tk.ph === 'end' && game.res && game.res.win === 'm' ? '마피아 승리!' : '시민 승리!', `<div class="reslist">${all.map((id) => { const r = MF_ROLE[tk.roles[id]]; return `<div class="tcard" style="--c:${r[1]}"><b>${esc(tkName(id))}</b><span>${r[0]}${tk.dead.has(id) ? ' · 탈락' : ''}</span></div>`; }).join('')}</div>`, '<button class="bt main big" id="tkn">한 판 더</button><button class="bt big" id="tkh">처음으로</button>'],
   }[tk.ph];
   tkShell(B[0], B[1] + (tk.ph !== 'end' ? tkChips(all, tk.dead) : ''), B[2]);
-  const nx = { role: () => mfGo('night'), night: mfDawn, day: () => mfGo('vote'), vote: mfJudge, out: () => mfGo('night'), end: () => { lobby(); startMf(); } }[tk.ph];
+  const nx = { role: () => mfGo('night'), night: mfDawn, point: mfDefend, defend: mfDefNext, day: () => mfGo('vote'), vote: mfJudge, out: () => mfGo('night'), end: () => { lobby(); startMf(); } }[tk.ph];
   $('#tkn').onclick = nx; if ($('#tkh')) $('#tkh').onclick = () => { clearInterval(tkT); tk = null; lobby(); };
 }
 
@@ -1193,13 +1213,13 @@ function lrDraw(full) {
   $('#ttl').textContent = '라이어 게임';
   const nl = tk.liars.size, cur = tk.order[tk.idx];
   let B;
-  if (tk.ph === 'word') B = [`주제: ${esc(tk.topic)}`, `<p class="tkbig">폰에서 제시어를 몰래 봐요</p><p class="tkp">라이어 ${nl}명은 제시어를 몰라요. 들키지 않게 말해요.</p>`, '<button class="bt main big" id="tkn">말하기 시작</button>'];
+  if (tk.ph === 'word') B = [`주제: ${esc(tk.topic)}`, `<p class="tkbig">폰에서 제시어를 몰래 봐요</p><p class="tkp">라이어 ${nl}명은 제시어를 몰라요. 들키지 않게 말해요.</p><p class="tkp"><b>힌트는 제시어를 아는 티만 내고, 라이어가 맞히지 못하게!</b> 걸린 라이어가 제시어를 맞히면 라이어가 이겨요.</p>`, '<button class="bt main big" id="tkn">말하기 시작</button>'];
   else if (tk.ph === 'talk') B = [`주제: ${esc(tk.topic)}`, `<p class="tkp">지금 말할 차례</p><p class="tkbig tkcur">${esc(tkName(cur))}</p><p class="tkp">제시어를 한 마디로 설명해요. 다음: ${tk.order.slice(tk.idx + 1, tk.idx + 4).map((id) => esc(tkName(id))).join(', ') || '없음'}</p>`, '<button class="bt main big" id="tkn">다음 사람</button><button class="bt big" id="tkv">바로 투표</button>'];
   else if (tk.ph === 'vote') B = ['투표 시간', `<p class="tkbig">폰에서 라이어 같은 친구를 골라요</p><p class="tkp">투표한 친구 <b id="tkc">${Object.keys(tk.votes).length} / ${tk.order.length}</b> · 가장 많이 뽑힌 ${nl}명을 확인해요</p>`, '<button class="bt main big" id="tkn">투표 마치기</button>'];
   else if (tk.ph === 'guess') B = ['뽑힌 친구', `<div class="reslist">${tk.picked.map((id) => tk.liars.has(id)
     ? `<div class="tcard" style="--c:#ef4444"><b>${esc(tkName(id))}</b><span>라이어였어요! ${tk.gw && tk.gw[id] ? `고른 답: <b>${esc(tk.gw[id])}</b>` : '폰에서 제시어를 골라요'}</span><div class="seg" data-id="${id}"><button data-v="1" class="${tk.ok[id] === 1 ? 'on' : ''}">맞혔어요</button><button data-v="0" class="${tk.ok[id] === 0 ? 'on' : ''}">틀렸어요</button></div></div>`
     : `<div class="tcard" style="--c:#64748b"><b>${esc(tkName(id))}</b><span>라이어가 아니었어요</span></div>`).join('')}</div>`, '<button class="bt main big" id="tkn">결과 보기</button>'];
-  else { const r = lrResult(); if (game.ph !== 'end') setG({ ...game, ph: 'end', res: { ...r, word: tk.word, liars: [...tk.liars].map(tkName) } }); B = [r.win === 'c' ? '시민 승리!' : '라이어 승리!', `<p class="tkbig">제시어는 <b style="color:#facc15">${esc(tk.word)}</b></p><p class="tkp">라이어: ${[...tk.liars].map((id) => esc(tkName(id))).join(', ')}${r.guessed ? ' · 라이어가 제시어를 맞혔어요' : ''}</p>`, '<button class="bt main big" id="tkn">한 판 더</button><button class="bt big" id="tkh">처음으로</button>']; }
+  else { const r = lrResult(); if (game.ph !== 'end') setG({ ...game, ph: 'end', res: { ...r, word: tk.word, liars: [...tk.liars].map(tkName) } }); B = [r.win === 'c' ? '시민 승리!' : r.guessed ? '라이어 역전승!' : '라이어 승리!', `${r.guessed ? '<p class="tkbig" style="color:#ef4444">힌트가 너무 셌어요! 라이어가 제시어를 맞혔어요</p>' : ''}<p class="tkbig">제시어는 <b style="color:#facc15">${esc(tk.word)}</b></p><p class="tkp">라이어: ${[...tk.liars].map((id) => esc(tkName(id))).join(', ')}${r.guessed ? ' · 라이어가 제시어를 맞혔어요' : ''}</p>`, '<button class="bt main big" id="tkn">한 판 더</button><button class="bt big" id="tkh">처음으로</button>']; }
   tkShell(B[0], B[1], B[2]);
   $('#tkn').onclick = { word: () => lrGo('talk'), talk: lrNext, vote: lrJudge, guess: () => lrGo('end'), end: () => { lobby(); startLr(); } }[tk.ph];
   if ($('#tkv')) $('#tkv').onclick = () => lrGo('vote');
