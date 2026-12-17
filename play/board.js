@@ -20,7 +20,7 @@ sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열�
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
-let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
+let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec2') || 90), jNt = +(localStorage.getItem('cg_jnt') || 2);
 let scTour = +(localStorage.getItem('cg_sctour') || 1), scMin = +(localStorage.getItem('cg_scmin') || 3), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2), scLv = +(localStorage.getItem('cg_sclv') ?? 1);
 const SC_LV = [[2, 600], [1, 1000], [0.3, 1400]];   // 뺏기 쉬움·보통·어려움: 닿는 거리 더하기, 잡은 뒤 보호(ms)
 const HIDE_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f2a2a"/><circle cx="62" cy="18" r="9" fill="#fde68a"/><path d="M10 70 Q24 40 38 70Z" fill="#1fd1a5"/><path d="M30 70 Q46 30 62 70Z" fill="#16a37f"/><circle cx="44" cy="58" r="6" fill="#3b82f6"/><circle cx="42" cy="57" r="1.4" fill="#fff"/><circle cx="46.5" cy="57" r="1.4" fill="#fff"/><rect x="0" y="70" width="84" height="14" fill="#123b33"/><path d="M66 40l10-6v14z" fill="#fff3b0" opacity=".7"/><circle cx="66" cy="46" r="6" fill="#ef4444"/></svg>`;
@@ -133,7 +133,7 @@ function lobby() {
         <div class="ic">${HIDE_SVG}</div>
         <div style="flex:1">
           <h3>3D 숨바꼭질 <small>팀전</small></h3>
-          <div class="mut">한 팀은 숨고 한 팀은 찾아요. 한 명이라도 끝까지 숨으면 숨는 팀, 다 찾으면 찾는 팀이 이겨요. 판마다 역할이 바뀌어요.</div>
+          <div class="mut">숨는 팀은 바위·상자·덤불로 변신하거나 풀숲·텐트·통 속에 숨어요. 한 명이라도 끝까지 숨으면 숨는 팀, 다 찾으면 찾는 팀이 이겨요.</div>
           <div class="seg" id="hsmin">${[60, 90].map((n) => `<button data-n="${n}" class="${n === hsSec ? 'on' : ''}">찾기 ${n === 60 ? '1분' : '1분 30초'}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startHs">시작</button>
@@ -203,7 +203,7 @@ function lobby() {
   $('#start').onclick = startRace; $('#seatB').onclick = seatView;
   const seg = (sel, key, set) => { $(sel).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; set(+b.dataset.n); localStorage.setItem(key, b.dataset.n); [...$(sel).children].forEach((x) => x.classList.toggle('on', x === b)); }; };
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
-  seg('#hsmin', 'cg_hssec', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
+  seg('#hsmin', 'cg_hssec2', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#sclv', 'cg_sclv', (n) => (scLv = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
   $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; seg('#mft', 'cg_mft', (n) => (mfTalk = n));
   $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw;
