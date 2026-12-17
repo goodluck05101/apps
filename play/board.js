@@ -5,6 +5,7 @@ import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=5';
+import { SHIP_BTN, shipScene } from './games/ship.js?v=1';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=4';
 
 const Q = new URLSearchParams(location.search);
@@ -43,6 +44,7 @@ function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[
 let seat = {}, seatN = +(localStorage.getItem('cg_seatn') || 6), drg = 0;   // 모둠 정하기(이 방에서만)
 let twMode = +(localStorage.getItem('cg_twm') || 0), twNt = Math.max(4, +(localStorage.getItem('cg_twnt') || 6));
 let mfTalk = +(localStorage.getItem('cg_mft2') || 60), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
+let sh = null, shKeep = null, shNt = +(localStorage.getItem('cg_snt') || 2);
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
 function netDot(s) { $('#net').className = 'dot ' + ({ ok: 'ok', wait: 'wait', lost: 'lost' }[s] || ''); }
@@ -67,6 +69,7 @@ function onEv(m) {
   if (game.g === 'mafia') return mfEv(m);
   if (game.g === 'liar') return lrEv(m);
   if (game.g === 'town') return twEv(m);
+  if (game.g === 'ship') return shEv(m);
   if (m.d && m.d.fin && game.ph === 'race' && !fins.find((f) => f[0] === m.id)) {
     fins.push([m.id, m.n, m.c, m.d.fin]);
     beep(1000 + fins.length * 40, 0.12, 'triangle');
@@ -89,6 +92,7 @@ function rejoinQR() {
   setInterval(() => { rjq.hidden = page === 'lobby' || page === 'seat'; }, 400);
 }
 function lobby() {
+  if (sh) { sh.ph = 'end'; if (sh.scene) { sh.scene.destroy(); sh.scene = null; } }
   delete document.documentElement.dataset.twd;
   rejoinQR();
   page = 'lobby'; cancelAnimationFrame(raf);
@@ -197,6 +201,15 @@ function lobby() {
         </div>
         <button class="bt main big" id="startLr">시작</button>
       </div>
+      <div class="gcard sp">
+        <div class="ic"><svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#05061a"/><g fill="#fff"><circle cx="12" cy="14" r="1.2"/><circle cx="70" cy="10" r="1"/><circle cx="64" cy="70" r="1.2"/><circle cx="16" cy="66" r="1"/></g><path d="M42 12 L52 50 L42 46 L32 50 Z" fill="#ef4444"/><path d="M24 54 L42 40 L60 54 L42 50 Z" fill="#3b82f6"/><circle cx="42" cy="32" r="4" fill="#9be7ff"/><path d="M38 52 L42 72 L46 52 Z" fill="#ffa23a"/><circle cx="66" cy="34" r="6" fill="#8b6b52"/></svg></div>
+        <div style="flex:1">
+          <h3>우주선 협동 조종 <small>팀전</small></h3>
+          <div class="mut">내 폰에 뜬 명령은 친구 폰에 있는 단추예요. 크게 외쳐 알려 주고, 먼저 결승선에 닿는 팀이 이겨요.</div>
+          <div class="seg" id="snt">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === shNt ? 'on' : ''}">${n}팀</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startSh">시작</button>
+      </div>
       </div>
   </div>`;
   $('#laps').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; laps = +b.dataset.n; localStorage.setItem('cg_laps', laps); [...$('#laps').children].forEach((x) => x.classList.toggle('on', x === b)); };
@@ -206,11 +219,11 @@ function lobby() {
   seg('#hsmin', 'cg_hssec3', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin', (n) => (scMin = n)); seg('#sclv', 'cg_sclv', (n) => (scLv = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
   $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
-  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw;
+  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#snt', 'cg_snt', (n) => (shNt = n));
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#lrw').onclick = () => { const v = prompt('라이어 게임에 쓸 단어를 쉼표로 나눠 넣어요. (예: 무지개, 눈사람, 운동회)', localStorage.getItem('cg_lrw') || ''); if (v == null) return; localStorage.setItem('cg_lrw', v); if (v.trim()) lrTopic = '선생님 단어', localStorage.setItem('cg_lrt', lrTopic); lobby(); };
-  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', tour: '.gcard.sc', mafia: '.gcard.mf', town: '.gcard.tw', liar: '.gcard.lr' }[Q.get('g')];
+  const pick = { br: '.gcard.br', hide: '.gcard.hs', jam: '.gcard.jm', soc: '.gcard.sc', paint: '.gcard.pt', tour: '.gcard.sc', mafia: '.gcard.mf', town: '.gcard.tw', liar: '.gcard.lr', ship: '.gcard.sp' }[Q.get('g')];
   if (pick) $('.glist').insertBefore($(pick), $('.glist').firstChild);
   lobbyWho();
   if (game.ph !== 'lobby') setG({ g: game.g || 'race3d', ph: 'lobby', round: game.round }, true);
@@ -1414,4 +1427,126 @@ function twDraw() {
     }
     T.fx = [];
   });
+}
+
+// ───────── 우주선 협동 조종: 내 폰에 뜬 명령은 친구 폰의 단추예요. 외쳐서 알려 줘요 ─────────
+const SH_L = 1000, SH_DUR = 180, SH_CMD = 8, SH_FIX = 5;
+function shHere(id) { return list.some((p) => p[0] === id); }
+function shMembers(t, here) { return Object.keys(sh.teams).filter((id) => sh.teams[id] === t && (!here || shHere(id))); }
+function startSh() {
+  if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
+  const nt = Math.min(shNt, list.length);
+  if (!shKeep || shKeep.nt !== nt) shKeep = { nt, wins: new Array(nt).fill(0), teams: null };
+  const teams = keepTeams(shKeep.teams, nt); shKeep.teams = teams;
+  const size = new Array(nt).fill(0); for (const id in teams) size[teams[id]]++;
+  const pool = shuffle([...SHIP_BTN]), btn = {}, own = {};
+  let k = 0; for (const id of shuffle(Object.keys(teams))) { btn[id] = []; for (let j = 0; j < 3; j++) { const b = pool[k++ % pool.length] + (k > pool.length ? ' ' + Math.ceil(k / pool.length) : ''); btn[id].push(b); own[teams[id] + ':' + b] = id; } }
+  sh = { teams, nt, size, avg: Object.keys(teams).length / nt, dist: new Array(nt).fill(0), hp: new Array(nt).fill(100), v: new Array(nt).fill(0), fix: new Array(nt).fill(0), fxd: [], btn, own, cmd: {}, ph: 'count', tEnd: 0, pubT: 0, names: {} };
+  for (const id in teams) sh.names[id] = nameOf(id);
+  setG({ g: 'ship', ph: 'count', round: (game.round || 0) + 1, nt, teams, names: sh.names, pr: sh.dist, hp: sh.hp }, true);
+  beep(520, 0.12);
+  shView();
+  for (const id in teams) shTo(id);
+  clearTimeout(phaseT);
+  phaseT = setTimeout(() => { sh.ph = 'play'; sh.tEnd = performance.now() + SH_DUR * 1000; for (const id in teams) shCmd(id); for (const id in teams) shTo(id); shPub(); beep(880, 0.25); }, 3000);
+}
+function shCmd(id) {   // 같은 팀 친구 단추 하나를 명령으로 줘요
+  const t = sh.teams[id], mates = shMembers(t, true).filter((x) => x !== id), from = mates.length ? mates : [id];
+  const busy = new Set(shMembers(t).map((x) => sh.cmd[x] && sh.cmd[x].b));
+  let opts = from.flatMap((x) => sh.btn[x]).filter((b) => !busy.has(b));
+  if (!opts.length) opts = from.flatMap((x) => sh.btn[x]);
+  const b = opts[Math.floor(Math.random() * opts.length)];
+  sh.cmd[id] = { b, end: performance.now() + SH_CMD * 1000 };
+}
+function shTo(id, fb) {
+  const t = sh.teams[id], c = sh.cmd[id], now = performance.now();
+  send({ t: 'to', id, d: { sp: { t, b: sh.btn[id], c: sh.ph === 'play' && c ? c.b : '', e: c ? Math.max(0, c.end - now) : 0, hp: Math.round(sh.hp[t]), fix: !!sh.fix[t], fxd: sh.fix[t] ? sh.fxd[t].has(id) : false, fn: sh.fix[t] ? sh.fxd[t].size : 0, fm: shMembers(t, true).length, fb: fb || '' } } });
+}
+function shTeamTo(t, fb) { for (const id of shMembers(t)) shTo(id, fb); }
+function shPub() { setG({ ...game, ph: sh.ph, pr: sh.dist.map((d) => Math.min(1, d / SH_L)), hp: sh.hp.map(Math.round), fix: sh.fix.map((f) => (f ? 1 : 0)), sec: sh.tEnd ? Math.max(0, Math.round((sh.tEnd - performance.now()) / 1000)) : SH_DUR }); }
+function shHit(t, dmg) {
+  sh.hp[t] = Math.max(0, sh.hp[t] - dmg); sh.v[t] = 0; sh.scene && sh.scene.hit(t); beep(160, 0.15, 'sawtooth');
+  if (sh.hp[t] <= 0 && !sh.fix[t]) { sh.fix[t] = performance.now(); sh.fxd[t] = new Set(); shTeamTo(t, 'fix'); return true; }
+  return false;
+}
+function shEv(m) {
+  if (!sh || !m.d) return;
+  const id = m.id, t = sh.teams[id];
+  if (t == null) return;
+  if (m.d.need) return shTo(id);
+  if (sh.ph !== 'play') return;
+  if (m.d.fx) { if (sh.fix[t] && !sh.fxd[t].has(id)) { sh.fxd[t].add(id); beep(600 + sh.fxd[t].size * 80, 0.08); shTeamTo(t); } return; }
+  const b = m.d.b;
+  if (sh.fix[t] || !b || sh.own[t + ':' + b] !== id) return;
+  const who = shMembers(t).find((x) => sh.cmd[x] && sh.cmd[x].b === b);
+  if (who) {
+    sh.dist[t] += (10 * sh.avg) / sh.size[t]; sh.v[t] = Math.min(6, sh.v[t] + 1.5); sh.scene && sh.scene.boost(t); beep(980, 0.06, 'triangle');
+    shCmd(who); shTo(who, 'ok'); if (who !== id) shTo(id, 'ok');
+  } else if (!shHit(t, 4)) { shTo(id, 'no'); shTeamTo(t); }
+}
+function shStep(dt) {
+  const now = performance.now();
+  for (let t = 0; t < sh.nt; t++) {
+    if (sh.fix[t]) {   // 5초 멈추고, 모두 수리 단추를 누르면 다시 출발해요 (늦어도 12초면 출발)
+      const n = shMembers(t, true), ok = n.every((x) => sh.fxd[t].has(x));
+      if ((now - sh.fix[t] > SH_FIX * 1000 && ok) || now - sh.fix[t] > 12000) { sh.fix[t] = 0; sh.hp[t] = 100; for (const id of shMembers(t)) shCmd(id); shTeamTo(t, 'go'); beep(1100, 0.2, 'triangle'); }
+      continue;
+    }
+    sh.dist[t] += 3 * dt; sh.v[t] = Math.max(0, sh.v[t] - dt * 0.8);
+    for (const id of shMembers(t)) {
+      const c = sh.cmd[id]; if (!c || now < c.end) continue;
+      const owner = sh.own[t + ':' + c.b];
+      if (owner && shHere(owner) && shHere(id)) { shCmd(id); if (shHit(t, (25 * sh.avg) / sh.size[t])) break; shTo(id, 'hit'); shTeamTo(t); }
+      else { shCmd(id); shTo(id); }
+    }
+    if (sh.dist[t] >= SH_L) return endSh(t);
+  }
+  if (now > sh.tEnd) return endSh();
+}
+function shView() {
+  page = 'sh';
+  $('#ttl').textContent = '우주선 협동 조종';
+  view.innerHTML = `<div class="bwrap race">
+    <div class="panel mapbox" id="shv" style="position:relative;overflow:hidden"><div class="timer" id="tm" style="z-index:2">3</div></div>
+    <div class="panel rank"><h3>결승선까지</h3><div id="sbars" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="mut" style="margin-top:10px;font-size:14px;line-height:1.5">내 폰에 뜬 명령은 친구 폰에 있는 단추예요. 크게 외쳐서 알려 줘요! 맞으면 빨라지고, 놓치면 운석에 맞아요.</div>
+      <div class="btns"><button class="bt" id="stop">이번 판 끝내기</button></div></div>
+  </div>`;
+  $('#stop').onclick = () => { if (confirm('지금 판을 끝낼까요?')) endSh(); };
+  sh.scene = shipScene($('#shv'), sh.nt, Array.from({ length: sh.nt }, (_, t) => teamColor(t)));
+  let last = performance.now(), uiT = 0;
+  const draw = (now) => {
+    raf = requestAnimationFrame(draw);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (sh.ph === 'play') { shStep(dt); if (page !== 'sh') return; sh.pubT += dt; if (sh.pubT > 1) { sh.pubT = 0; shPub(); } }
+    sh.scene && sh.scene.frame(sh.dist.map((d, t) => ({ p: Math.min(1, d / SH_L), v: sh.v[t], fix: !!sh.fix[t] })));
+    $('#tm').textContent = sh.ph === 'play' ? fmtClock(Math.max(0, (sh.tEnd - now) / 1000)) : Math.max(1, 3 - Math.floor((now - (sh.cT || (sh.cT = now))) / 1000));
+    if (now - uiT > 250) {
+      uiT = now;
+      $('#sbars').innerHTML = sh.dist.map((d, t) => { const pc = Math.min(100, Math.round(d / SH_L * 100)), hp = Math.round(sh.hp[t]); return `<div class="tcard" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span>${sh.fix[t] ? '수리 중!' : pc + '%'}</span><div style="height:12px;border-radius:6px;background:var(--line);margin-top:4px"><div style="height:100%;width:${pc}%;background:${teamColor(t)};border-radius:6px"></div></div><div style="height:6px;border-radius:3px;background:var(--line);margin-top:4px"><div style="height:100%;width:${hp}%;background:${hp > 40 ? '#22c55e' : '#ef4444'};border-radius:3px"></div></div></div>`; }).join('');
+    }
+  };
+  raf = requestAnimationFrame(draw);
+}
+function endSh(win) {
+  if (page !== 'sh') return;
+  clearTimeout(phaseT); cancelAnimationFrame(raf);
+  if (win == null) { const mx = Math.max(...sh.dist); win = sh.dist.filter((v) => v === mx).length > 1 ? -1 : sh.dist.indexOf(mx); }
+  if (win >= 0) shKeep.wins[win]++;
+  sh.ph = 'end';
+  const pct = sh.dist.map((d) => Math.min(100, Math.round(d / SH_L * 100)));
+  setG({ ...game, ph: 'end', res: { win, pct } });
+  sh.scene && sh.scene.destroy(); sh.scene = null;
+  beep(1200, 0.3, 'triangle');
+  page = 'res'; $('#ttl').textContent = '우주선 결과';
+  const order = pct.map((v, t) => t).sort((a, b) => sh.dist[b] - sh.dist[a]);
+  view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
+    <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요'}</div>
+    <div class="reslist">${order.map((t, i) => `<div class="tcard ${i === 0 && win >= 0 ? 'win' : ''}" style="--c:${teamColor(t)}"><b>${i + 1}등 ${teamName(t)}</b><span>${pct[t] >= 100 ? '도착!' : pct[t] + '%'}</span></div>`).join('')}</div>
+    <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(shKeep.wins, '판')}
+    <div class="btns"><button class="bt main big" id="again">한 판 더</button><button class="bt big" id="reset">팀 다시 나누기</button><button class="bt big" id="home">처음으로</button></div>
+  </div></div>`;
+  $('#again').onclick = () => { lobby(); startSh(); };
+  $('#reset').onclick = () => { shKeep = null; lobby(); };
+  $('#home').onclick = lobby;
 }

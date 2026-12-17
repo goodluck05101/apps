@@ -120,6 +120,7 @@ function setGame(g) {
   if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=23', '우리 반 미식축구');
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
+  if (g.g === 'ship') return shipGame(g);
   if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=10', '우리 반 땅따먹기');
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
   if (!sessionStorage.getItem('cg_rl')) { sessionStorage.setItem('cg_rl', '1'); location.reload(); }
@@ -459,4 +460,40 @@ function townDraw(g) {
   on('[data-h]', (b) => { if (!myTurn || !isLd || !st || !st.got || st.draw) return; const c = +b.dataset.h; if (TW.mode === 're') { TW.re = TW.re.includes(c) ? TW.re.filter((x) => x !== c) : [...TW.re, c]; } else TW.sel = TW.sel === c ? null : c; beep(800, 0.04); townDraw(game); });
   on('#twbuild', () => { const c = TW.sel; TW.sel = null; twSend({ build: c }); });
   on('#twend', () => { TW.sel = null; TW.mode = ''; twSend({ end: 1 }); });
+}
+
+// ── 우주선 협동 조종: 내 단추 3개 + 친구에게 외칠 명령 ──
+let SP = null;
+function shipGame(g) {
+  const key = 'ship:' + g.round;
+  if (!SP || SP.key !== key) {
+    stopGame(); gameKey = key; SP = { key, s: null, end: 0 };
+    G = { destroy() { if (SP) clearInterval(SP.iv); SP = null; }, message() {}, onTo(d) {
+      if (!SP || !d.sp) return; const o = SP.s; SP.s = d.sp; if (d.sp.c && (!o || o.c !== d.sp.c || d.sp.fb === 'ok' || d.sp.fb === 'hit')) SP.end = Date.now() + d.sp.e;
+      const fb = d.sp.fb; if (fb === 'ok') { vibrate(30); beep(980, 0.06, 'triangle'); } else if (fb === 'no') { vibrate([40, 40, 40]); beep(200, 0.1); } else if (fb === 'hit' || fb === 'fix') { vibrate(200); beep(140, 0.2, 'sawtooth'); } else if (fb === 'go') { vibrate(60); beep(1100, 0.15, 'triangle'); }
+      if (fb) { SP.fx = fb === 'ok' || fb === 'go' ? 'f-ok' : fb === 'no' ? 'f-no' : 'f-hit'; SP.fxT = Date.now(); }
+      shipDraw(game);
+    } };
+    SP.iv = setInterval(() => { const b = document.getElementById('spbar'); if (b && SP.s && SP.s.c) b.style.width = Math.max(0, Math.min(100, ((SP.end - Date.now()) / 8000) * 100)) + '%'; }, 100);
+    $('#ttl').textContent = '우주선 협동 조종';
+  }
+  if (!SP.s) net && net.send({ t: 'ev', d: { need: 1 } });
+  shipDraw(g);
+}
+function shipDraw(g) {
+  if (!SP || !g) return;
+  const S = SP.s, mine = (g.teams || {})[me.id];
+  const bars = (g.pr || []).map((p, t) => `<div class="spbar2" style="--c:${TEAMS[t][1]}"><b>${TEAMS[t][0]}</b><i><u style="width:${Math.round(p * 100)}%"></u></i></div>`).join('');
+  let body;
+  if (g.ph === 'end') { const w = g.res && g.res.win; body = `<div class="spcmd"><small>경기 끝</small><b>${w >= 0 ? TEAMS[w][0] + '팀 승리!' : '비겼어요'}</b></div>`; }
+  else if (mine == null) body = '<div class="spcmd"><small>이번 판은 구경해요</small><b>다음 판부터 같이 해요</b></div>';
+  else if (!S) body = '<p class="mut">단추를 받는 중이에요…</p>';
+  else if (S.fix) body = `<div class="spcmd fix"><small>우주선이 멈췄어요! 모두 수리 단추를 눌러요</small><b>수리 ${S.fn}/${S.fm}</b></div><button class="spbtn big" id="spfx" ${S.fxd ? 'disabled' : ''}>${S.fxd ? '눌렀어요! 친구를 기다려요' : '수리!'}</button>`;
+  else body = `<div class="spcmd"><small>${g.ph === 'play' ? '친구에게 크게 외쳐요' : '곧 출발해요'}</small><b>${S.c ? '「' + esc(S.c) + '」 눌러!' : '준비!'}</b><i><u id="spbar"></u></i></div>
+    <div class="sphp"><span>우주선 체력</span><i><u style="width:${S.hp}%;background:${S.hp > 40 ? '#22c55e' : '#ef4444'}"></u></i></div>
+    <div class="spbtns">${S.b.map((b) => `<button class="spbtn" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
+  view.innerHTML = `<div class="wrap spwrap ${SP.fx && Date.now() - SP.fxT < 400 ? SP.fx : ''}" style="--c:${mine != null ? TEAMS[mine][1] : 'var(--ac)'}"><div class="spteams">${bars}</div>${body}</div>`;
+  view.querySelectorAll('.spbtn[data-b]').forEach((el) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 150); net && net.send({ t: 'ev', d: { b: el.dataset.b } }); }));
+  const fx = document.getElementById('spfx'); if (fx) fx.onclick = () => net && net.send({ t: 'ev', d: { fx: 1 } });
+  const b = document.getElementById('spbar'); if (b) b.style.width = Math.max(0, Math.min(100, ((SP.end - Date.now()) / 8000) * 100)) + '%';
 }

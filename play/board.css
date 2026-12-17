@@ -66,7 +66,7 @@ body.board{overflow:hidden}
 .gcard .mut{font-size:14px;line-height:1.5}
 .gcard .seg{margin-right:6px}.gcard .seg+.seg{margin-left:0}
 .gcard>.bt{grid-column:1/-1;width:100%;margin-top:2px}
-.gcard.br{--gc:var(--ac2)}.gcard.hs{--gc:#1fd1a5}.gcard.jm{--gc:#ff3df2}.gcard.sc{--gc:#22c55e}.gcard.pt{--gc:#f59e0b}.gcard.bs{--gc:#a855f7}
+.gcard.br{--gc:var(--ac2)}.gcard.hs{--gc:#1fd1a5}.gcard.jm{--gc:#ff3df2}.gcard.sc{--gc:#22c55e}.gcard.pt{--gc:#f59e0b}.gcard.bs{--gc:#a855f7}.gcard.sp{--gc:#38bdf8}
 [data-theme=retro] .gcard{border:2px solid #000;border-radius:8px;box-shadow:4px 4px 0 #000}
 [data-theme=retro] .qr{border-radius:8px;box-shadow:0 0 0 3px #000}
 @media (pointer:coarse){.seg button{min-height:46px;padding:10px 16px}.gcard>.bt{min-height:54px}}

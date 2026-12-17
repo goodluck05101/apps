@@ -65,3 +65,21 @@ body.ingame #view{display:none}
 
 .tkprog{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:clamp(15px,4.6cqi,20px)}.tkprog span{font-variant-numeric:tabular-nums;font-weight:800}
 .tkwho{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tkwho span{padding:.3em .7em;border-radius:999px;border:1px solid var(--line,#8886);font-weight:700;font-size:14px;word-break:keep-all}.tkwho span.off{opacity:.4;text-decoration:line-through}
+.spwrap{display:flex;flex-direction:column;gap:12px;word-break:keep-all}
+.spteams{display:flex;flex-direction:column;gap:4px}
+.spbar2{display:flex;align-items:center;gap:8px;font-size:13px}.spbar2 b{width:34px}
+.spbar2 i,.spcmd i,.sphp i{flex:1;display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.spbar2 u{display:block;height:100%;background:var(--c);transition:width .5s}
+.spcmd{text-align:center;padding:16px;border-radius:20px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 15%,var(--card))}
+.spcmd small{display:block;color:var(--mut);font-size:14px;font-weight:700}.spcmd b{display:block;font-size:30px;line-height:1.3;margin:6px 0 10px}
+.spcmd i{height:12px;border-radius:6px}.spcmd u{display:block;height:100%;background:var(--c);transition:width .1s linear}
+.spcmd.fix{border-color:#ef4444;background:color-mix(in srgb,#ef4444 18%,var(--card))}
+.sphp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.sphp u{display:block;height:100%}
+.spbtns{display:flex;flex-direction:column;gap:10px}
+.spbtn{min-height:76px;border-radius:20px;border:0;font:800 24px/1.2 inherit;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#fff),var(--c));box-shadow:0 6px 0 color-mix(in srgb,var(--c) 60%,#000);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.spbtn.on{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.spbtn.big{min-height:140px;font-size:34px;background:linear-gradient(160deg,#f87171,#dc2626)}.spbtn:disabled{opacity:.6}
+.f-ok .spcmd{animation:spok .4s}.f-no .spbtns{animation:spno .3s}.f-hit{animation:sphit .5s}
+@keyframes spok{50%{transform:scale(1.04);box-shadow:0 0 24px var(--c)}}
+@keyframes spno{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes sphit{20%,60%{transform:translateX(-10px);background:rgba(239,68,68,.25)}40%,80%{transform:translateX(10px)}}
