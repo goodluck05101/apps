@@ -135,6 +135,7 @@ export function create(opt) {
     <button class="b3-fire" id="b3fire" aria-label="쏘기"><svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="b3-dash" id="b3dash" aria-label="빠르게 피하기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h9M2 12h11M4 17h9M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i id="b3dcd"></i></button>
     <button class="b3-view" id="b3view">1인칭</button>
+    <button class="b3-spec" id="b3spec" hidden></button>
     ${(opt.heal || []).includes(opt.me.id) ? '<button class="b3-heal" id="b3heal" aria-label="치료"><b>✚</b><small>치료</small><i id="b3hcd"></i></button>' : ''}
   </div>`;
   injectCss();
@@ -215,6 +216,8 @@ export function create(opt) {
   let fp = localStorage.getItem('cg_fp') === '1', V = P.h;   // 1인칭: 조이스틱 위아래로 걷고 좌우로 고개를 돌려요
   const viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
   tap(viewB, () => setFp(!fp)); setFp(fp);
+  const specB = el.querySelector('#b3spec'); let specK = 0;   // 탈락하면 살아 있는 친구를 골라 봐요
+  tap(specB, () => { const live = [...ghosts].filter(([, o]) => o.hp > 0).map(([id]) => id); if (!live.length) return; specK++; spectate = live[(live.indexOf(spectate) + 1) % live.length]; beep(600, 0.04); });
   let lookId = null, lookX = 0;   // 1인칭: 빈 화면을 끌어 고개를 돌려요
   cv.addEventListener('pointerdown', (e) => { if (!fp || lookId != null) return; lookId = e.pointerId; lookX = e.clientX; });
   const lookMove = (e) => { if (e.pointerId !== lookId) return; V -= (e.clientX - lookX) * 0.007; lookX = e.clientX; }; addEventListener('pointermove', lookMove);
@@ -373,6 +376,8 @@ export function create(opt) {
       }
       if (spectate) { const o = ghosts.get(spectate); fx = o.x; fz = o.z; }
     }
+    const watching = P.hp <= 0 && phase === 'fight' && !over; specB.hidden = !watching; viewB.hidden = watching;
+    if (watching) { const o = spectate && ghosts.get(spectate), t = o ? `관전: ${o.n} ▶` : '볼 친구가 없어요'; if (specB.textContent !== t) specB.textContent = t; }
     const first = fp && P.hp > 0 && myTeam >= 0;
     hero.visible = !first;
     if (first) {
@@ -510,6 +515,7 @@ export function injectCss() {
 .b3-fire.on{background:rgba(239,68,68,.85);transform:scale(.95)}
 .b3-dash{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(34,211,238,.45);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 .b3-heal{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(22,163,74,.7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transform:translateZ(0);line-height:1}.b3-heal b{font-size:26px}.b3-heal small{font-size:11px;font-weight:800}.b3-heal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
+.b3-spec{position:absolute;left:50%;transform:translateX(-50%) translateZ(0);bottom:calc(env(safe-area-inset-bottom,0px) + 200px);border:2px solid rgba(255,255,255,.6);background:rgba(15,20,40,.7);color:#fff;border-radius:999px;padding:10px 18px;font-size:17px;font-weight:900;font-family:inherit;touch-action:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3-spec[hidden],.b3-view[hidden]{display:none}
 .b3-view{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 160px);border:2px solid rgba(255,255,255,.5);background:rgba(15,20,40,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:900;font-family:inherit;touch-action:none;transform:translateZ(0)}
 .b3-dash i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:92px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
