@@ -352,7 +352,7 @@ function townGame(g) {
       if (!TW || !d.tw) return; const old = TW.sec; TW.sec = d.tw;
       if (old) for (const c of d.tw.hand) if (!old.hand.includes(c)) TW.fresh.add(c);
       if (!d.tw.st || d.tw.st.ab) TW.mode = '';
-      if (TW.sel != null && !d.tw.hand.includes(TW.sel)) TW.sel = null;
+      if (typeof TW.sel === 'number' && !d.tw.hand.includes(TW.sel)) TW.sel = null;   // 고른 역할('r3')은 그대로 둬요
       townDraw(game);
     } };
     $('#ttl').textContent = '우리 마을 짓기';
