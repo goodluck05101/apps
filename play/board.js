@@ -1133,7 +1133,7 @@ function startLr() {
 function lrTo(id) { if (tk.names[id]) send({ t: 'to', id, d: tk.liars.has(id) ? { liar: 1, topic: tk.topic } : { w: tk.word, topic: tk.topic } }); }
 function lrGo(ph) {
   tk.ph = ph;
-  if (ph === 'talk') { tk.idx = 0; tkTimer(10); tk.onTime = lrNext; }
+  if (ph === 'talk') { tk.idx = 0; tkTimer(15); tk.onTime = lrNext; }
   else if (ph === 'vote') { tk.votes = {}; tkTimer(45); tk.onTime = lrJudge; beep(700, 0.15); }
   else if (ph === 'guess') {   // 뽑힌 라이어는 폰에서 보기 중 제시어를 골라요. 30초가 지나면 저절로 결과로
     const ws = shuffle(lrList(lrTopics()[tk.topic] || []).filter((w) => w !== tk.word)).slice(0, 7);
@@ -1145,7 +1145,7 @@ function lrNext() {
   if (tk.ph !== 'talk') return;
   tk.idx++; beep(660, 0.06);
   if (tk.idx >= tk.order.length) return lrGo('vote');
-  tkTimer(10); tk.onTime = lrNext; setG({ ...game, idx: tk.idx, sec: 10 }); lrDraw(1);
+  tkTimer(15); tk.onTime = lrNext; setG({ ...game, idx: tk.idx, sec: 15 }); lrDraw(1);
 }
 function lrJudge() {
   if (tk.ph !== 'vote') return;
@@ -1156,6 +1156,7 @@ function lrEv(m) {
   if (!tk || tk.g !== 'liar') return;
   const id = m.id, d = m.d || {};
   if (d.need) return lrTo(id);
+  if (tk.ph === 'talk' && d.done != null && +d.done === tk.idx && tk.order[tk.idx] === id) return lrNext();
   if (tk.ph === 'guess' && d.guess != null && tk.picked.includes(id) && tk.liars.has(id) && tk.ok[id] == null) {
     tk.gw[id] = String(d.guess); tk.ok[id] = tk.gw[id] === tk.word ? 1 : 0; beep(tk.ok[id] ? 1000 : 300, 0.2); lrDraw(1);
     if (tk.picked.filter((x) => tk.liars.has(x)).every((x) => tk.ok[x] != null)) { tkTimer(3); tk.onTime = () => lrGo('end'); }

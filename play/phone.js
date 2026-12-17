@@ -326,7 +326,7 @@ function talkDraw(g) {
   } else {
     const order = g.order || [];
     if (g.ph === 'word') body = '<h2>제시어를 몰래 봐요</h2><p class="mut">칠판 순서대로 한 마디씩 말해요.</p>';
-    else if (g.ph === 'talk') { const cur = order[g.idx], nx = order[g.idx + 1], tm = '<p class="tkprog"><b>남은 시간</b><span id="tkt2"></span></p>'; body = (cur === me.id ? `<h2 class="tkme">지금 내 차례!</h2><p class="mut">제시어를 한 마디로 말해요.</p>` : `<h2>${nm(cur)} 차례</h2><p class="mut">잘 듣고 라이어를 찾아요.</p>`) + tm + (nx ? `<p class="tkq">${nx === me.id ? '<b>다음은 내 차례예요! 준비해요</b>' : '다음은 ' + nm(nx)}</p>` : '<p class="mut">마지막 차례예요. 다음은 투표.</p>'); }
+    else if (g.ph === 'talk') { const cur = order[g.idx], nx = order[g.idx + 1], tm = '<p class="tkprog"><b>남은 시간</b><span id="tkt2"></span></p>'; body = (cur === me.id ? `<h2 class="tkme">지금 내 차례!</h2><p class="mut">제시어를 한 마디로 말해요.</p><button class="bt main big" id="tkdone" data-i="${g.idx}">다 말했어요</button>` : `<h2>${nm(cur)} 차례</h2><p class="mut">잘 듣고 라이어를 찾아요.</p>`) + tm + (nx ? `<p class="tkq">${nx === me.id ? '<b>다음은 내 차례예요! 준비해요</b>' : '다음은 ' + nm(nx)}</p>` : '<p class="mut">마지막 차례예요. 다음은 투표.</p>'); }
     else if (g.ph === 'vote') body = amIn ? `<h2>투표해요</h2>${pickList(order.filter((id) => id !== me.id), { q: '라이어 같은 친구를 골라요', done: '투표했어요' })}` : '<h2>투표 중이에요</h2>';
     else if (g.ph === 'guess' && S && S.liar && (g.pk || []).includes(me.id)) body = TK.gw ? `<h2>골랐어요</h2><p class="tkq">${esc(TK.gw)}</p><p class="mut">칠판에서 결과를 봐요.</p>` : `<h2 class="tkme">라이어로 뽑혔어요!</h2><p class="tkq">제시어가 뭘까요? 하나를 골라요</p><div class="tkpick">${(g.gs || []).map((w) => `<button data-gw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
     else if (g.ph === 'guess') body = `<h2>뽑힌 친구</h2><p class="tkq">${(g.picked || []).map(esc).join(', ')}</p><p class="mut">${S && S.liar && (g.picked || []).includes(me.n) ? '라이어로 뽑혔어요! 제시어를 말로 맞혀요.' : '라이어가 제시어를 맞히는지 들어요.'}</p>`;
@@ -345,6 +345,7 @@ function talkDraw(g) {
   view.innerHTML = `<div class="wrap"><div class="card tkcard">${body}<div class="tksec">${secret()}${notes}</div>${prog}</div></div>`;
   clearInterval(TK.iv); const tt = $('#tkt2'); if (tt && TK.tEnd) { const f = () => { const l = Math.max(0, Math.ceil((TK.tEnd - Date.now()) / 1000)); tt.textContent = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); }; f(); TK.iv = setInterval(f, 500); }
   view.querySelectorAll('[data-gw]').forEach((b) => (b.onclick = () => { if (TK.gw) return; TK.gw = b.dataset.gw; beep(760, 0.06); vibrate(20); net && net.send({ t: 'ev', d: { guess: TK.gw } }); talkDraw(game); }));
+  const db = $('#tkdone'); if (db) db.onclick = () => { db.disabled = true; beep(760, 0.06); net && net.send({ t: 'ev', d: { done: +db.dataset.i } }); };
   const sb = $('#tks'); if (sb) sb.onclick = () => {
     if (g.g === 'mafia') { if (sessionStorage.getItem('tk1:' + room + TK.key)) return; sessionStorage.setItem('tk1:' + room + TK.key, 1); TK.show = true; const k = TK.key; setTimeout(() => { if (TK && TK.key === k) { TK.show = false; talkDraw(game); } }, 4000); }
     else TK.show = !TK.show;
