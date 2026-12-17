@@ -1,7 +1,12 @@
 // 축구장·땅따먹기 판의 크기와 규칙 (칠판과 폰이 같이 써요, 3D 그림 없이 가벼워요)
 // 축구: 빨강팀은 왼쪽 골대를 지키고 오른쪽 골대에 넣어요
 export const FX = 34, FZ = 21, GW = 5, BR = 0.7, REACH = 3.2, BAR = 2.6, KICK = 24;
-export function socSpawn(team, k) { const row = Math.floor(k / 5), col = k % 5; return { x: (team ? 1 : -1) * (7 + row * 7), z: (col - 2) * 6.5, h: team ? -Math.PI / 2 : Math.PI / 2 }; }
+// 시작 자리: 앞줄 5명은 공을 둘러싼 반원 위(모두 공과 거리가 같아요), 뒷줄은 더 큰 반원
+export function socSpawn(team, k) {
+  const row = Math.floor(k / 5), col = k % 5, R = 11 + row * 6, M = Math.min(Math.PI / 3, Math.asin(Math.min(1, 19 / R))), a = (col - 2) / 2 * M;
+  const x = (team ? 1 : -1) * R * Math.cos(a), z = R * Math.sin(a);
+  return { x, z, h: Math.atan2(-x, -z) };
+}
 export const socClamp = (x, z) => [Math.max(-FX + 0.6, Math.min(FX - 0.6, x)), Math.max(-FZ + 0.6, Math.min(FZ - 0.6, z))];
 
 // 땅따먹기: 64×64 판을 32×32 칸으로

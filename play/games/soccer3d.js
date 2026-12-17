@@ -5,7 +5,7 @@ import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 import { tap } from './input.js';
 
-import { FX, FZ, GW, BR, REACH, BAR, socSpawn as spawnAt, socClamp as clampP } from './fields.js?v=3';
+import { FX, FZ, GW, BR, REACH, BAR, socSpawn as spawnAt, socClamp as clampP } from './fields.js?v=4';
 const SPEED = 10.5;
 
 function pitchTex(p, c0, c1) {
