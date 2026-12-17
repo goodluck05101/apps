@@ -215,6 +215,10 @@ export function create(opt) {
   let fp = localStorage.getItem('cg_fp') === '1', V = P.h;   // 1인칭: 조이스틱 위아래로 걷고 좌우로 고개를 돌려요
   const viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
   tap(viewB, () => setFp(!fp)); setFp(fp);
+  let lookId = null, lookX = 0;   // 1인칭: 빈 화면을 끌어 고개를 돌려요
+  cv.addEventListener('pointerdown', (e) => { if (!fp || lookId != null) return; lookId = e.pointerId; lookX = e.clientX; });
+  const lookMove = (e) => { if (e.pointerId !== lookId) return; V -= (e.clientX - lookX) * 0.007; lookX = e.clientX; }; addEventListener('pointermove', lookMove);
+  const lookUp = (e) => { if (e.pointerId === lookId) lookId = null; }; addEventListener('pointerup', lookUp); addEventListener('pointercancel', lookUp);
   if (healB) tap(healB, () => { if (phase !== 'fight' || P.hp <= 0 || healCd > 0 || over) return; healCd = 8; opt.ev && opt.ev({ heal: 1 }); puff(P.x, 1.2, P.z, 0x4ade80, 14); beep(880, 0.12, 'sine', 0.05); vibrate(20); });
   const kb = keyboard((c) => { if (c === 'Space') { kFire = true; firing = true; } if (c === 'ShiftLeft' || c === 'KeyE') doDash(); }, (c) => { if (c === 'Space') { kFire = false; firing = tFire; } });
   const keys = kb.keys; ins.push(kb);
@@ -273,7 +277,7 @@ export function create(opt) {
     const im = Math.min(1, Math.hypot(ix, iz));
     let moving = false;
     if (alive && phase === 'fight') {
-      if (fp) { V -= ix * 2.6 * dt; P.h = V; if (Math.abs(iz) > 0.15) { const f = -iz, v = (P.dash > 0 ? 34 : SPEED) * Math.min(1, Math.abs(f)) * Math.sign(f); P.x += Math.sin(V) * v * dt; P.z += Math.cos(V) * v * dt; moving = true; } else if (P.dash > 0) { P.x += Math.sin(V) * 34 * dt; P.z += Math.cos(V) * 34 * dt; } }
+      if (fp) { P.h = V; if (im > 0.15) { const f = -iz, r = ix, a = V + Math.atan2(-r, f), v = P.dash > 0 ? 34 : SPEED * im; P.x += Math.sin(a) * v * dt; P.z += Math.cos(a) * v * dt; moving = true; } else if (P.dash > 0) { P.x += Math.sin(V) * 34 * dt; P.z += Math.cos(V) * 34 * dt; } }
       else if (im > 0.1) {
         const a = Math.atan2(ix, iz); P.h = a; moving = true;
         let v = SPEED * im; if (P.dash > 0) v = 34;
@@ -459,7 +463,7 @@ export function create(opt) {
     },
     destroy() {
       cancelAnimationFrame(raf);
-      removeEventListener('resize', resize); ins.forEach((x) => x.destroy());
+      removeEventListener('resize', resize); removeEventListener('pointermove', lookMove); removeEventListener('pointerup', lookUp); removeEventListener('pointercancel', lookUp); ins.forEach((x) => x.destroy());
       renderer.dispose(); scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); } });
       el.innerHTML = '';
     },
