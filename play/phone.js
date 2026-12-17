@@ -326,16 +326,16 @@ function talkDraw(g) {
   } else {
     const order = g.order || [];
     if (g.ph === 'word') body = '<h2>제시어를 몰래 봐요</h2><p class="mut">칠판 순서대로 한 마디씩 말해요.</p>';
-    else if (g.ph === 'talk') { const cur = order[g.idx]; body = cur === me.id ? '<h2 class="tkme">내 차례예요!</h2><p class="mut">제시어를 한 마디로 말해요.</p>' : `<h2>${nm(cur)} 차례</h2><p class="mut">잘 듣고 라이어를 찾아요.</p>`; }
+    else if (g.ph === 'talk') { const cur = order[g.idx], nx = order[g.idx + 1], tm = '<p class="tkprog"><b>남은 시간</b><span id="tkt2"></span></p>'; body = (cur === me.id ? `<h2 class="tkme">지금 내 차례!</h2><p class="mut">제시어를 한 마디로 말해요.</p>` : `<h2>${nm(cur)} 차례</h2><p class="mut">잘 듣고 라이어를 찾아요.</p>`) + tm + (nx ? `<p class="tkq">${nx === me.id ? '<b>다음은 내 차례예요! 준비해요</b>' : '다음은 ' + nm(nx)}</p>` : '<p class="mut">마지막 차례예요. 다음은 투표.</p>'); }
     else if (g.ph === 'vote') body = amIn ? `<h2>투표해요</h2>${pickList(order.filter((id) => id !== me.id), { q: '라이어 같은 친구를 골라요', done: '투표했어요' })}` : '<h2>투표 중이에요</h2>';
     else if (g.ph === 'guess' && S && S.liar && (g.pk || []).includes(me.id)) body = TK.gw ? `<h2>골랐어요</h2><p class="tkq">${esc(TK.gw)}</p><p class="mut">칠판에서 결과를 봐요.</p>` : `<h2 class="tkme">라이어로 뽑혔어요!</h2><p class="tkq">제시어가 뭘까요? 하나를 골라요</p><div class="tkpick">${(g.gs || []).map((w) => `<button data-gw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
     else if (g.ph === 'guess') body = `<h2>뽑힌 친구</h2><p class="tkq">${(g.picked || []).map(esc).join(', ')}</p><p class="mut">${S && S.liar && (g.picked || []).includes(me.n) ? '라이어로 뽑혔어요! 제시어를 말로 맞혀요.' : '라이어가 제시어를 맞히는지 들어요.'}</p>`;
     else if (g.ph === 'end') { const R = g.res || {}; body = `<h2>${R.win === 'c' ? '시민 승리!' : '라이어 승리!'}</h2><p class="tkq">제시어: <b>${esc(R.word || '')}</b></p><p class="mut">라이어: ${(R.liars || []).map(esc).join(', ')}</p>`; }
   }
   let prog = '';
+  if (g.sec && TK.tk !== stepKey + (g.idx || '') + ':' + g.sec) { TK.tk = stepKey + (g.idx || '') + ':' + g.sec; TK.tEnd = Date.now() + g.sec * 1000; }
+  if (!g.sec || g.ph === 'end') TK.tEnd = 0;
   if (g.g === 'mafia') {
-    if (g.sec && TK.tk !== stepKey + ':' + g.sec) { TK.tk = stepKey + ':' + g.sec; TK.tEnd = Date.now() + g.sec * 1000; }
-    if (!g.sec || g.ph === 'end') TK.tEnd = 0;
     const ph = { role: '역할 보기', night: (g.day || 1) + '번째 밤', day: (g.day || 1) + '번째 낮', vote: '투표', out: '투표 결과', end: '끝' }[g.ph] || '';
     const names = g.names || {}, all = Object.keys(names), roles = g.res && g.res.roles;
     const cnt = g.ph === 'night' || g.ph === 'vote' ? `<p class="mut">${g.ph === 'night' ? '고른' : '투표한'} 친구 ${g.cnt || 0} / ${alive.length}</p>` : '';

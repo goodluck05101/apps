@@ -1139,13 +1139,13 @@ function lrGo(ph) {
     const ws = shuffle(lrList(lrTopics()[tk.topic] || []).filter((w) => w !== tk.word)).slice(0, 7);
     tk.gs = shuffle([tk.word, ...ws]); tk.gw = {}; tkTimer(30); tk.onTime = () => lrGo('end'); beep(900, 0.2, 'triangle');
   } else tkTimer(0);
-  setG({ ...game, ph, idx: tk.idx, picked: tk.picked.map(tkName), ...(ph === 'guess' ? { gs: tk.gs, pk: tk.picked } : {}), ...(ph === 'end' ? { res: { ...lrResult(), word: tk.word, liars: [...tk.liars].map(tkName) } } : {}) }); lrDraw(1);
+  setG({ ...game, ph, idx: tk.idx, sec: tk.tEnd ? Math.round((tk.tEnd - performance.now()) / 1000) : 0, picked: tk.picked.map(tkName), ...(ph === 'guess' ? { gs: tk.gs, pk: tk.picked } : {}), ...(ph === 'end' ? { res: { ...lrResult(), word: tk.word, liars: [...tk.liars].map(tkName) } } : {}) }); lrDraw(1);
 }
 function lrNext() {
   if (tk.ph !== 'talk') return;
   tk.idx++; beep(660, 0.06);
   if (tk.idx >= tk.order.length) return lrGo('vote');
-  tkTimer(10); tk.onTime = lrNext; setG({ ...game, idx: tk.idx }); lrDraw(1);
+  tkTimer(10); tk.onTime = lrNext; setG({ ...game, idx: tk.idx, sec: 10 }); lrDraw(1);
 }
 function lrJudge() {
   if (tk.ph !== 'vote') return;
