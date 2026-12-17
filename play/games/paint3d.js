@@ -1,6 +1,6 @@
 // 우리 반 3D 땅따먹기 (팀전) — 걸어 다니면 땅이 우리 팀 색으로 칠해져요
-import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=4';
-import { makeHero, nameTag } from './br3d.js?v=5';
+import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=5';
+import { makeHero, nameTag } from './br3d.js?v=6';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 

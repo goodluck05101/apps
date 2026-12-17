@@ -134,6 +134,7 @@ export function create(opt) {
     <div class="b3-pad" id="b3pad"><div class="b3-knob" id="b3knob"></div></div>
     <button class="b3-fire" id="b3fire" aria-label="쏘기"><svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="b3-dash" id="b3dash" aria-label="빠르게 피하기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h9M2 12h11M4 17h9M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i id="b3dcd"></i></button>
+    <button class="b3-view" id="b3view">1인칭</button>
     ${(opt.heal || []).includes(opt.me.id) ? '<button class="b3-heal" id="b3heal" aria-label="치료"><b>✚</b><small>치료</small><i id="b3hcd"></i></button>' : ''}
   </div>`;
   injectCss();
@@ -211,6 +212,9 @@ export function create(opt) {
   el.querySelector('.b3-wrap').addEventListener('contextmenu', (e) => e.preventDefault());
   tap(dashB, () => doDash());
   const healB = el.querySelector('#b3heal'); let healCd = 0;
+  let fp = localStorage.getItem('cg_fp') === '1', V = P.h;   // 1인칭: 조이스틱 위아래로 걷고 좌우로 고개를 돌려요
+  const viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
+  tap(viewB, () => setFp(!fp)); setFp(fp);
   if (healB) tap(healB, () => { if (phase !== 'fight' || P.hp <= 0 || healCd > 0 || over) return; healCd = 8; opt.ev && opt.ev({ heal: 1 }); puff(P.x, 1.2, P.z, 0x4ade80, 14); beep(880, 0.12, 'sine', 0.05); vibrate(20); });
   const kb = keyboard((c) => { if (c === 'Space') { kFire = true; firing = true; } if (c === 'ShiftLeft' || c === 'KeyE') doDash(); }, (c) => { if (c === 'Space') { kFire = false; firing = tFire; } });
   const keys = kb.keys; ins.push(kb);
@@ -238,6 +242,7 @@ export function create(opt) {
       if (o.team === myTeam || o.hp <= 0 || o.team < 0) continue;
       const d = Math.hypot(o.x - P.x, o.z - P.z); if (d >= bd) continue;
       if (blocked(P.x, P.z, o.x, o.z) < 1) continue;
+      if (fp) { let da = Math.atan2(o.x - P.x, o.z - P.z) - V; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; if (Math.abs(da) > 0.6) continue; }
       best = { id, o, d }; bd = d;
     }
     return best;
@@ -268,7 +273,8 @@ export function create(opt) {
     const im = Math.min(1, Math.hypot(ix, iz));
     let moving = false;
     if (alive && phase === 'fight') {
-      if (im > 0.1) {
+      if (fp) { V -= ix * 2.6 * dt; P.h = V; if (Math.abs(iz) > 0.15) { const f = -iz, v = (P.dash > 0 ? 34 : SPEED) * Math.min(1, Math.abs(f)) * Math.sign(f); P.x += Math.sin(V) * v * dt; P.z += Math.cos(V) * v * dt; moving = true; } else if (P.dash > 0) { P.x += Math.sin(V) * 34 * dt; P.z += Math.cos(V) * 34 * dt; } }
+      else if (im > 0.1) {
         const a = Math.atan2(ix, iz); P.h = a; moving = true;
         let v = SPEED * im; if (P.dash > 0) v = 34;
         P.x += Math.sin(a) * v * dt; P.z += Math.cos(a) * v * dt;
@@ -363,10 +369,18 @@ export function create(opt) {
       }
       if (spectate) { const o = ghosts.get(spectate); fx = o.x; fz = o.z; }
     }
+    const first = fp && P.hp > 0 && myTeam >= 0;
+    hero.visible = !first;
+    if (first) {
+      cam.position.set(P.x, 1.7, P.z); camPos.set(P.x, 27, P.z + 19);
+      if (P.hurt > 0) cam.position.x += (Math.random() - 0.5) * 0.15;
+      cam.lookAt(P.x + Math.sin(V) * 10, 1.5, P.z + Math.cos(V) * 10);
+    } else {
     const want = new THREE.Vector3(fx, 27, fz + 19);
     camPos.lerp(want, Math.min(1, dt * 6)); cam.position.copy(camPos);
     if (P.hurt > 0) cam.position.x += (Math.random() - 0.5) * 0.5;
     cam.lookAt(camPos.x, 0, camPos.z - 19 + 1.5);
+    }
     renderer.render(scene, cam);
 
     hud(now, teamAlive, Z);
@@ -492,6 +506,7 @@ export function injectCss() {
 .b3-fire.on{background:rgba(239,68,68,.85);transform:scale(.95)}
 .b3-dash{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(34,211,238,.45);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 .b3-heal{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(22,163,74,.7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transform:translateZ(0);line-height:1}.b3-heal b{font-size:26px}.b3-heal small{font-size:11px;font-weight:800}.b3-heal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
+.b3-view{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 160px);border:2px solid rgba(255,255,255,.5);background:rgba(15,20,40,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:900;font-family:inherit;touch-action:none;transform:translateZ(0)}
 .b3-dash i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:92px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
 .b3-big.show{animation:b3pop 1.1s ease-out forwards}
