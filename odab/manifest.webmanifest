@@ -2,7 +2,7 @@
   "id": "/apps/odab/",
   "name": "오답 노트",
   "short_name": "오답 노트",
-  "description": "틀린 문제를 찍어 모으고, 흔적을 지워 다시 풀기",
+  "description": "틀린 문제를 찍어 모으고, 다시 풀 종이로 뽑기",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",

@@ -1,5 +1,5 @@
 /* 오답 노트 — 앱 파일을 기억해서 인터넷 없이도 열려요. 문제 사진은 기기 안(IndexedDB)에만 있어요. */
-const CACHE = 'odab-v2';
+const CACHE = 'odab-v3';
 const FILES = ['./', './index.html', './hwpx-tpl.js', '../install.js?v=2', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
