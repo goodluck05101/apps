@@ -229,9 +229,10 @@ async function markRight(list){
 }
 function viewCard(p){
   const S = sheet(`<h3>${esc(p.subj)} 문제</h3><img class="big" src="${url(p)}" alt="">
-    <div class="row" style="margin-top:12px"><button class="btn" id="vMove">과목 바꾸기</button><button class="btn bad" id="vDel">지우기</button><button class="btn" id="vClose">닫기</button></div>`);
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="vEdit">🧽 지우개로 고치기</button><button class="btn" id="vMove">과목 바꾸기</button><button class="btn bad" id="vDel">지우기</button><button class="btn" id="vClose">닫기</button></div>`);
   $('#vClose').onclick = S.close;
   $('#vDel').onclick = async () => { const keep = {...p}; await remove(p.id); S.close(); render(); toast('문제를 지웠어요', '되돌리기', async () => { await save(keep); render(); }); };
+  $('#vEdit').onclick = async () => { S.close(); const raw = await blobToCanvas(p.raw || p.img); eraseStep([{raw, rects: (p.rects||[]).slice(), lvl: p.raw ? (p.lvl ?? 2) : 0, rec: p, sw: p.sw}], 0); };
   $('#vMove').onclick = () => { S.close(); const S2 = sheet(`<h3>어느 과목으로 옮길까요?</h3><div class="chips" style="flex-wrap:wrap">${order.map(s=>`<button class="chip ${s===p.subj?'on':''}" data-s="${s}">${s}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="btn" id="mvC">닫기</button></div>`);
     $('#mvC').onclick = S2.close;
     S2.el.querySelectorAll('.chip').forEach(b => b.onclick = async () => { await save({...p, subj: b.dataset.s}); S2.close(); render(); toast(`${b.dataset.s}(으)로 옮겼어요`); }); };
@@ -332,6 +333,24 @@ function flatten(src){
         v = Math.max(v, floor, 1); a[i+c] = Math.min(255, a[i+c] * 255 / v); } } }
   const out = mk(w,h); out.getContext('2d').putImageData(d,0,0); return out;
 }
+/* 흔적 자동 지우기: 0 끔, 1 약하게, 2 보통, 3 세게 */
+const LV = [{n:'끔'},{n:'약하게',cut:205,sat:60},{n:'보통',cut:190,sat:45},{n:'세게',cut:170,sat:35,all:1}];
+function clean(raw, lvl){
+  const w = raw.width, h = raw.height, c = mk(w,h), x = c.getContext('2d'); x.drawImage(raw,0,0);
+  if (!lvl) return c;
+  const {cut, sat, all} = LV[lvl], d = x.getImageData(0,0,w,h), a = d.data, LUT = new Uint8Array(256), lo = cut - 95;
+  for (let v = 0; v < 256; v++) LUT[v] = v <= lo ? 0 : v >= cut ? 255 : Math.round(255 * Math.pow((v-lo)/(cut-lo), 2));
+  for (let i = 0; i < a.length; i += 4) { const r = a[i], g = a[i+1], b = a[i+2], mx = Math.max(r,g,b), mn = Math.min(r,g,b);
+    let v = (r*0.299 + g*0.587 + b*0.114) | 0;
+    if (mx - mn > sat) {
+      // 빨간 채점(분홍·주황 포함)은 빨간 빛으로 보듯 지워요: 밑에 깔린 검은 글씨는 남아요. 세게: 모든 색 펜
+      const hue = mx === r ? ((g - b) / (mx - mn)) * 60 : mx === g ? 120 + ((b - r) / (mx - mn)) * 60 : 240 + ((r - g) / (mx - mn)) * 60, hh = (hue + 360) % 360;
+      if (all || hh >= 300 || hh <= 40) v = mx;
+    }
+    a[i] = a[i+1] = a[i+2] = LUT[v]; }
+  x.putImageData(d,0,0); return c;
+}
+
 /* 살짝 또렷하게: 흐린 바탕은 하얗게, 글씨는 조금 진하게 (색은 그대로) */
 function tidy(src){
   const w = src.width, h = src.height, c = mk(w,h), x = c.getContext('2d'); x.drawImage(src,0,0);
@@ -404,9 +423,9 @@ function boxStep(page){
   let subj = cur === W2 ? order[0] : cur; const boxes = [];
   const el = openEd(`<div class="top"><b>② 틀린 문제 고르기</b><button class="btn" id="eX">취소</button></div>
     <div class="chips" id="sc"></div>
-    <div class="hint">틀린 문제를 손가락으로 네모 그려 주세요. 여러 개 돼요. 둘레 빈 곳은 저절로 잘라요. 잘못 그린 네모는 한 번 누르면 지워져요.</div>
+    <div class="hint">틀린 문제를 손가락으로 네모 그려 주세요. 여러 개 돼요. 답을 종이에서 지웠으면 바로 저장, 아니면 지우고 저장을 눌러요. 잘못 그린 네모는 한 번 누르면 지워져요.</div>
     <div class="cv"><canvas id="cv"></canvas></div>
-    <div class="bot"><button class="btn" id="eBack">← 다시 찍기</button><button class="btn pri" id="eNext" disabled>✔ 저장</button></div>`);
+    <div class="bot"><button class="btn" id="eBack">← 다시 찍기</button><span class="row"><button class="btn" id="eEr" disabled>🧽 지우고 저장</button><button class="btn pri" id="eNext" disabled>✔ 바로 저장</button></span></div>`);
   const paintSc = () => { const sc = el.querySelector('#sc'); sc.innerHTML = order.map(s => `<button class="chip ${s===subj?'on':''}" data-s="${s}">${s}</button>`).join('');
     sc.querySelectorAll('.chip').forEach(b => b.onclick = () => { subj = b.dataset.s; paintSc(); }); };
   paintSc();
@@ -416,13 +435,17 @@ function boxStep(page){
     boxes.forEach((b,i) => { x.fillStyle = 'rgba(255,59,107,.14)'; x.fillRect(b.x*k0, b.y*k0, b.w*k0, b.h*k0); x.lineWidth = 3*sc; x.strokeStyle = '#ff3b6b'; x.strokeRect(b.x*k0, b.y*k0, b.w*k0, b.h*k0);
       x.fillStyle = '#ff3b6b'; x.fillRect(b.x*k0, b.y*k0, 30*sc, 26*sc); x.fillStyle = '#fff'; x.font = `bold ${18*sc}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(i+1, b.x*k0 + 15*sc, b.y*k0 + 13*sc); });
     if (tmp) { x.setLineDash([8*sc,6*sc]); x.lineWidth = 2*sc; x.strokeStyle = '#7c5cff'; x.strokeRect(Math.min(tmp.x,tmp.x2), Math.min(tmp.y,tmp.y2), Math.abs(tmp.x2-tmp.x), Math.abs(tmp.y2-tmp.y)); x.setLineDash([]); }
-    const n = el.querySelector('#eNext'); n.disabled = !boxes.length; n.textContent = boxes.length ? `✔ 저장 (${boxes.length}문제)` : '✔ 저장'; };
+    const n = el.querySelector('#eNext'); n.disabled = !boxes.length; n.textContent = boxes.length ? `✔ 바로 저장 (${boxes.length})` : '✔ 바로 저장'; el.querySelector('#eEr').disabled = !boxes.length; };
   const fit = () => { fitCanvas(cv, box, cv.width, cv.height); draw(); }; window.onresize = fit; requestAnimationFrame(fit);
   rectDrag(cv, r => { boxes.push({x: r.x/k0, y: r.y/k0, w: r.w/k0, h: r.h/k0}); draw(); },
     (px,py) => { for (let i = boxes.length-1; i >= 0; i--) { const b = boxes[i]; if (px >= b.x*k0 && px <= (b.x+b.w)*k0 && py >= b.y*k0 && py <= (b.y+b.h)*k0) { boxes.splice(i,1); break; } } draw(); },
     s => draw(s));
   el.querySelector('#eX').onclick = () => closeEd();
   el.querySelector('#eBack').onclick = () => { closeEd(); $('#file').click(); };
+  el.querySelector('#eEr').onclick = () => {
+    const items = boxes.map(b => { const c = mk(b.w, b.h); c.getContext('2d').drawImage(page, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height); return {raw: c, rects: [], lvl: 2, subj, sw: page.width}; });
+    eraseStep(items, 0);
+  };
   el.querySelector('#eNext').onclick = async () => {
     busy('저장하는 중…'); await wait(30);
     try {
@@ -436,6 +459,49 @@ function boxStep(page){
     } catch (e) { busy(false); alert('저장하지 못했어요: ' + e.message); }
   };
 }
+/* ③ 흔적 지우기 (자동 + 네모 지우개) */
+function eraseStep(items, i){
+  const it = items[i], raw = it.raw;
+  const el = openEd(`<div class="top"><b>③ 흔적 지우기 ${items.length > 1 ? `(${i+1}/${items.length})` : ''}</b><button class="btn" id="eX">취소</button></div>
+    <div class="chips" id="lv"></div>
+    <div class="hint">빨간 채점과 흐린 연필은 자동으로 지워요. 파란 펜은 ‘세게’로 지워요. 남은 답은 손가락으로 네모를 그어 하얗게 지워요.</div>
+    <div class="cv"><canvas id="cv"></canvas></div>
+    <div class="bot"><button class="btn" id="eUndo">↶ 되돌리기</button><button class="btn pri" id="eSave">${i < items.length-1 ? '저장하고 다음 →' : '✔ 저장'}</button></div>`);
+  let base = clean(raw, it.lvl);
+  const cv = el.querySelector('#cv'), box = el.querySelector('.cv'); cv.width = raw.width; cv.height = raw.height; const x = cv.getContext('2d');
+  const paintLv = () => { const lv = el.querySelector('#lv'); lv.innerHTML = '<span class="sub" style="align-self:center;flex:none">자동 지우기</span>' + LV.map((l,j) => `<button class="chip ${j===it.lvl?'on':''}" data-l="${j}">${l.n}</button>`).join('');
+    lv.querySelectorAll('.chip').forEach(b => b.onclick = () => { it.lvl = +b.dataset.l; base = clean(raw, it.lvl); paintLv(); draw(); }); };
+  const draw = tmp => { x.drawImage(base, 0, 0); x.fillStyle = '#fff'; it.rects.forEach(r => x.fillRect(r.x, r.y, r.w, r.h));
+    if (tmp) { const sc = cv.width / cv.getBoundingClientRect().width || 1; x.fillStyle = 'rgba(124,92,255,.25)'; const r = {x: Math.min(tmp.x,tmp.x2), y: Math.min(tmp.y,tmp.y2), w: Math.abs(tmp.x2-tmp.x), h: Math.abs(tmp.y2-tmp.y)}; x.fillRect(r.x, r.y, r.w, r.h); x.lineWidth = 2*sc; x.strokeStyle = '#7c5cff'; x.strokeRect(r.x, r.y, r.w, r.h); }
+    el.querySelector('#eUndo').disabled = !it.rects.length; };
+  paintLv();
+  const fit = () => { fitCanvas(cv, box, cv.width, cv.height); draw(); }; window.onresize = fit; requestAnimationFrame(fit);
+  rectDrag(cv, r => { it.rects.push({x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h)}); draw(); }, () => draw(), s => draw(s));
+  el.querySelector('#eUndo').onclick = () => { it.rects.pop(); draw(); };
+  el.querySelector('#eX').onclick = () => { if (items.length > 1 && i > 0) toast(`${i}문제는 저장했어요`); closeEd(); render(); };
+  el.querySelector('#eSave').onclick = async () => {
+    busy('저장하는 중…');
+    try {
+      draw();
+      const out = tidy(cv), img = await toBlob(out, 0.9);
+      if (it.rec) { await save({...it.rec, img, w: out.width, h: out.height, raw: it.rec.raw || await toBlob(raw, 0.9), rects: it.rects, lvl: it.lvl}); }
+      else {
+        const s = it.subj, was = subjFull(s);
+        await save({id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), subj: s, st: 'new', t: Date.now(), w: out.width, h: out.height, sw: it.sw, img, raw: await toBlob(raw, 0.9), rects: it.rects, lvl: it.lvl});
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+        it.justFull = !was && subjFull(s);
+      }
+      busy(false);
+      if (i < items.length-1) return eraseStep(items, i+1);
+      closeEd();
+      if (!it.rec) { cur = items[0].subj; LS.set('odab_cur', cur); }
+      render();
+      toast(it.rec ? '고쳤어요' : `✔ ${items.length}문제를 ${items[0].subj}에 모았어요`);
+      const full = items.find(t => t.justFull); if (full) notifyFull(full.subj);
+    } catch (e) { busy(false); alert('저장하지 못했어요: ' + e.message); }
+  };
+}
+
 /* ================= 뽑기 (PDF · 한글) ================= */
 async function exportSubj(s){
   const items = listOf(s,['new']); if (!items.length) return;
