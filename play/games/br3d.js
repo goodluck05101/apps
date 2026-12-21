@@ -215,7 +215,7 @@ export function create(opt) {
   tap(dashB, () => doDash());
   const healB = el.querySelector('#b3heal'); let healCd = 0;
   let fp = localStorage.getItem('cg_fp') === '1', V = P.h;   // 1인칭: 조이스틱 위아래로 걷고 좌우로 고개를 돌려요
-  const aimE = el.querySelector('#b3aim'), viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
+  const aimV = new THREE.Vector3(), aimE = el.querySelector('#b3aim'), viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
   tap(viewB, () => setFp(!fp)); setFp(fp);
   const specB = el.querySelector('#b3spec'); let specK = 0;   // 탈락하면 살아 있는 친구를 골라 봐요
   tap(specB, () => { const live = [...ghosts].filter(([, o]) => o.hp > 0).map(([id]) => id); if (!live.length) return; specK++; spectate = live[(live.indexOf(spectate) + 1) % live.length]; beep(600, 0.04); });
@@ -377,7 +377,11 @@ export function create(opt) {
       }
       if (spectate) { const o = ghosts.get(spectate); fx = o.x; fz = o.z; }
     }
-    const watching = P.hp <= 0 && phase === 'fight' && !over; specB.hidden = !watching; viewB.hidden = watching; aimE.hidden = watching || !fp || P.hp <= 0;
+    const watching = P.hp <= 0 && phase === 'fight' && !over; specB.hidden = !watching; viewB.hidden = watching; aimE.hidden = watching || P.hp <= 0 || phase !== 'fight';
+    if (!aimE.hidden) {   // 3인칭: 총알이 날아갈 곳(앞쪽 또는 노리는 친구)에 조준점을 띄워요
+      if (fp) { aimE.style.left = '50%'; aimE.style.top = '50%'; aimE.classList.remove('sm'); }
+      else { const D = P.en ? Math.min(RANGE, Math.hypot(P.en.o.x - P.x, P.en.o.z - P.z)) : 14; aimV.set(P.x + Math.sin(P.a) * D, 1.3, P.z + Math.cos(P.a) * D).project(cam); aimE.style.left = ((aimV.x + 1) / 2) * 100 + '%'; aimE.style.top = ((1 - aimV.y) / 2) * 100 + '%'; aimE.classList.add('sm'); }
+    }
     if (watching) { const o = spectate && ghosts.get(spectate), t = o ? `관전: ${o.n} ▶` : '볼 친구가 없어요'; if (specB.textContent !== t) specB.textContent = t; }
     const first = fp && P.hp > 0 && myTeam >= 0;
     hero.visible = !first;
@@ -517,7 +521,7 @@ export function injectCss() {
 .b3-dash{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(34,211,238,.45);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 .b3-heal{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(22,163,74,.7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transform:translateZ(0);line-height:1}.b3-heal b{font-size:26px}.b3-heal small{font-size:11px;font-weight:800}.b3-heal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-spec{position:absolute;left:50%;transform:translateX(-50%) translateZ(0);bottom:calc(env(safe-area-inset-bottom,0px) + 200px);border:2px solid rgba(255,255,255,.6);background:rgba(15,20,40,.7);color:#fff;border-radius:999px;padding:10px 18px;font-size:17px;font-weight:900;font-family:inherit;touch-action:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3-spec[hidden],.b3-view[hidden]{display:none}
-.b3-aim{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);pointer-events:none;z-index:3}.b3-aim::before,.b3-aim::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.b3-aim::before{left:50%;top:-9px;bottom:-9px;width:2.5px;margin-left:-1.25px}.b3-aim::after{top:50%;left:-9px;right:-9px;height:2.5px;margin-top:-1.25px}.b3-aim[hidden]{display:none}
+.b3-aim{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);pointer-events:none;z-index:3}.b3-aim::before,.b3-aim::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.b3-aim::before{left:50%;top:-9px;bottom:-9px;width:2.5px;margin-left:-1.25px}.b3-aim::after{top:50%;left:-9px;right:-9px;height:2.5px;margin-top:-1.25px}.b3-aim.sm{transform:scale(.7)}.b3-aim[hidden]{display:none}
 .b3-view{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 160px);border:2px solid rgba(255,255,255,.5);background:rgba(15,20,40,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:900;font-family:inherit;touch-action:none;transform:translateZ(0)}
 .b3-dash i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:92px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
