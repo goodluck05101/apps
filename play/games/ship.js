@@ -31,9 +31,8 @@ export function shipScene(el, nt, colors) {
     g.position.x = x0 + t * gap; sc.add(g);
     ships.push({ g, fl, sh, shake: 0, boost: 0, z: 0 });
   }
-  const resize = () => { const w = el.clientWidth, h = el.clientHeight; if (!w) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  const resize = () => { const w = el.clientWidth, h = el.clientHeight; if (!w) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const k = Math.max(1, 1.4 / cam.aspect); cam.position.set(0, (9 + nt * 1.5) * k, (16 + nt * 4) * k); cam.lookAt(0, 0, -10); };
   resize(); addEventListener('resize', resize);
-  cam.position.set(0, 9 + nt * 1.5, 16 + nt * 4); cam.lookAt(0, 0, -10);
   let last = performance.now(), T = 0;
   return {
     hit(t) { const s = ships[t]; s.shake = 1; const r = new THREE.Mesh(rockG, rockM); r.position.set(s.g.position.x + (Math.random() - 0.5) * 3, s.g.position.y + 1, s.z - 14); r.userData = { t, v: 60, life: 0 }; sc.add(r); rocks.push(r); },

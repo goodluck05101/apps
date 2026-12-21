@@ -469,7 +469,7 @@ function shipGame(g) {
     stopGame(); gameKey = key; SP = { key, s: null, end: 0 };
     view.innerHTML = '<div class="sp3d" id="sp3d"></div><div id="spui"></div>';
     const sp = SP;
-    import('./games/ship.js?v=2').then((m) => { if (SP !== sp) return; const el = document.getElementById('sp3d'), nt = (game.pr || []).length || 2; sp.sc = m.shipScene(el, nt, Array.from({ length: nt }, (_, t) => TEAMS[t][1])); if (!sp.sc) { el.remove(); return; } const f = () => { if (SP !== sp) return; sp.raf = requestAnimationFrame(f); const g = game || {}; sp.sc.frame((g.pr || []).map((p, t) => ({ p, v: 1, fix: !!(g.fix || [])[t] }))); }; f(); }).catch(() => {});
+    import('./games/ship.js?v=3').then((m) => { if (SP !== sp) return; const el = document.getElementById('sp3d'), nt = (game.pr || []).length || 2; sp.sc = m.shipScene(el, nt, Array.from({ length: nt }, (_, t) => TEAMS[t][1])); if (!sp.sc) { el.remove(); return; } const f = () => { if (SP !== sp) return; sp.raf = requestAnimationFrame(f); const g = game || {}; sp.sc.frame((g.pr || []).map((p, t) => ({ p, v: 1, fix: !!(g.fix || [])[t] }))); }; f(); }).catch(() => {});
     G = { destroy() { if (SP) { clearInterval(SP.iv); cancelAnimationFrame(SP.raf); SP.sc && SP.sc.destroy(); } SP = null; }, message() {}, onTo(d) {
       if (!SP || !d.sp) return; const o = SP.s; SP.s = d.sp; if (d.sp.c && (!o || o.c !== d.sp.c || d.sp.fb === 'ok' || d.sp.fb === 'hit')) SP.end = Date.now() + d.sp.e;
       const fb = d.sp.fb; if (fb === 'ok') { vibrate(30); beep(980, 0.06, 'triangle'); } else if (fb === 'no') { vibrate([40, 40, 40]); beep(200, 0.1); } else if (fb === 'hit' || fb === 'fix') { vibrate(200); beep(140, 0.2, 'sawtooth'); } else if (fb === 'go') { vibrate(60); beep(1100, 0.15, 'triangle'); }
@@ -495,7 +495,7 @@ function shipDraw(g) {
   else if (S.fix) body = `<div class="spcmd fix"><small>우주선이 멈췄어요! 모두 수리 단추를 눌러요</small><b>수리 ${S.fn}/${S.fm}</b></div><button class="spbtn big" id="spfx" ${S.fxd ? 'disabled' : ''}>${S.fxd ? '눌렀어요! 친구를 기다려요' : '수리!'}</button>`;
   else body = `<div class="spcmd"><small>${g.ph !== 'play' ? '곧 출발해요' : S.w ? esc(S.w) + '에게 크게 외쳐요' : '친구에게 크게 외쳐요'}</small><b>${S.c ? '「' + esc(S.c) + '」 눌러!' : '준비!'}</b><i><u id="spbar"></u></i></div>
     <div class="sphp"><span>우주선 체력</span><i><u style="width:${S.hp}%;background:${S.hp > 40 ? '#22c55e' : '#ef4444'}"></u></i></div>
-    <div class="mut" style="text-align:center;font-size:14px">아래는 내 단추예요. 친구가 외치면 눌러요</div>
+    <div class="spgap"></div><div class="mut" style="text-align:center;font-size:14px">아래는 내 단추예요. 친구가 외치면 눌러요</div>
     <div class="spbtns">${S.b.map((b) => `<button class="spbtn" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
   const ui = document.getElementById('spui'); if (!ui) return;
   ui.innerHTML = `<div class="wrap spwrap ${SP.fx && Date.now() - SP.fxT < 400 ? SP.fx : ''}" style="--c:${mine != null ? TEAMS[mine][1] : 'var(--ac)'}"><div class="spteams">${bars}</div>${body}</div>`;

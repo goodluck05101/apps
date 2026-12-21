@@ -5,7 +5,7 @@ import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=5';
-import { SHIP_BTN, shipScene } from './games/ship.js?v=2';
+import { SHIP_BTN, shipScene } from './games/ship.js?v=3';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=4';
 
 const Q = new URLSearchParams(location.search);

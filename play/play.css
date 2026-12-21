@@ -85,4 +85,10 @@ body.ingame #view{display:none}
 @keyframes sphit{20%,60%{transform:translateX(-10px);background:rgba(239,68,68,.25)}40%,80%{transform:translateX(10px)}}
 .sptop{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mut);min-height:22px}.sptop b{color:var(--c);font-size:16px}
 .spbar2.me b{color:var(--c)}.spbar2.me i{height:12px}
-.sp3d{position:relative;height:30vh;min-height:160px;margin:0 12px;border-radius:18px;overflow:hidden;background:#05061a}
+.sp3d{position:fixed;inset:0;z-index:0;background:#05061a}
+#spui{position:relative;z-index:1}
+.sp3d~#spui .spwrap{min-height:calc(100dvh - 80px);justify-content:space-between;color:#fff;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+.sp3d~#spui .spcmd,.sp3d~#spui .spteams,.sp3d~#spui .sphp{background:rgba(5,6,26,.62);border-radius:16px;padding:8px 12px}
+.sp3d~#spui .spcmd{padding:12px}.sp3d~#spui .spcmd small,.sp3d~#spui .sphp,.sp3d~#spui .sptop,.sp3d~#spui .mut{color:#cbd5e1}
+.sp3d~#spui .spcmd i,.sp3d~#spui .sphp i,.sp3d~#spui .spbar2 i{background:rgba(255,255,255,.2)}
+.sp3d~#spui .spgap{flex:1}
