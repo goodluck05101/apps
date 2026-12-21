@@ -117,11 +117,11 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=23', '우리 반 미식축구');
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=24', '우리 반 미식축구');
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
   if (g.g === 'ship') return shipGame(g);
-  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=10', '우리 반 땅따먹기');
+  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=11', '우리 반 땅따먹기');
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
   if (!sessionStorage.getItem('cg_rl')) { sessionStorage.setItem('cg_rl', '1'); location.reload(); }
 }
@@ -145,7 +145,7 @@ async function hide(g) {
   const key = 'hide3d:' + g.round;
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
   const teams = g.teams || {}, t = teams[me.id], role = t == null ? 'watch' : t === g.hideTeam ? 'hide' : 'seek';
-  await open(key, './games/hide3d.js?v=12', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
+  await open(key, './games/hide3d.js?v=13', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
     slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
   if (!G || !G.setPhase || G._ph === g.ph) return;
   G._ph = g.ph;
@@ -156,9 +156,8 @@ async function hide(g) {
 
 // 축구·땅따먹기: 팀 나누고 3초 세고 시작
 async function team3d(g, name, file, title) {
-  const key = name + ':' + g.round;
+  const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1, key = name + ':' + g.round + (t < 0 ? ':w' : '');
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
-  const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1;
   await open(key, file, title, () => ({ ...base(key), team: t, teams, nt: g.nt || 2, pair: g.pair, kind: name, lv: g.lv, resume: g.ph === 'play' ? saved(key) : null,
     slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
   if (!G || !G.play || G._ph === g.ph) return;
@@ -198,7 +197,7 @@ async function br(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 배틀로얄 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 배틀로얄';
-    const mod = await import('./games/br3d.js?v=8');
+    const mod = await import('./games/br3d.js?v=9');
     if (gameKey !== key) return;
     view.innerHTML = '';
     const teams = g.teams || {}, team = teams[me.id] != null ? teams[me.id] : -1;
@@ -468,9 +467,13 @@ function shipGame(g) {
   const key = 'ship:' + g.round;
   if (!SP || SP.key !== key) {
     stopGame(); gameKey = key; SP = { key, s: null, end: 0 };
-    G = { destroy() { if (SP) clearInterval(SP.iv); SP = null; }, message() {}, onTo(d) {
+    view.innerHTML = '<div class="sp3d" id="sp3d"></div><div id="spui"></div>';
+    const sp = SP;
+    import('./games/ship.js?v=2').then((m) => { if (SP !== sp) return; const el = document.getElementById('sp3d'), nt = (game.pr || []).length || 2; sp.sc = m.shipScene(el, nt, Array.from({ length: nt }, (_, t) => TEAMS[t][1])); if (!sp.sc) { el.remove(); return; } const f = () => { if (SP !== sp) return; sp.raf = requestAnimationFrame(f); const g = game || {}; sp.sc.frame((g.pr || []).map((p, t) => ({ p, v: 1, fix: !!(g.fix || [])[t] }))); }; f(); }).catch(() => {});
+    G = { destroy() { if (SP) { clearInterval(SP.iv); cancelAnimationFrame(SP.raf); SP.sc && SP.sc.destroy(); } SP = null; }, message() {}, onTo(d) {
       if (!SP || !d.sp) return; const o = SP.s; SP.s = d.sp; if (d.sp.c && (!o || o.c !== d.sp.c || d.sp.fb === 'ok' || d.sp.fb === 'hit')) SP.end = Date.now() + d.sp.e;
       const fb = d.sp.fb; if (fb === 'ok') { vibrate(30); beep(980, 0.06, 'triangle'); } else if (fb === 'no') { vibrate([40, 40, 40]); beep(200, 0.1); } else if (fb === 'hit' || fb === 'fix') { vibrate(200); beep(140, 0.2, 'sawtooth'); } else if (fb === 'go') { vibrate(60); beep(1100, 0.15, 'triangle'); }
+      const mt = (game.teams || {})[me.id]; if (SP.sc && mt != null) { if (fb === 'ok') SP.sc.boost(mt); else if (fb === 'hit' || fb === 'fix' || fb === 'no') SP.sc.hit(mt); }
       if (fb) { SP.fx = fb === 'ok' || fb === 'go' ? 'f-ok' : fb === 'no' ? 'f-no' : 'f-hit'; SP.fxT = Date.now(); }
       shipDraw(game);
     } };
@@ -494,8 +497,9 @@ function shipDraw(g) {
     <div class="sphp"><span>우주선 체력</span><i><u style="width:${S.hp}%;background:${S.hp > 40 ? '#22c55e' : '#ef4444'}"></u></i></div>
     <div class="mut" style="text-align:center;font-size:14px">아래는 내 단추예요. 친구가 외치면 눌러요</div>
     <div class="spbtns">${S.b.map((b) => `<button class="spbtn" data-b="${esc(b)}">${esc(b)}</button>`).join('')}</div>`;
-  view.innerHTML = `<div class="wrap spwrap ${SP.fx && Date.now() - SP.fxT < 400 ? SP.fx : ''}" style="--c:${mine != null ? TEAMS[mine][1] : 'var(--ac)'}"><div class="spteams">${bars}</div>${body}</div>`;
-  view.querySelectorAll('.spbtn[data-b]').forEach((el) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 150); net && net.send({ t: 'ev', d: { b: el.dataset.b } }); }));
+  const ui = document.getElementById('spui'); if (!ui) return;
+  ui.innerHTML = `<div class="wrap spwrap ${SP.fx && Date.now() - SP.fxT < 400 ? SP.fx : ''}" style="--c:${mine != null ? TEAMS[mine][1] : 'var(--ac)'}"><div class="spteams">${bars}</div>${body}</div>`;
+  ui.querySelectorAll('.spbtn[data-b]').forEach((el) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 150); net && net.send({ t: 'ev', d: { b: el.dataset.b } }); }));
   const fx = document.getElementById('spfx'); if (fx) fx.onclick = () => net && net.send({ t: 'ev', d: { fx: 1 } });
   const b = document.getElementById('spbar'); if (b) b.style.width = Math.max(0, Math.min(100, ((SP.end - Date.now()) / 8000) * 100)) + '%';
 }

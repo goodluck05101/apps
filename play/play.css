@@ -85,3 +85,4 @@ body.ingame #view{display:none}
 @keyframes sphit{20%,60%{transform:translateX(-10px);background:rgba(239,68,68,.25)}40%,80%{transform:translateX(10px)}}
 .sptop{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mut);min-height:22px}.sptop b{color:var(--c);font-size:16px}
 .spbar2.me b{color:var(--c)}.spbar2.me i{height:12px}
+.sp3d{position:relative;height:30vh;min-height:160px;margin:0 12px;border-radius:18px;overflow:hidden;background:#05061a}

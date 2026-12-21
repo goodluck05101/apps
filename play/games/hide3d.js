@@ -1,7 +1,7 @@
 // 우리 반 3D 숨바꼭질 (팀전) — 한 팀은 숨고, 한 팀은 찾아요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
 import { PR, obstacles, spawn, push, blocked, teamColor, teamName, TEAMS } from './arena.js';
-import { PAL, nameTag, makeHero, buildWorld, injectCss, esc } from './br3d.js?v=8';
+import { PAL, nameTag, makeHero, buildWorld, injectCss, esc } from './br3d.js?v=9';
 import { beep, vibrate } from '../common.js';
 import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 

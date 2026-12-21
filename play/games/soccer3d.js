@@ -1,6 +1,6 @@
 // 우리 반 3D 미식축구 (팀전) — 공을 든 채 상대 끝 구역까지 달리면 득점. 버튼은 뺏기와 패스
-import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=7';
-import { makeHero, nameTag } from './br3d.js?v=8';
+import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=8';
+import { makeHero, nameTag } from './br3d.js?v=9';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 import { tap } from './input.js';

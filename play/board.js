@@ -5,7 +5,7 @@ import { track, N } from './games/track.js';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=5';
-import { SHIP_BTN, shipScene } from './games/ship.js?v=1';
+import { SHIP_BTN, shipScene } from './games/ship.js?v=2';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=4';
 
 const Q = new URLSearchParams(location.search);
@@ -56,7 +56,7 @@ if (!demo && window.GAME_SERVER) {
 } else if (demo) startDemo();
 
 function onMsg(m) {
-  if (m.t === 'list' || m.t === 'hi') { list = m.list || []; if (page === 'lobby') lobbyWho(); else if (!drg && page === 'seat') seatDraw(); else if (!drg && page === 'tw' && tw && tw.setup) twRules(); }
+  if (m.t === 'list' || m.t === 'hi') { list = m.list || []; if (page === 'sc') scLate(); if (page === 'lobby') lobbyWho(); else if (!drg && page === 'seat') seatDraw(); else if (!drg && page === 'tw' && tw && tw.setup) twRules(); }
   else if (m.t === 'snap') { snap = m.p || {}; for (const id in snap) { const d = snap[id][2]; if (d && d.q) fps[id] = d.q; } }
   else if (m.t === 'ev') onEv(m);
 }
@@ -748,6 +748,15 @@ function endJm() {
 
 // ───────── 3D 축구 (팀전) — 공은 칠판이 굴려요 ─────────
 let sc = null, scKeep = null;
+function scLate() {   // 경기 중에 늦게 들어오거나 다시 들어온 친구도 적은 쪽 팀에 넣어요
+  if (!sc || game.g !== 'soc3d' || game.ph === 'end') return;
+  const cnt = [0, 0]; let ch = 0;
+  for (const id in sc.teams) cnt[sc.teams[id]]++;
+  for (const p of list) if (sc.teams[p[0]] == null) { const k = cnt[0] <= cnt[1] ? 0 : 1; sc.teams[p[0]] = k; cnt[k]++; ch = 1; }
+  if (!ch) return;
+  const mt = { ...game.teams }; for (const id in sc.teams) mt[id] = sc.pair ? sc.pair[sc.teams[id]] : sc.teams[id];
+  setG({ ...game, teams: mt });
+}
 function startSc() {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
   const teams = keepTeams(scKeep && scKeep.teams, 2);
