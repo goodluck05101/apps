@@ -225,11 +225,11 @@ async function race(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 레이싱 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 3D 레이싱';
-    const mod = await import('./games/race3d.js?v=13');
+    const mod = await import('./games/race3d.js?v=14');
     if (gameKey !== key) return;
     view.innerHTML = '';
     G = mod.create({
-      el: gameEl, me, laps: g.laps || 3, order: g.order || [], theme: theme3(), solo: false,
+      el: gameEl, me: g.tc && g.tc[me.id] != null ? { ...me, c: g.tc[me.id] } : me, teamC: g.tc || null, laps: g.laps || 3, order: g.order || [], theme: theme3(), solo: false,
       resume: g.ph === 'race' ? saved(key) : null,
       send: saver(key, (d) => net && net.state(d)), ev: (d) => net && net.send({ t: 'ev', d }), others: () => snap,
     });
@@ -246,7 +246,7 @@ function resultsText(res) {
 
 function startSolo() {
   stopGame();
-  import('./games/race3d.js?v=13').then((mod) => {
+  import('./games/race3d.js?v=14').then((mod) => {
     view.innerHTML = '';
     $('#ttl').textContent = '혼자 연습하기';
     G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme3(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });

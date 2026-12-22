@@ -457,7 +457,8 @@ export function create(opt) {
     const list = [];
     for (const id in others) {
       if (id === opt.me.id || id === '_b') continue;
-      const [n, c, d] = others[id]; if (!d || d.x == null) continue;
+      let [n, c, d] = others[id]; if (!d || d.x == null) continue;
+      if (opt.teamC && opt.teamC[id] != null) c = opt.teamC[id];
       const o = ghost(id, n, c);
       aim(o, d.x, d.z, now); o.th = d.h; o.seen = now;
       if (o.fresh) { o.x = d.x; o.z = d.z; o.h = d.h; o.fresh = false; o.zp = d.zp || 0; o.ik = d.ik || 0; }

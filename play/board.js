@@ -44,6 +44,7 @@ function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[
 let seat = {}, seatN = +(localStorage.getItem('cg_seatn') || 6), drg = 0;   // 모둠 정하기(이 방에서만)
 let twMode = +(localStorage.getItem('cg_twm') || 0), twNt = Math.max(4, +(localStorage.getItem('cg_twnt') || 6));
 let mfTalk = +(localStorage.getItem('cg_mft2') || 60), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
+let rcTeam = +(localStorage.getItem('cg_rct') || 0), rcKeep = null;
 let sh = null, shKeep = null, shNt = +(localStorage.getItem('cg_snt') || 2);
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
@@ -119,6 +120,7 @@ function lobby() {
         <div style="flex:1">
           <h3>3D 레이싱</h3>
           <div class="mut">내 폰에서 내 차를 몰아요. 칠판엔 지도와 순위가 나와요.</div>
+          <div class="seg" id="rct">${['개인전', '팀전'].map((t, n) => `<button data-n="${n}" class="${n === rcTeam ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="laps">${[2, 3, 5].map((n) => `<button data-n="${n}" class="${n === laps ? 'on' : ''}">${n}바퀴</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="start">시작</button>
@@ -218,7 +220,7 @@ function lobby() {
   seg('#hsmin', 'cg_hssec3', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin2', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
   $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
-  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#snt', 'cg_snt', (n) => (shNt = n));
+  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#rct', 'cg_rct', (n) => (rcTeam = n)); seg('#snt', 'cg_snt', (n) => (shNt = n));
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#lrw').onclick = () => { const v = prompt('라이어 게임에 쓸 단어를 쉼표로 나눠 넣어요. (예: 무지개, 눈사람, 운동회)', localStorage.getItem('cg_lrw') || ''); if (v == null) return; localStorage.setItem('cg_lrw', v); if (v.trim()) lrTopic = '선생님 단어', localStorage.setItem('cg_lrt', lrTopic); lobby(); };
@@ -239,7 +241,9 @@ function startRace() {
   if (!list.length && !demo) { alert('아직 들어온 친구가 없어요. QR을 찍고 들어오면 시작해요.'); return; }
   fins = []; fps = {}; snap = {};
   const order = list.map((p) => p[0]).sort(() => Math.random() - 0.5);
-  setG({ g: 'race3d', ph: 'count', round: (game.round || 0) + 1, laps, order }, true);
+  let tc = null;   // 팀전: 빨강팀·파랑팀 차 색으로 달리고, 순위 점수를 팀끼리 더해요
+  if (rcTeam && list.length >= 2) { const teams = keepTeams(rcKeep && rcKeep.teams, 2); rcKeep = { teams }; tc = {}; for (const id in teams) tc[id] = teams[id] ? 5 : 0; }
+  setG({ g: 'race3d', ph: 'count', round: (game.round || 0) + 1, laps, order, tc }, true);
   beep(520, 0.12);
   raceView();
   raceT0 = performance.now() + 3000;
@@ -337,10 +341,18 @@ function endRace() {
 function results(rows) {
   page = 'res';
   $('#ttl').textContent = '경기 결과';
+  const tc = game.tc; let team = '';
+  if (tc) {
+    rows.forEach((r) => { if (tc[r.id] != null) r.c = tc[r.id]; });
+    const sum = [0, 0], cnt = [0, 0], n = rows.length;
+    rows.forEach((r) => { if (tc[r.id] == null) return; const t = tc[r.id] ? 1 : 0; cnt[t]++; if (r.fin) sum[t] += n - r.place + 1; });
+    const avg = sum.map((v, t) => (cnt[t] ? Math.round((v / cnt[t]) * 10) / 10 : 0)), w = avg[0] === avg[1] ? -1 : avg[0] > avg[1] ? 0 : 1;
+    team = `<div class="winban" style="--c:${w >= 0 ? teamColor(w) : 'var(--mut)'}">${w >= 0 ? teamName(w) + ' 승리!' : '비겼어요'}</div><p class="mut" style="text-align:center">순위 점수(1등이 가장 높아요)를 팀 인원으로 나눈 평균이에요</p>${scoreBoard(avg, '점')}`;
+  }
   const pod = [1, 0, 2].map((i) => rows[i] ? `<div class="pod" style="animation-delay:${[0.3, 0, 0.6][i]}s">${carSvg(rows[i].c, 56)}<span>${esc(rows[i].n)}</span><span class="mut" style="font-size:14px">${rows[i].fin ? fmtTime(rows[i].fin) : ''}</span><div class="blk" style="height:${[160, 120, 90][i]}px">${i + 1}</div></div>` : '').join('');
   const slow = Object.entries(fps).filter(([, f]) => f < 30).map(([id, f]) => { const r = rows.find((x) => x.id === id); return r ? `${esc(r.n)}(${f})` : ''; }).filter(Boolean);
   view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
-    <div class="podium">${pod}</div>
+    ${team}<div class="podium">${pod}</div>
     <div class="reslist">${rows.map((r) => `<div class="row ${r.fin ? 'fin' : ''}"><span class="pl">${r.place}</span>${carSvg(r.c, 26)}<span class="nm">${esc(r.n)}</span><span class="lp">${r.fin ? fmtTime(r.fin) : '못 들어옴'}</span></div>`).join('')}</div>
     <div class="btns"><button class="bt main big" id="again">한 번 더</button><button class="bt big" id="home">처음으로</button></div>
     ${slow.length ? `<div class="warn">화면이 느렸던 폰 (1초에 그린 장면 수): ${slow.join(', ')}</div>` : ''}
