@@ -166,7 +166,7 @@ export function create(opt) {
       const k2 = Math.max(0, Object.keys(opt.teams).filter((x) => opt.teams[x] === team).sort().indexOf(opt.me.id));
       const wx = bid === opt.me.id ? BB_PL - 1.5 : BB_PL - 3 + (k2 % 8) * 2.2, wz = bid === opt.me.id ? -1.5 : -(FZ - 2);
       P.x += (wx - P.x) * Math.min(1, dt * 6); P.z += (wz - P.z) * Math.min(1, dt * 6); P.h = bid === opt.me.id ? Math.PI / 2 : 0;
-    } else if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * (P.wob > 0 ? 0.35 : 1) * (own === opt.me.id ? 0.85 : 1); P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); if (SP === 'volley') P.x = side === 0 ? Math.min(-0.8, P.x) : Math.max(0.8, P.x); }
+    } else if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * (P.wob > 0 ? 0.35 : 1) * (own === opt.me.id ? 0.8 : SP === 'soc' && Math.hypot(shown.x - P.x, shown.z - P.z) < 2 ? 0.85 : 1); P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); if (SP === 'volley') P.x = side === 0 ? Math.min(-0.8, P.x) : Math.max(0.8, P.x); }
     P.cd -= dt; P.kick -= dt;
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);

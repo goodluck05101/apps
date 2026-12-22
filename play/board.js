@@ -158,19 +158,10 @@ function lobby() {
       <div class="gcard sc">
         <div class="ic">${SOC_SVG}</div>
         <div style="flex:1">
-          <h3>3D 미식축구 <small>팀전</small></h3>
-          <div class="mut">공을 든 채 상대 팀 색 구역까지 달리면 득점! 버튼은 뺏기와 패스뿐이에요. 한 판이나 토너먼트로 해요.</div>
-          <div class="seg" id="sctour">${[[1, '한 판'], [4, '토너먼트']].map(([n, t]) => `<button data-n="${n}" class="${n === scTour ? 'on' : ''}">${t}</button>`).join('')}</div>
-          <div class="seg" id="scmin">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
-        </div>
-        <button class="bt main big" id="startSc">시작</button>
-      </div>
-      <div class="gcard sc">
-        <div class="ic">${SOC_SVG}</div>
-        <div style="flex:1">
           <h3>3D 공놀이 <small>팀전</small></h3>
-          <div class="mut">축구는 발로 몰고 슛, 농구는 공을 들고 골대 가까이서 슛, 배구는 노란 고리에 서서 받기, 야구는 차례로 치고 수비는 떨어지는 공을 잡아요.</div>
-          <div class="seg" id="bsp">${[['soc', '축구'], ['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="mut">축구는 발로 몰고 슛, 미식축구는 공을 들고 상대 끝 구역까지, 농구는 공을 들고 골대 가까이서 슛, 배구는 노란 고리에 서서 받기, 야구는 차례로 치고 수비는 떨어지는 공을 잡아요.</div>
+          <div class="seg" id="bsp">${[['soc', '축구'], ['foot', '미식축구'], ['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="seg" id="sctour" style="${bSp === 'foot' ? '' : 'display:none'}">${[[1, '한 판'], [4, '토너먼트']].map(([n, t]) => `<button data-n="${n}" class="${n === scTour ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="bmin">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startBs">시작</button>
@@ -230,8 +221,8 @@ function lobby() {
   const seg = (sel, key, set) => { $(sel).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; set(+b.dataset.n); localStorage.setItem(key, b.dataset.n); [...$(sel).children].forEach((x) => x.classList.toggle('on', x === b)); }; };
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hssec3', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
-  seg('#scmin', 'cg_scmin2', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
-  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = () => startSc(bSp); seg('#bmin', 'cg_scmin2', (n) => (scMin = n)); $('#bsp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bSp = b.dataset.k; localStorage.setItem('cg_bsp', bSp); [...$('#bsp').children].forEach((x) => x.classList.toggle('on', x === b)); }; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
+  seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = () => (bSp === 'foot' && scTour === 4 ? startHk() : startSc(bSp)); seg('#bmin', 'cg_scmin2', (n) => (scMin = n)); $('#bsp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bSp = b.dataset.k; localStorage.setItem('cg_bsp', bSp); $('#sctour').style.display = bSp === 'foot' ? '' : 'none'; [...$('#bsp').children].forEach((x) => x.classList.toggle('on', x === b)); }; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
   $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#rct', 'cg_rct', (n) => (rcTeam = n)); seg('#rcc', 'cg_rcc', (n) => (rcCourse = n)); seg('#snt', 'cg_snt', (n) => (shNt = n));
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
