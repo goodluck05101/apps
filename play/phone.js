@@ -323,7 +323,9 @@ function talkDraw(g) {
     } else if (g.ph === 'point') body = `<h2>지목 시간</h2><p class="tkq">${g.news && g.news.dead ? esc(g.news.dead) + '이(가) 밤에 잡혔어요.' : g.news && g.news.saved ? '의사가 친구를 살렸어요.' : '밤에 아무도 잡히지 않았어요.'}</p>${pickList(alive.filter((id) => id !== me.id), { q: '가장 의심 가는 친구를 골라요', done: '지목했어요' })}`;
     else if (g.ph === 'defend') { const qs = g.dq || []; body = g.cur === me.id ? '<h2 class="tkme">지금 내 변명 차례!</h2><p class="mut">왜 내가 마피아가 아닌지 말해요.</p>' : `<h2>${nm(g.cur)} 변명 중</h2><p class="mut">잘 듣고 누가 마피아일지 생각해요.</p>`; body += `<p class="tkprog"><b>남은 시간</b><span id="tkt2"></span></p>${qs.length ? `<p class="mut">변명하는 친구: ${qs.map(esc).join(', ')}</p>` : ''}`; }
     else if (g.ph === 'day') body = `<h2>낮이에요</h2><p class="tkq">${g.news && g.news.dead ? esc(g.news.dead) + '이(가) 밤에 잡혔어요.' : g.news && g.news.saved ? '의사가 친구를 살렸어요.' : '밤에 아무도 잡히지 않았어요.'}</p><p class="mut">말로 이야기해요.</p>`;
-    else if (g.ph === 'vote') body = `<h2>투표해요</h2>${pickList(alive.filter((id) => id !== me.id), { q: '마피아 같은 친구를 골라요', done: '투표했어요' })}`;
+    else if (g.ph === 'turns') body = (g.cur === me.id ? `<h2 class="tkme">지금 내 차례!</h2><p class="tkq">"나는 ○○를 의심해, 왜냐하면…" 하고 10초 동안 말해요.</p><button class="bt main big" id="tkdone" data-i="1">다 말했어요</button>` : `<h2>${nm(g.cur)} 말하는 중</h2><p class="mut">잘 듣고 누가 마피아일지 생각해요.</p>`) + '<p class="tkprog"><b>남은 시간</b><span id="tkt2"></span></p>' + (g.nxt ? `<p class="tkq">${g.nxt === me.id ? '<b>다음은 내 차례예요! 준비해요</b>' : '다음은 ' + nm(g.nxt)}</p>` : '<p class="mut">마지막 차례예요.</p>');
+    else if (g.ph === 'last') body = (g.cur === me.id ? '<h2 class="tkme">마지막 변론!</h2><p class="mut">표를 가장 많이 받았어요. 20초 동안 내가 왜 마피아가 아닌지 말해요.</p>' : `<h2>${nm(g.cur)} 마지막 변론</h2><p class="mut">잘 듣고 다시 투표해요.</p>`) + '<p class="tkprog"><b>남은 시간</b><span id="tkt2"></span></p>';
+    else if (g.ph === 'vote' || g.ph === 'vote2') body = `<h2>${g.ph === 'vote2' ? '다시 투표해요' : '투표해요'}</h2>${pickList(alive.filter((id) => id !== me.id), { q: '마피아 같은 친구를 골라요', done: '투표했어요' })}`;
     else if (g.ph === 'out') body = `<h2>투표 결과</h2><p class="tkq">${g.out && g.out.n ? esc(g.out.n) + ' 탈락. ' + (g.out.m ? '마피아였어요!' : '마피아가 아니었어요.') : '아무도 나가지 않아요.'}</p>`;
   } else {
     const order = g.order || [];
@@ -338,9 +340,9 @@ function talkDraw(g) {
   if (g.sec && TK.tk !== stepKey + (g.idx || '') + (g.cur || '') + ':' + g.sec) { TK.tk = stepKey + (g.idx || '') + (g.cur || '') + ':' + g.sec; TK.tEnd = Date.now() + g.sec * 1000; }
   if (!g.sec || g.ph === 'end') TK.tEnd = 0;
   if (g.g === 'mafia') {
-    const ph = { role: '역할 보기', night: (g.day || 1) + '번째 밤', point: (g.day || 1) + '번째 낮 · 지목', defend: '변명', day: (g.day || 1) + '번째 낮', vote: '투표', out: '투표 결과', end: '끝' }[g.ph] || '';
+    const ph = { role: '역할 보기', night: (g.day || 1) + '번째 밤', point: (g.day || 1) + '번째 낮 · 지목', defend: '변명', turns: '한 명씩 말하기', last: '마지막 변론', vote2: '다시 투표', day: (g.day || 1) + '번째 낮', vote: '투표', out: '투표 결과', end: '끝' }[g.ph] || '';
     const names = g.names || {}, all = Object.keys(names), roles = g.res && g.res.roles;
-    const cnt = g.ph === 'night' || g.ph === 'vote' || g.ph === 'point' ? `<p class="mut">${g.ph === 'vote' ? '투표한' : '고른'} 친구 ${g.cnt || 0} / ${alive.length}</p>` : '';
+    const cnt = g.ph === 'night' || g.ph === 'vote' || g.ph === 'vote2' || g.ph === 'point' ? `<p class="mut">${g.ph === 'vote' || g.ph === 'vote2' ? '투표한' : '고른'} 친구 ${g.cnt || 0} / ${alive.length}</p>` : '';
     prog = `<div class="tkprog"><b>${ph}</b><span id="tkt2"></span></div>${cnt}<div class="tkwho">${all.map((id) => { const off = !alive.includes(id), r = roles && MF_ROLE[roles[id]]; return `<span class="${off ? 'off' : ''}"${r ? ` style="border-color:${r[1]};color:${r[1]}"` : ''}>${nm(id)}${r ? ' · ' + r[0] : ''}</span>`; }).join('')}</div>`;
   }
   const notes = g.g === 'mafia' && TK.notes.length && g.ph === 'night' ? `<div class="tknote">${TK.notes.slice(-4).map(esc).join('<br>')}</div>` : '';
@@ -355,7 +357,7 @@ function talkDraw(g) {
   };
   view.querySelectorAll('.tkpick button').forEach((b) => (b.onclick = () => {
     if (TK.pick[stepKey]) return; TK.pick[stepKey] = b.dataset.id; beep(760, 0.06); vibrate(20);
-    net && net.send({ t: 'ev', d: g.ph === 'vote' ? { vote: b.dataset.id } : { pick: b.dataset.id } }); talkDraw(game);
+    net && net.send({ t: 'ev', d: g.ph === 'vote' || g.ph === 'vote2' ? { vote: b.dataset.id } : { pick: b.dataset.id } }); talkDraw(game);
   }));
 }
 

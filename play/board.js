@@ -1080,12 +1080,15 @@ function mfTo(id) {
   const r = tk.roles[id]; if (!r) return;
   send({ t: 'to', id, d: { role: r, mates: r === 'm' ? Object.keys(tk.roles).filter((x) => tk.roles[x] === 'm' && x !== id).map(tkName) : null } });
 }
-function mfPub(extra) { setG({ ...game, ph: tk.ph, day: tk.day, alive: mfAlive(), news: tk.news, out: tk.out, sec: tk.tEnd ? Math.max(0, Math.round((tk.tEnd - performance.now()) / 1000)) : 0, cnt: tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'point' ? Object.keys(tk.acc || {}).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0, ...extra }); }
+function mfPub(extra) { setG({ ...game, ph: tk.ph, day: tk.day, alive: mfAlive(), news: tk.news, out: tk.out, sec: tk.tEnd ? Math.max(0, Math.round((tk.tEnd - performance.now()) / 1000)) : 0, cnt: tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'point' ? Object.keys(tk.acc || {}).length : tk.ph === 'vote' || tk.ph === 'vote2' ? Object.keys(tk.votes).length : 0, ...extra }); }
 function mfGo(ph) {
   tk.ph = ph; tk.act = {}; tk.votes = {};
   if (ph === 'night') { tk.day++; tk.news = null; tk.out = null; tkTimer(45); tk.onTime = mfDawn; beep(300, 0.3, 'sine'); }
   else if (ph === 'point') { tk.acc = {}; tkTimer(20); tk.onTime = mfDefend; beep(900, 0.2, 'triangle'); }
   else if (ph === 'defend') { tkTimer(15); tk.onTime = mfDefNext; beep(760, 0.12); }
+  else if (ph === 'turns') { tk.tq = shuffle(mfAlive()); tk.ti = 0; tkTimer(10); tk.onTime = mfTurnNext; beep(820, 0.12); mfPub({ cur: tk.tq[0], nxt: tk.tq[1] || null }); return mfDraw(1); }
+  else if (ph === 'last') { tkTimer(20); tk.onTime = () => mfGo('vote2'); beep(760, 0.15); mfPub({ cur: tk.lastId }); return mfDraw(1); }
+  else if (ph === 'vote2') { tkTimer(30); tk.onTime = mfJudge; beep(700, 0.15); }
   else if (ph === 'day') { tkTimer(mfTalk); tk.onTime = () => mfGo('vote'); beep(900, 0.2, 'triangle'); }
   else if (ph === 'vote') { tkTimer(40); tk.onTime = mfJudge; beep(700, 0.15); }
   else if (ph === 'out') { tkTimer(8); tk.onTime = () => mfGo('night'); }
@@ -1105,21 +1108,27 @@ function mfDawn() {
   const w = mfWin(); if (w) return mfEnd(w);
   mfGo('point');
 }
+function mfTurnNext() {
+  if (tk.ph !== 'turns') return;
+  if (++tk.ti >= tk.tq.length) return mfGo('day');
+  tkTimer(10); tk.onTime = mfTurnNext; beep(820, 0.08); mfPub({ cur: tk.tq[tk.ti], nxt: tk.tq[tk.ti + 1] || null }); mfDraw(1);
+}
 function mfDefend() {   // 지목을 많이 받은 2~3명이 15초씩 변명해요
   if (tk.ph !== 'point') return;
   const t = tkTally(tk.acc, mfAlive()), n = mfAlive().length >= 7 ? 3 : 2;
   tk.dq = t.slice(0, n).map((x) => x[0]); tk.di = 0;
-  if (!tk.dq.length) return mfGo('day');
+  if (!tk.dq.length) return mfGo('turns');
   mfGo('defend'); mfPub({ dq: tk.dq.map(tkName), cur: tk.dq[0] }); mfDraw(1);
 }
 function mfDefNext() {
   if (tk.ph !== 'defend') return;
-  if (++tk.di >= tk.dq.length) return mfGo('day');
+  if (++tk.di >= tk.dq.length) return mfGo('turns');
   tkTimer(15); tk.onTime = mfDefNext; beep(760, 0.12); mfPub({ cur: tk.dq[tk.di] }); mfDraw(1);
 }
 function mfJudge() {
-  if (tk.ph !== 'vote') return;
+  if (tk.ph !== 'vote' && tk.ph !== 'vote2') return;
   const t = tkTally(tk.votes, mfAlive());
+  if (tk.ph === 'vote' && t.length && !(t[1] && t[1][1] === t[0][1])) { tk.lastId = t[0][0]; return mfGo('last'); }   // 1등에게 20초 변론, 그리고 다시 투표
   if (!t.length || (t[1] && t[1][1] === t[0][1])) tk.out = { id: null };
   else { const id = t[0][0]; tk.dead.add(id); tk.out = { n: tkName(id), m: tk.roles[id] === 'm' ? 1 : 0, v: t[0][1] }; }
   const w = mfWin(); if (w) return mfEnd(w);
@@ -1135,6 +1144,7 @@ function mfEv(m) {
   const id = m.id, d = m.d || {}, alive = mfAlive();
   if (d.need) return mfTo(id);
   if (!alive.includes(id)) return;
+  if (tk.ph === 'turns' && d.done != null && id === tk.tq[tk.ti]) return mfTurnNext();
   if (tk.ph === 'night' && d.pick && alive.includes(d.pick)) {
     const r = tk.roles[id], a = (tk.act[id] = {});
     if (r === 'm' && tk.roles[d.pick] !== 'm') { a.kill = d.pick; for (const x of alive) if (x !== id && tk.roles[x] === 'm') send({ t: 'to', id: x, d: { mk: [tkName(id), tkName(d.pick)] } }); }
@@ -1146,7 +1156,7 @@ function mfEv(m) {
     tk.acc[id] = d.pick;
     if (alive.every((x) => tk.acc[x])) { tkTimer(2); tk.onTime = mfDefend; }
     mfPub(); mfDraw(1);
-  } else if (tk.ph === 'vote' && d.vote && alive.includes(d.vote)) {
+  } else if ((tk.ph === 'vote' || tk.ph === 'vote2') && d.vote && alive.includes(d.vote)) {
     tk.votes[id] = d.vote;
     if (alive.every((x) => tk.votes[x])) { tkTimer(2); tk.onTime = mfJudge; }
     mfPub();
@@ -1155,7 +1165,7 @@ function mfEv(m) {
 function mfDraw(full) {
   if (!tk || tk.g !== 'mafia' || page !== 'mf') return;
   const alive = mfAlive(), all = Object.keys(tk.roles), nm = all.filter((id) => tk.roles[id] === 'm').length;
-  const cnt = tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'point' ? Object.keys(tk.acc || {}).length : tk.ph === 'vote' ? Object.keys(tk.votes).length : 0;
+  const cnt = tk.ph === 'night' ? Object.keys(tk.act).length : tk.ph === 'point' ? Object.keys(tk.acc || {}).length : tk.ph === 'vote' || tk.ph === 'vote2' ? Object.keys(tk.votes).length : 0;
   if (!full) { const c = $('#tkc'); if (c) c.textContent = cnt + ' / ' + alive.length; return; }
   $('#ttl').textContent = '마피아';
   const B = {
@@ -1164,12 +1174,15 @@ function mfDraw(full) {
     point: [`${tk.day}번째 낮 · 지목`, `<p class="tkbig">${tk.news && tk.news.dead ? esc(tk.news.dead) + '이(가) 밤에 잡혔어요' : tk.news && tk.news.saved ? '의사가 친구를 살렸어요' : '밤에 아무도 잡히지 않았어요'}</p><p class="tkp">폰에서 가장 의심 가는 친구를 한 명 골라요. 고른 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">변명 듣기</button>'],
     defend: ['변명 시간', `<p class="tkp">지금 변명하는 친구</p><p class="tkbig tkcur">${esc(tkName((tk.dq || [])[tk.di]))}</p><p class="tkp">다음: ${(tk.dq || []).slice(tk.di + 1).map((id) => esc(tkName(id))).join(', ') || '없음'}</p><div class="tkarrows">${Object.entries(tk.acc || {}).map(([a, b]) => `<span>${esc(tkName(a))} → <b>${esc(tkName(b))}</b></span>`).join('')}</div>`, '<button class="bt main big" id="tkn">다음 친구</button>'],
     day: [`${tk.day}번째 낮`, `<p class="tkbig">${tk.news && tk.news.dead ? esc(tk.news.dead) + '이(가) 밤에 잡혔어요' : tk.news && tk.news.saved ? '의사가 친구를 살렸어요' : '밤에 아무도 잡히지 않았어요'}</p><p class="tkp">누가 마피아일지 말로 이야기해요.</p>`, '<button class="bt main big" id="tkn">투표하기</button>'],
+    turns: ['한 명씩 말하기', `<p class="tkp">지금 말하는 친구 (10초)</p><p class="tkbig tkcur">${esc(tkName((tk.tq || [])[tk.ti]))}</p><p class="tkp">"나는 ○○를 의심해, 왜냐하면…"</p><p class="tkp">다음: ${esc(tkName((tk.tq || [])[tk.ti + 1])) || '없음'}</p>`, '<button class="bt main big" id="tkn">다음 친구</button>'],
+    last: ['마지막 변론', `<p class="tkp">표를 가장 많이 받은 친구</p><p class="tkbig tkcur">${esc(tkName(tk.lastId))}</p><p class="tkp">20초 동안 마지막으로 말하고, 다시 투표해요.</p>`, '<button class="bt main big" id="tkn">다시 투표</button>'],
+    vote2: ['다시 투표', `<p class="tkbig">변론을 듣고 폰에서 다시 골라요</p><p class="tkp">투표한 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">투표 마치기</button>'],
     vote: ['투표 시간', `<p class="tkbig">폰에서 마피아 같은 친구를 골라요</p><p class="tkp">투표한 친구 <b id="tkc">${cnt} / ${alive.length}</b></p>`, '<button class="bt main big" id="tkn">투표 마치기</button>'],
     out: ['투표 결과', `<p class="tkbig">${tk.out && tk.out.n ? `${esc(tk.out.n)} 탈락 · ${tk.out.m ? '<b style="color:#ef4444">마피아였어요!</b>' : '마피아가 아니었어요'}` : '표가 같아서 아무도 나가지 않아요'}</p>`, '<button class="bt main big" id="tkn">밤으로</button>'],
     end: [tk.ph === 'end' && game.res && game.res.win === 'm' ? '마피아 승리!' : '시민 승리!', `<div class="reslist">${all.map((id) => { const r = MF_ROLE[tk.roles[id]]; return `<div class="tcard" style="--c:${r[1]}"><b>${esc(tkName(id))}</b><span>${r[0]}${tk.dead.has(id) ? ' · 탈락' : ''}</span></div>`; }).join('')}</div>`, '<button class="bt main big" id="tkn">한 판 더</button><button class="bt big" id="tkh">처음으로</button>'],
   }[tk.ph];
   tkShell(B[0], B[1] + (tk.ph !== 'end' ? tkChips(all, tk.dead) : ''), B[2]);
-  const nx = { role: () => mfGo('night'), night: mfDawn, point: mfDefend, defend: mfDefNext, day: () => mfGo('vote'), vote: mfJudge, out: () => mfGo('night'), end: () => { lobby(); startMf(); } }[tk.ph];
+  const nx = { role: () => mfGo('night'), night: mfDawn, point: mfDefend, defend: mfDefNext, turns: mfTurnNext, last: () => mfGo('vote2'), vote2: mfJudge, day: () => mfGo('vote'), vote: mfJudge, out: () => mfGo('night'), end: () => { lobby(); startMf(); } }[tk.ph];
   $('#tkn').onclick = nx; if ($('#tkh')) $('#tkh').onclick = () => { clearInterval(tkT); tk = null; lobby(); };
 }
 
