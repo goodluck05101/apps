@@ -1,5 +1,5 @@
 // 우리 반 3D 땅따먹기 (팀전) — 걸어 다니면 땅이 우리 팀 색으로 칠해져요
-import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=12';
+import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=13';
 import { makeHero, nameTag } from './br3d.js?v=13';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
@@ -19,7 +19,7 @@ export function create(opt) {
   const PX = 12, cv = document.createElement('canvas'); cv.width = cv.height = PG * PX;
   const g2 = cv.getContext('2d'), base = '#' + new THREE.Color(p.ground).getHexString(), lite = '#' + new THREE.Color(p.ground).offsetHSL(0, 0, 0.04).getHexString();
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(PS * 2, PS * 2), new THREE.MeshLambertMaterial({ map: tex }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(PS * 2, PS * 2), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const wallM = new THREE.MeshLambertMaterial({ color: p.crate });
   for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(PS * 2 + 1, 1, 0.5), wallM); a.position.set(0, 0.5, s * (PS + 0.25)); const b = a.clone(); b.rotation.y = Math.PI / 2; b.position.set(s * (PS + 0.25), 0.5, 0); scene.add(a, b); }
@@ -27,7 +27,8 @@ export function create(opt) {
   // 칸 없이 부드럽게: 작은 그림(한 칸 = 1점)을 크게 늘려 물감처럼 번져 보여요
   const sm = document.createElement('canvas'); sm.width = sm.height = PG; const gs = sm.getContext('2d');
   function drawCell(i) { gs.fillStyle = grid[i] ? teamColor(grid[i] - 1) : base; gs.fillRect(i % PG, Math.floor(i / PG), 1, 1); }
-  function blit() { g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high'; g2.drawImage(sm, 0, 0, cv.width, cv.height); }
+  const mid = document.createElement('canvas'); mid.width = mid.height = PG * 4; const gm = mid.getContext('2d'); gm.imageSmoothingEnabled = false;
+  function blit() { gm.drawImage(sm, 0, 0, mid.width, mid.height); g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high'; g2.drawImage(mid, 0, 0, cv.width, cv.height); }   // 칸 안은 진한 색 그대로, 가장자리만 부드럽게
   for (let i = 0; i < grid.length; i++) drawCell(i);
   let texDirty = true;
   function paint(i, v, me) { if (grid[i] === v) return; grid[i] = v; drawCell(i); texDirty = true; if (me) mineAt.set(i, performance.now()); }

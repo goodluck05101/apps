@@ -20,6 +20,8 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
+const APPV = '81';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
 let scTour = +(localStorage.getItem('cg_sctour') || 1), scMin = +(localStorage.getItem('cg_scmin2') || 2), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2), scLv = 1;
@@ -1200,7 +1202,8 @@ function ptView() {
     g.clearRect(0, 0, W, H);
     if (!pt.sm) { pt.sm = document.createElement('canvas'); pt.sm.width = pt.sm.height = PG; }   // 칸 없이 부드럽게
     const gs = pt.sm.getContext('2d'); for (let i = 0; i < pt.grid.length; i++) { const v = pt.grid[i]; gs.fillStyle = v ? teamColor(v - 1) : css.getPropertyValue('--line'); gs.fillRect(i % PG, Math.floor(i / PG), 1, 1); }
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(pt.sm, ox, oy, cs * PG, cs * PG);
+    if (!pt.mid) { pt.mid = document.createElement('canvas'); pt.mid.width = pt.mid.height = PG * 4; } const gm = pt.mid.getContext('2d'); gm.imageSmoothingEnabled = false; gm.drawImage(pt.sm, 0, 0, PG * 4, PG * 4);
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(pt.mid, ox, oy, cs * PG, cs * PG);   // 칸 안은 진하게, 가장자리만 부드럽게
     g.font = `800 ${13 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
     for (const id in pt.teams) {
       const d = scPos(id); if (!d) continue;

@@ -23,7 +23,7 @@ export function stage(el, html, theme) {
   el.querySelector('.b3-wrap').addEventListener('contextmenu', (e) => e.preventDefault());
   let raf = 0, last = performance.now(), fpsN = 0, fpsT = 0;
   const S = { THREE, renderer, scene, cam, p, fps: 60,
-    run(fn) { const f = (now) => { raf = requestAnimationFrame(f); const dt = Math.min(0.05, (now - last) / 1000); last = now; fpsN++; fpsT += dt; if (fpsT > 2) { S.fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; if (S.fps < 30 && pr > 0.75) { pr = Math.max(0.75, pr - 0.25); renderer.setPixelRatio(pr); resize(); } } fn(now, dt); renderer.render(scene, cam); }; raf = requestAnimationFrame(f); },
+    run(fn) { const f = (now) => { raf = requestAnimationFrame(f); const dt = Math.min(0.05, (now - last) / 1000); last = now; fpsN++; fpsT += dt; if (fpsT > 2) { S.fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; if (S.fps < 30 && pr > 0.75) { pr = Math.max(0.75, pr - 0.25); renderer.setPixelRatio(pr); resize(); } } try { fn(now, dt); } catch (e) { if (!S.err) { S.err = 1; console.error(e); } } renderer.render(scene, cam); }; raf = requestAnimationFrame(f); },
     destroy() { cancelAnimationFrame(raf); removeEventListener('resize', resize); renderer.dispose(); scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); }); el.innerHTML = ''; },
   };
   return S;

@@ -19,6 +19,10 @@ if (Q.get('r')) localStorage.setItem('cg_room', room);
 const me = { id: makeId(), n: localStorage.getItem('cg_name') || '', c: +(localStorage.getItem('cg_car') || 0) };
 
 let net = null, G = null, list = [], snap = {}, game = null, gameKey = '', joined = false;
+// 새 버전이 올라오면 게임 사이에 알아서 새로 고쳐요 (옛 화면 때문에 못 움직이는 일 막기)
+const APPV = '81';
+async function verCheck() { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (!game || ['lobby', 'end', 'bracket'].includes(game.ph))) location.reload(); } catch (e) {} }
+setInterval(verCheck, 45000); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && verCheck());
 
 function netDot(s) { const d = $('#net'); d.className = 'dot ' + ({ ok: 'ok', wait: 'wait', lost: 'lost' }[s] || ''); if (s === 'again') showMsg('다른 화면에서 다시 들어왔어요', '이 화면은 쉬고 있어요.'); if (s === 'kick') showMsg('선생님이 내보냈어요', '다시 들어오려면 QR을 찍어요.'); }
 
@@ -117,11 +121,11 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=34', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=35', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
   if (g.g === 'ship') return shipGame(g);
-  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=16', '우리 반 땅따먹기');
+  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=17', '우리 반 땅따먹기');
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
   if (!sessionStorage.getItem('cg_rl')) { sessionStorage.setItem('cg_rl', '1'); location.reload(); }
 }
