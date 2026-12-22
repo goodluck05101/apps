@@ -164,6 +164,16 @@ function lobby() {
         </div>
         <button class="bt main big" id="startSc">시작</button>
       </div>
+      <div class="gcard sc">
+        <div class="ic">${SOC_SVG}</div>
+        <div style="flex:1">
+          <h3>3D 공놀이 <small>팀전</small></h3>
+          <div class="mut">농구는 공을 들고 골대 가까이서 슛, 배구는 노란 고리에 서서 받기, 야구는 차례로 치고 수비는 떨어지는 공을 잡아요.</div>
+          <div class="seg" id="bsp">${[['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="seg" id="bmin">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
+        </div>
+        <button class="bt main big" id="startBs">시작</button>
+      </div>
       <div class="gcard pt">
         <div class="ic">${PAINT_SVG}</div>
         <div style="flex:1">
@@ -220,7 +230,7 @@ function lobby() {
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hssec3', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin2', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
-  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = () => startSc(bSp); seg('#bmin', 'cg_scmin2', (n) => (scMin = n)); $('#bsp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bSp = b.dataset.k; localStorage.setItem('cg_bsp', bSp); [...$('#bsp').children].forEach((x) => x.classList.toggle('on', x === b)); }; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
   $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#rct', 'cg_rct', (n) => (rcTeam = n)); seg('#rcc', 'cg_rcc', (n) => (rcCourse = n)); seg('#snt', 'cg_snt', (n) => (shNt = n));
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
@@ -771,7 +781,9 @@ function scLate() {   // 경기 중에 늦게 들어오거나 다시 들어온 �
   const mt = { ...game.teams }; for (const id in sc.teams) mt[id] = sc.pair ? sc.pair[sc.teams[id]] : sc.teams[id];
   setG({ ...game, teams: mt });
 }
-function startSc() {
+const SP_NAME = { foot: '3D 미식축구', bask: '3D 농구', volley: '3D 배구', base: '3D 야구' };
+let bSp = localStorage.getItem('cg_bsp') || 'bask';
+function startSc(sp = 'foot') {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
   const teams = keepTeams(scKeep && scKeep.teams, 2);
   for (;;) {   // 두 팀 인원 차이가 2명 이상이면 많은 쪽에서 한 명씩 옮겨요
@@ -779,10 +791,12 @@ function startSc() {
     if (Math.abs(a.length - b.length) < 2) break;
     const big = a.length > b.length ? a : b; teams[big[Math.floor(Math.random() * big.length)]] = a.length > b.length ? 1 : 0;
   }
-  scKeep = scKeep || { wins: [0, 0] }; scKeep.teams = teams;
-  sc = { teams, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
+  if (scKeep && scKeep.sp !== sp) scKeep = null;
+  scKeep = scKeep || { wins: [0, 0], sp }; scKeep.teams = teams;
+  sc = { sp, teams, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};
-  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams, dur: sc.dur, lv: scLv }, true);
+  if (sp === 'base') sc.bb = { bt: Math.random() < 0.5 ? 0 : 1, outs: 0, st: 0, idx: [0, 0], next: 0, bm: '', bmN: 0 };
+  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams, dur: sc.dur, lv: scLv, sp }, true);
   beep(520, 0.12);
   scView();
   clearTimeout(phaseT);
@@ -790,8 +804,15 @@ function startSc() {
 }
 function scPos(id) { const d = snap[id] && snap[id][2]; return d && d.x != null ? d : null; }
 function scEv(m) {
-  if (!sc || sc.ph !== 'play' || !m.d || m.d.kick == null || sc.pause) return;
+  if (!sc || sc.ph !== 'play' || !m.d || sc.pause) return;
   const id = m.id, t = sc.teams[id], d = scPos(id), now = performance.now(), B = sc.b;
+  if (sc.sp === 'volley') return vbHit(id, t, d);
+  if (sc.sp === 'base') return bbSwing(id);
+  if (sc.sp === 'bask' && m.d.shoot && sc.own === id && d && !sc.shot) {   // 농구 슛: 가까울수록 잘 들어가고, 멀면 3점
+    const hx = t === 0 ? FX - 3 : -(FX - 3), L = Math.hypot(hx - d.x, d.z), ok = Math.random() < Math.max(0.2, Math.min(0.95, 1.05 - L / 18));
+    sc.shot = { t, who: id, ok, pts: L > 13 ? 3 : 2, fx: B.x, fz: B.z, hx, tt: 0, dur: 0.5 + L / 30 }; sc.own = null; sc.nog[id] = now + 800; beep(700, 0.08, 'triangle'); return;
+  }
+  if (m.d.kick == null) return;
   if (t == null || !d || now - (sc.cd[id] || 0) < 300) return;
   sc.cd[id] = now; sc.nog = sc.nog || {}; sc.fx = sc.fx || [];
   const o = sc.own;
@@ -811,8 +832,58 @@ function scEv(m) {
   if (!o && now > (sc.nog[id] || 0)) { sc.safe = now + SC_LV[scLv][1]; sc.own = id; sc.last = id; beep(760, 0.05, 'triangle', 0.03); }
 }
 const ZONE = 5;   // 끝 구역 깊이: 공을 든 채 여기 들어가면 득점
-function scScore(t, who) {
-  const B = sc.b; sc.sc[t]++; sc.n++;
+// ── 배구: 공이 떨어질 자리(노란 고리)에 서서 받기를 누르면 네트 너머로 넘어가요. 우리 쪽에 떨어지면 상대 점수 ──
+const rnd = (a, b) => a + Math.random() * (b - a);
+function vbSpot(side) { return [side ? rnd(4, FX - 4) : rnd(-(FX - 4), -4), rnd(-(FZ - 4), FZ - 4)]; }
+function vbFly(fx, fz, side, dur) { const [tx, tz] = vbSpot(side); sc.vb = { fx, fz, tx, tz, side, t: 0, dur }; sc.ld = [tx, tz]; }
+function vbServe(s) { s = s == null ? (Math.random() < 0.5 ? 0 : 1) : s; const [x, z] = vbSpot(s); vbFly(x, z, 1 - s, 2.4); }
+function vbStep(dt) {
+  const B = sc.b, V = sc.vb; if (!V) return vbServe();
+  V.t += dt; const k = Math.min(1, V.t / V.dur);
+  B.x = V.fx + (V.tx - V.fx) * k; B.z = V.fz + (V.tz - V.fz) * k; B.y = 1 + Math.sin(k * Math.PI) * 8 - k; B.vx = B.vz = 0;
+  if (k >= 1) { sc.vb = null; sc.ld = 0; sc.srv = 1 - V.side; scScore(1 - V.side, sc.last || null); }   // 받지 못하면 넘긴 팀 점수
+}
+function vbHit(id, t, d) {
+  const V = sc.vb; if (!V || !d || t !== V.side || V.t < V.dur * 0.4) return;
+  if (Math.hypot(d.x - V.tx, d.z - V.tz) > 3.6) return;
+  sc.last = id; beep(880, 0.06, 'triangle'); vbFly(sc.b.x, sc.b.z, 1 - t, 2.0);
+}
+// ── 야구: 공격 팀은 차례로 타자가 되어 '치기'로 공을 쳐요. 수비는 떨어질 자리에 먼저 가면 잡아요 ──
+const BB_PL = -(FX - 7), BB_MD = -(FX - 24);
+function bbMsg(t) { sc.bm = t; sc.bmN = (sc.bmN || 0) + 1; }
+function bbBatters(side) { return Object.keys(sc.teams).filter((id) => sc.teams[id] === side && scPos(id)); }
+function bbNextBatter() { const b = sc.bb, L = bbBatters(b.bt); b.batter = L.length ? L[b.idx[b.bt]++ % L.length] : null; b.st = 0; b.pitch = null; b.wait = 1.6; }
+function bbOut(why) { const b = sc.bb; b.outs++; bbMsg(why); if (b.outs >= 3) { b.bt = 1 - b.bt; b.outs = 0; bbMsg(why + ' 공수 교대!'); } bbNextBatter(); }
+function bbStep(dt) {
+  const B = sc.b, b = sc.bb;
+  if (!b.batter || !scPos(b.batter)) bbNextBatter();
+  if (b.fly) {
+    const F = b.fly; F.t += dt; const k = Math.min(1, F.t / F.dur);
+    B.x = BB_PL + (F.tx - BB_PL) * k; B.z = F.tz * k; B.y = 1 + Math.sin(k * Math.PI) * (6 + F.D / 6); B.vx = B.vz = 0;
+    if (k >= 1) {
+      b.fly = null; sc.ld = 0;
+      if (F.hr) { scScore(b.bt, b.batter, 2); bbMsg('홈런! 2점'); bbNextBatter(); return; }
+      const catcher = Object.keys(sc.teams).find((id) => sc.teams[id] === 1 - b.bt && (() => { const q = scPos(id); return q && Math.hypot(q.x - F.tx, q.z - F.tz) < 3.2; })());
+      if (catcher) { sc.last = catcher; bbOut(nameOf(catcher) + ' 잡았다! 아웃'); } else { scScore(b.bt, b.batter, 1); bbMsg('안타! 1점'); bbNextBatter(); }
+    }
+    return;
+  }
+  if (b.wait > 0) { b.wait -= dt; Object.assign(B, { x: BB_MD, z: 0, y: 1.2 }); return; }
+  if (!b.pitch) b.pitch = { t: 0, dur: 1.1 };
+  const P = b.pitch; P.t += dt; const k = P.t / P.dur;
+  B.x = BB_MD + (BB_PL - BB_MD) * Math.min(1.2, k); B.z = 0; B.y = 1.2;
+  if (k > 1.2) { b.pitch = null; b.wait = 1.2; b.st++; if (b.st >= 3) bbOut('삼진 아웃'); else bbMsg('스트라이크 ' + b.st); }
+}
+function bbSwing(id) {
+  const b = sc.bb; if (!b || id !== b.batter || !b.pitch || b.fly) return;
+  const k = b.pitch.t / b.pitch.dur; b.pitch = null;
+  if (k < 0.75 || k > 1.12) { b.wait = 1.2; b.st++; if (b.st >= 3) bbOut('헛스윙 삼진'); else bbMsg('헛스윙! 스트라이크 ' + b.st); return; }
+  const q = 1 - Math.min(1, Math.abs(k - 0.94) / 0.2), D = 22 + q * 52, a = rnd(-0.75, 0.75);
+  const tx = Math.min(FX + 6, BB_PL + Math.cos(a) * D), tz = Math.max(-(FZ - 2), Math.min(FZ - 2, Math.sin(a) * D));
+  b.fly = { tx, tz, D, hr: tx > FX - 1, t: 0, dur: 1.4 + D / 45 }; sc.ld = b.fly.hr ? 0 : [tx, tz]; beep(1100, 0.1, 'square'); bbMsg(q > 0.8 ? '딱! 잘 맞았어요' : '딱!');
+}
+function scScore(t, who, pts = 1) {
+  const B = sc.b; sc.sc[t] += pts; sc.n++;
   if (who) sc.goals[who] = (sc.goals[who] || 0) + 1;
   sc.gl = [t, who ? nameOf(who) : ''];
   sc.feed.unshift([t, who ? nameOf(who) : '']); sc.feed.length = Math.min(sc.feed.length, 6);
@@ -823,8 +894,16 @@ function scScore(t, who) {
 }
 function scStep(dt) {
   const B = sc.b;
-  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; sc.fly = null; } return; }
+  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; sc.fly = null; if (sc.sp === 'volley') vbServe(sc.srv); } return; }
+  if (sc.sp === 'volley') return vbStep(dt);
+  if (sc.sp === 'base') return bbStep(dt);
   const now = performance.now(); sc.nog = sc.nog || {};
+  if (sc.shot) {   // 농구공이 골대로 날아가요
+    const S = sc.shot; S.tt += dt; const k = Math.min(1, S.tt / S.dur);
+    B.x = S.fx + (S.hx - S.fx) * k; B.z = S.fz * (1 - k); B.y = 1 + Math.sin(k * Math.PI) * 5 + k * 2.5; B.vx = B.vz = 0;
+    if (k >= 1) { sc.shot = null; if (S.ok) scScore(S.t, S.who, S.pts); else { B.x = S.hx - Math.sign(S.hx) * (3 + Math.random() * 4); B.z = (Math.random() - 0.5) * 10; B.y = 0; sc.bm = '아깝다!'; sc.bmN = (sc.bmN || 0) + 1; } }
+    return;
+  }
   if (sc.fly) {   // 패스 중: 받을 친구를 따라가요
     const f = sc.fly, q = scPos(f.to);
     if (!q || sc.teams[f.to] == null) { sc.fly = null; B.vx = B.vz = B.vy = 0; B.y = 0; return; }
@@ -841,7 +920,7 @@ function scStep(dt) {
     B.vx = (nx - B.x) / Math.max(dt, 0.01); B.vz = (nz - B.z) / Math.max(dt, 0.01);
     B.x = nx; B.z = nz; B.y = 0.9; B.vy = 0;
     const t = sc.teams[sc.own];
-    if (t === 0 ? od.x > FX - ZONE : od.x < -(FX - ZONE)) scScore(t, sc.own);   // 터치다운!
+    if (sc.sp === 'foot' && (t === 0 ? od.x > FX - ZONE : od.x < -(FX - ZONE))) scScore(t, sc.own);   // 터치다운!
     return;
   }
   B.vx = B.vz = B.vy = 0; B.y = 0;   // 떨어진 공은 그 자리에 멈춰요
@@ -853,7 +932,7 @@ function scStep(dt) {
 function scView() {
   page = 'sc';
   const sT = (x) => (sc.pair ? sc.pair[x] : x);
-  $('#ttl').textContent = sc.tour ? '3D 미식축구 · ' + sc.label : '3D 미식축구';
+  $('#ttl').textContent = sc.tour ? '3D 미식축구 · ' + sc.label : SP_NAME[sc.sp];
   view.innerHTML = `<div class="bwrap race">
     <div class="panel mapbox"><canvas id="map"></canvas><div class="timer" id="tm">3</div></div>
     <div class="panel rank"><h3>점수</h3><div id="ssc" class="score big2"></div><h3 style="margin-top:12px">득점</h3><div id="sfeed" class="feed"></div>${sc.tour ? '<h3 style="margin-top:12px">대진표</h3>' + hkBracketHtml() : ''}
@@ -867,7 +946,7 @@ function scView() {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (sc.ph === 'play') {
       for (let k = 0; k < 4; k++) scStep(dt / 4);
-      sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0 } }); }
+      sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0, ld: sc.ld || 0, bm: sc.bm || '', bmN: sc.bmN || 0, bt: sc.bb ? sc.bb.bt : -1, bid: sc.bb ? sc.bb.batter || 0 : 0 } }); }
       if (now > sc.tEnd) { if (sc.tour && !sc.gold && sc.sc[0] === sc.sc[1]) { sc.gold = 1; sc.tEnd = now + 600e3; beep(900, 0.3); } else if (!sc.pause || sc.gold) return endSc(); }
     }
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -878,7 +957,11 @@ function scView() {
     g.fillStyle = '#1f7a3f'; g.fillRect(X(-FX), Y(-FZ), FX * 2 * s, FZ * 2 * s);
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * dpr; g.strokeRect(X(-FX), Y(-FZ), FX * 2 * s, FZ * 2 * s);
     g.beginPath(); g.moveTo(X(0), Y(-FZ)); g.lineTo(X(0), Y(FZ)); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 6 * s, 0, 7); g.stroke();
-    for (const t of [0, 1]) { g.globalAlpha = 0.8; g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX - ZONE) : X(-FX), Y(-FZ), ZONE * s, FZ * 2 * s); g.globalAlpha = 1; g.beginPath(); g.moveTo(X(t ? FX - ZONE : -FX + ZONE), Y(-FZ)); g.lineTo(X(t ? FX - ZONE : -FX + ZONE), Y(FZ)); g.stroke(); }
+    if (sc.sp === 'foot') for (const t of [0, 1]) { g.globalAlpha = 0.8; g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX - ZONE) : X(-FX), Y(-FZ), ZONE * s, FZ * 2 * s); g.globalAlpha = 1; g.beginPath(); g.moveTo(X(t ? FX - ZONE : -FX + ZONE), Y(-FZ)); g.lineTo(X(t ? FX - ZONE : -FX + ZONE), Y(FZ)); g.stroke(); }
+    if (sc.sp === 'bask') for (const t of [0, 1]) { g.strokeStyle = '#f97316'; g.lineWidth = 4 * dpr; g.beginPath(); g.arc(X(t ? FX - 3 : -(FX - 3)), Y(0), 1.6 * s, 0, 7); g.stroke(); }
+    if (sc.sp === 'volley') { g.fillStyle = '#fff'; g.fillRect(X(0) - 2 * dpr, Y(-FZ), 4 * dpr, FZ * 2 * s); }
+    if (sc.sp === 'base') { g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(X(BB_PL), Y(0)); g.lineTo(X(FX), Y(-FZ * 0.95)); g.moveTo(X(BB_PL), Y(0)); g.lineTo(X(FX), Y(FZ * 0.95)); g.stroke(); g.fillStyle = '#fff'; g.fillRect(X(BB_PL) - 5 * dpr, Y(0) - 5 * dpr, 10 * dpr, 10 * dpr); }
+    if (sc.ld) { g.strokeStyle = '#ffe14d'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(X(sc.ld[0]), Y(sc.ld[1]), 3 * s, 0, 7); g.stroke(); }
     sc.fx = (sc.fx || []).filter((f) => now - f[3] < 900);
     for (const f of sc.fx) { const k = (now - f[3]) / 900; g.globalAlpha = 1 - k; g.strokeStyle = f[2]; g.lineWidth = (f[4] ? 8 : 5) * dpr; g.beginPath(); g.arc(X(f[0]), Y(f[1]), (1.5 + k * (f[4] ? 14 : 7)) * s, 0, 7); g.stroke(); }
     g.globalAlpha = 1;
@@ -896,7 +979,7 @@ function scView() {
     if (now - uiT > 300) {
       uiT = now;
       $('#ssc').innerHTML = [0, 1].map((t) => `<span style="--c:${teamColor(sT(t))}"><b>${TEAMS[sT(t)][0]}</b>${sc.sc[t]}</span>`).join('');
-      $('#sfeed').innerHTML = sc.feed.map(([t, n]) => `<div><b style="color:${teamColor(sT(t))}">${teamName(sT(t))}</b> 터치다운${n ? ' · ' + esc(n) : ''}</div>`).join('');
+      $('#sfeed').innerHTML = (sc.bb ? `<div><b style="color:${teamColor(sc.bb.bt)}">${teamName(sc.bb.bt)}</b> 공격 · ${sc.bb.outs}아웃 · 스트라이크 ${sc.bb.st}${sc.bb.batter ? ' · 타자 ' + esc(nameOf(sc.bb.batter)) : ''}</div>` : '') + (sc.bm ? `<div><b>${esc(sc.bm)}</b></div>` : '') + sc.feed.map(([t, n]) => `<div><b style="color:${teamColor(sT(t))}">${teamName(sT(t))}</b> ${sc.sp === 'foot' ? '터치다운' : '득점'}${n ? ' · ' + esc(n) : ''}</div>`).join('');
     }
   };
   raf = requestAnimationFrame(draw);
@@ -909,16 +992,16 @@ function endSc() {
   if (win >= 0) scKeep.wins[win]++;
   setG({ ...game, ph: 'end', res: { win, sc: sc.sc } });
   beep(1200, 0.3, 'triangle');
-  page = 'res'; $('#ttl').textContent = '미식축구 결과';
+  page = 'res'; $('#ttl').textContent = SP_NAME[sc.sp].replace('3D ', '') + ' 결과';
   const best = Object.entries(sc.goals).sort((a, b) => b[1] - a[1])[0];
   view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
     <div class="winban" style="--c:${win >= 0 ? teamColor(win) : 'var(--mut)'}">${win >= 0 ? teamName(win) + ' 승리!' : '비겼어요'}</div>
     <div class="score big2">${[0, 1].map((t) => `<span style="--c:${teamColor(t)}"><b>${TEAMS[t][0]}</b>${sc.sc[t]}</span>`).join('')}</div>
-    ${best ? `<div class="mvp">터치다운을 가장 많이 한 친구: <b>${esc(nameOf(best[0]))} (${best[1]}번)</b></div>` : ''}
+    ${best ? `<div class="mvp">${sc.sp === 'foot' ? '터치다운을' : '점수를'} 가장 많이 낸 친구: <b>${esc(nameOf(best[0]))} (${best[1]}번)</b></div>` : ''}
     <h3 style="text-align:center;margin:14px 0 6px">이긴 판 수</h3>${scoreBoard(scKeep.wins, '판')}
     <div class="btns"><button class="bt main big" id="again">한 판 더</button><button class="bt big" id="reset">팀 다시 나누기</button><button class="bt big" id="home">처음으로</button></div>
   </div></div>`;
-  $('#again').onclick = () => { lobby(); startSc(); };
+  $('#again').onclick = () => { lobby(); startSc(sc.sp); };
   $('#reset').onclick = () => { scKeep = null; lobby(); };
   $('#home').onclick = lobby;
 }
