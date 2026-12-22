@@ -795,7 +795,7 @@ function startSc(sp = 'foot') {
   scKeep = scKeep || { wins: [0, 0], sp }; scKeep.teams = teams;
   sc = { sp, teams, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};
-  if (sp === 'base') sc.bb = { bt: Math.random() < 0.5 ? 0 : 1, outs: 0, st: 0, idx: [0, 0], next: 0, bm: '', bmN: 0 };
+  if (sp === 'base') sc.bb = { bt: Math.random() < 0.5 ? 0 : 1, outs: 0, st: 0, idx: [0, 0], done: [0, 0], next: 0, bm: '', bmN: 0 };
   setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams, dur: sc.dur, lv: scLv, sp }, true);
   beep(520, 0.12);
   scView();
@@ -859,7 +859,11 @@ const BB_PL = -(FX - 7), BB_MD = -(FX - 24);
 function bbMsg(t) { sc.bm = t; sc.bmN = (sc.bmN || 0) + 1; }
 function bbBatters(side) { return Object.keys(sc.teams).filter((id) => sc.teams[id] === side && scPos(id)); }
 function bbNextBatter() { const b = sc.bb, L = bbBatters(b.bt); b.batter = L.length ? L[b.idx[b.bt]++ % L.length] : null; b.st = 0; b.pitch = null; b.wait = 1.6; }
-function bbOut(why) { const b = sc.bb; b.outs++; bbMsg(why); if (b.outs >= 3) { b.bt = 1 - b.bt; b.outs = 0; bbMsg(why + ' 공수 교대!'); } bbNextBatter(); }
+function bbOut(why) {
+  const b = sc.bb; b.outs++; bbMsg(why);
+  if (b.outs >= 3) { b.done[b.bt]++; b.bt = 1 - b.bt; b.outs = 0; bbMsg(why + ' 공수 교대!'); if (sc.over && b.done[0] === b.done[1]) { sc.bbEnd = 1; return; } }   // 시간이 끝나면 두 팀 공격 횟수가 같아질 때 끝나요
+  bbNextBatter();
+}
 function bbStep(dt) {
   const B = sc.b, b = sc.bb;
   if (!b.batter || !scPos(b.batter)) bbNextBatter();
@@ -963,7 +967,11 @@ function scView() {
     if (sc.ph === 'play') {
       for (let k = 0; k < 4; k++) scStep(dt / 4);
       sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0, ld: sc.ld || 0, bm: sc.bm || '', bmN: sc.bmN || 0, bt: sc.bb ? sc.bb.bt : -1, bid: sc.bb ? sc.bb.batter || 0 : 0 } }); }
-      if (now > sc.tEnd) { if (sc.tour && !sc.gold && sc.sc[0] === sc.sc[1]) { sc.gold = 1; sc.tEnd = now + 600e3; beep(900, 0.3); } else if (!sc.pause || sc.gold) return endSc(); }
+      if (sc.sp === 'base' && now > sc.tEnd) {   // 야구: 공격 기회를 똑같이 맞춰서 끝내요
+        const b = sc.bb; if (!sc.over) { sc.over = now; if (b.done[0] === b.done[1] && b.outs === 0 && !b.fly) sc.bbEnd = 1; else bbMsg('시간 끝! 공격 횟수를 맞추고 끝내요'); }
+        if (!sc.bbEnd && b.done[b.bt] < b.done[1 - b.bt] && sc.sc[b.bt] > sc.sc[1 - b.bt]) sc.bbEnd = 1;   // 나중 공격 팀이 앞서면 바로 끝
+        if (sc.bbEnd || now - sc.over > 150000) return endSc();
+      } else if (now > sc.tEnd) { if (sc.tour && !sc.gold && sc.sc[0] === sc.sc[1]) { sc.gold = 1; sc.tEnd = now + 600e3; beep(900, 0.3); } else if (!sc.pause || sc.gold) return endSc(); }
     }
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
     if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
