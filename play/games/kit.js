@@ -1,6 +1,6 @@
 // 축구·땅따먹기가 같이 쓰는 것: 3D 화면 준비, 조이스틱, 걷는 모습
 import * as THREE from '../vendor/three.module.min.js';
-import { PAL, injectCss } from './br3d.js?v=10';
+import { PAL, injectCss, polish, swing } from './br3d.js?v=11';
 import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 export { THREE };
 
@@ -17,6 +17,7 @@ export function stage(el, html, theme) {
   scene.add(new THREE.HemisphereLight(p.hemi[0], p.hemi[1], p.hemi[2]));
   const sun = new THREE.DirectionalLight(0xffffff, p.sun); sun.position.set(40, 100, 60); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(55, 1, 0.5, 600);
+  polish(renderer, scene, 40);
   const resize = () => { const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   resize(); addEventListener('resize', resize);
   el.querySelector('.b3-wrap').addEventListener('contextmenu', (e) => e.preventDefault());
@@ -60,7 +61,7 @@ export function texts(el) {
   };
 }
 
-export function walk(g, t, mv) { const [l1, l2] = g.userData.legs, s = mv ? Math.sin(t) * 0.5 : 0; l1.rotation.x = s; l2.rotation.x = -s; }
+export function walk(g, t, mv) { const [l1, l2] = g.userData.legs, s = mv ? Math.sin(t) * 0.5 : 0; l1.rotation.x = s; l2.rotation.x = -s; swing(g, s); }
 export function turn(g, h, k) { let d = h - g.rotation.y; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; g.rotation.y += d * k; }
 
 // 다른 친구들: 받은 위치로 부드럽게 따라가요

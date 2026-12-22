@@ -1,7 +1,7 @@
 // 우리 반 3D 숨바꼭질 (팀전) — 한 팀은 숨고, 한 팀은 찾아요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
 import { PR, obstacles, spawn, push, blocked, teamColor, teamName, TEAMS } from './arena.js';
-import { PAL, nameTag, makeHero, buildWorld, injectCss, esc } from './br3d.js?v=10';
+import { PAL, nameTag, makeHero, buildWorld, injectCss, esc, polish, swing } from './br3d.js?v=11';
 import { beep, vibrate } from '../common.js';
 import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 
@@ -72,6 +72,7 @@ export function create(opt) {
   renderer.setPixelRatio(pr); renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene(), p = PAL[opt.theme] || PAL.neon;
   const W = buildWorld(scene, p); W.zm.visible = false; W.zl.visible = false;
+  polish(renderer, scene);
   scene.fog = new THREE.Fog(p.fog, 30, 120);
   const cam = new THREE.PerspectiveCamera(55, 1, 0.5, 900);
   decoys().forEach((q) => { const m = makeProp(q[2]); m.position.set(q[0], 0, q[1]); m.rotation.y = q[0] * 7; scene.add(m); });
@@ -218,7 +219,7 @@ export function create(opt) {
       opt.send && opt.send({ x: +P.x.toFixed(1), z: +P.z.toFixed(1), h: +P.h.toFixed(2), dz: P.dz, out: P.caught ? 1 : 0, k: P.got, q: fps });
     }
   }
-  function walk(g, t, mv) { const [l1, l2] = g.userData.legs, s = mv ? Math.sin(t) * 0.5 : 0; l1.rotation.x = s; l2.rotation.x = -s; }
+  function walk(g, t, mv) { const [l1, l2] = g.userData.legs, s = mv ? Math.sin(t) * 0.5 : 0; l1.rotation.x = s; l2.rotation.x = -s; swing(g, s); }
 
   raf = requestAnimationFrame(frame);
   return {

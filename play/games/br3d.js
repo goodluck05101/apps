@@ -4,13 +4,40 @@ import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, obstacles, spawn, zone,
 import { beep, vibrate } from '../common.js';
 import { stick, hold, tap, keyboard, aim, follow } from './input.js?v=1';
 
-export const PAL = {
-  neon:    { top: 0x05030f, bot: 0x241046, fog: 0x1a0d33, ground: 0x15123a, sand: 0x2a1f55, sea: 0x0a0624, rock: 0x4b3f8a, crate: 0x7c5cff, leaf: 0x1fd1a5, trunk: 0x3b2a5a, zone: 0xff3df2, hemi: [0x8a7cff, 0x1a1030, 1.0], sun: 0.6, grid: 0x7c5cff },
-  glass:   { top: 0x0f1d3d, bot: 0x6aa6d8, fog: 0x4f7fb0, ground: 0x3d7a86, sand: 0xc9d8e8, sea: 0x24507a, rock: 0x8aa0c0, crate: 0xc4b5fd, leaf: 0x48b89c, trunk: 0x5b4a3a, zone: 0x7dd3fc, hemi: [0xdbeafe, 0x335577, 1.15], sun: 0.9 },
-  minimal: { top: 0x8ec5ff, bot: 0xe9f4ff, fog: 0xdcecfb, ground: 0x86c96f, sand: 0xf2e3b6, sea: 0x4aa8e0, rock: 0x9aa3ad, crate: 0xc98a4b, leaf: 0x2f9e5b, trunk: 0x7a5236, zone: 0x3b82f6, hemi: [0xffffff, 0x88aa77, 1.15], sun: 1.0 },
-  pastel:  { top: 0xffc4de, bot: 0xfff3e8, fog: 0xffe4ef, ground: 0xb9e8c8, sand: 0xfff0d6, sea: 0x9ad7ff, rock: 0xd8c8e8, crate: 0xffc9a8, leaf: 0x8fd6a8, trunk: 0xb48a74, zone: 0xff8fb8, hemi: [0xfff0f6, 0xb9e8c8, 1.2], sun: 0.8 },
-  retro:   { top: 0x1b0638, bot: 0xff6b35, fog: 0x7a1f4f, ground: 0x3a1450, sand: 0x6a2a5a, sea: 0x14062a, rock: 0x7a3a6a, crate: 0xffd23f, leaf: 0xff3d9a, trunk: 0x2a1640, zone: 0xffd23f, hemi: [0xffb38a, 0x2a0b3a, 1.0], sun: 0.65, grid: 0xff3d9a },
-};
+const DAY = { top: 0x3f8ff5, bot: 0xcfe8ff, fog: 0xd6eafc, ground: 0x5cbf4a, sand: 0xf0d9a0, sea: 0x2f8fe0, rock: 0x9aa1aa, crate: 0xd08a3c, leaf: 0x3fae4a, trunk: 0x7a4f2c, zone: 0x3b82f6, hemi: [0xffffff, 0x6b8f5a, 0.85], sun: 1.7 };
+export const PAL = { neon: DAY, glass: DAY, minimal: DAY, pastel: DAY, retro: DAY };   // 밝은 블록 세상 하나로 맞춰요
+
+// 그림자·색감: 해가 카메라가 보는 곳을 따라다니며 그림자를 만들어요
+export function polish(renderer, scene, box = 45) {
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  let sun = null;
+  scene.traverse((o) => {
+    if (o.isDirectionalLight && !sun) sun = o;
+    if (!o.isMesh || (o.material && o.material.isMeshBasicMaterial)) return;
+    const t = o.geometry && o.geometry.type;
+    if (t === 'PlaneGeometry' || t === 'CircleGeometry') o.receiveShadow = true; else { o.castShadow = true; o.receiveShadow = true; }
+  });
+  if (!sun) return;
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+  const c = sun.shadow.camera; c.left = -box; c.right = box; c.top = box; c.bottom = -box; c.near = 1; c.far = 400; c.updateProjectionMatrix();
+  scene.add(sun.target);
+  const off = sun.position.clone().normalize().multiplyScalar(150), dir = new THREE.Vector3();
+  scene.onBeforeRender = (rr, sc, cam) => {
+    cam.getWorldDirection(dir); const t = dir.y < -0.05 ? Math.min(60, -cam.position.y / dir.y) : 20;
+    const x = cam.position.x + dir.x * t, z = cam.position.z + dir.z * t;
+    sun.target.position.set(x, 0, z); sun.position.set(x + off.x, off.y, z + off.z); sun.target.updateMatrixWorld();
+  };
+}
+function gridTex(base, line, rep) {   // 블록 바닥 무늬
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.06})`; g.fillRect(Math.random() * 64, Math.random() * 64, 6, 6); }
+  g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(1, 1, 62, 62);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 4;
+  return t;
+}
+
 
 export function nameTag(text, color) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
@@ -40,31 +67,33 @@ function setHp(bar, hp) {
   fg.material.color.set(f > 0.5 ? 0x4ade80 : f > 0.25 ? 0xfacc15 : 0xef4444);
 }
 
-// 사람: 둥근 몸, 머리, 헬멧, 작은 총
+// 사람: 블록 몸, 네모 머리와 얼굴, 흔드는 팔다리, 총
 export function makeHero(team) {
   const outer = new THREE.Group(), g = new THREE.Group(); outer.add(g);
   const col = new THREE.Color(teamColor(team));
   const suit = new THREE.MeshLambertMaterial({ color: col });
+  const hat = new THREE.MeshLambertMaterial({ color: col.clone().multiplyScalar(0.7) });
+  const pants = new THREE.MeshLambertMaterial({ color: 0x2b3566 });
   const dark = new THREE.MeshLambertMaterial({ color: 0x1a1d29 });
-  const skin = new THREE.MeshLambertMaterial({ color: 0xf2c9a0 });
-  const visor = new THREE.MeshLambertMaterial({ color: 0x0f172a, emissive: 0x112244 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 0.7, 4, 10), suit); body.position.y = 1.15; g.add(body);
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.16, 12), dark); belt.position.y = 0.95; g.add(belt);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), skin); head.position.y = 2.15; g.add(head);
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), suit); helm.position.y = 2.18; g.add(helm);
-  const vis = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.2), visor); vis.position.set(0, 2.18, 0.42); g.add(vis);
-  const legG = new THREE.CapsuleGeometry(0.2, 0.35, 3, 6);
-  const legs = [];
-  for (const x of [-0.27, 0.27]) { const l = new THREE.Mesh(legG, dark); l.position.set(x, 0.35, 0); g.add(l); legs.push(l); }
-  const gun = new THREE.Group(); gun.position.set(0.55, 1.25, 0.35);
-  const gb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.26, 0.9), dark); gun.add(gb);
-  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: col })); tip.position.z = 0.52; gun.add(tip);
-  g.add(gun);
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.9, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+  const skin = new THREE.MeshLambertMaterial({ color: 0xf3c98f });
+  const box = (w, h, d, m, x, y, z, par = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; par.add(b); return b; };
+  box(1.2, 1.1, 0.62, suit, 0, 1.45, 0);
+  box(0.82, 0.8, 0.8, skin, 0, 2.42, 0);
+  box(0.9, 0.22, 0.9, hat, 0, 2.9, 0); box(0.9, 0.08, 0.3, hat, 0, 2.8, 0.52);
+  box(0.13, 0.16, 0.04, dark, -0.18, 2.48, 0.41); box(0.13, 0.16, 0.04, dark, 0.18, 2.48, 0.41); box(0.3, 0.06, 0.04, dark, 0, 2.24, 0.41);
+  const limb = (x, y, m, h) => { const pv = new THREE.Group(); pv.position.set(x, y, 0); g.add(pv); box(0.4, h, 0.42, m, 0, -h / 2, 0, pv); return pv; };
+  const legs = [limb(-0.3, 0.9, pants, 0.9), limb(0.3, 0.9, pants, 0.9)];
+  const arms = [limb(-0.81, 1.95, skin, 0.95), limb(0.81, 1.95, skin, 0.95)];
+  const gun = new THREE.Group(); gun.position.set(0.81, 1.8, 0.95);
+  box(0.24, 0.28, 0.95, dark, 0, 0, 0, gun);
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.17, 0.17), new THREE.MeshBasicMaterial({ color: col })); tip.position.z = 0.55; gun.add(tip);
+  g.add(gun); arms[1].rotation.x = -1.4;
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.9, 14), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.04; g.add(sh);
-  outer.userData = { legs, body: g };
+  outer.userData = { legs, arms, gun, body: g };
   return outer;
 }
+export function swing(g, s) { const u = g.userData, a = u.arms; if (!a) return; a[0].rotation.x = -s; a[1].rotation.x = u.gun && u.gun.visible ? -1.4 : s; }
 
 function sky(p) {
   const geo = new THREE.SphereGeometry(700, 24, 12);
@@ -85,7 +114,7 @@ export function buildWorld(scene, p) {
   sea.rotation.x = -Math.PI / 2; sea.position.y = -0.6; scene.add(sea);
   const sand = new THREE.Mesh(new THREE.CircleGeometry(R + 8, 64), new THREE.MeshLambertMaterial({ color: p.sand }));
   sand.rotation.x = -Math.PI / 2; sand.position.y = -0.05; scene.add(sand);
-  const grass = new THREE.Mesh(new THREE.CircleGeometry(R - 3, 64), new THREE.MeshLambertMaterial({ color: p.ground }));
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(R - 3, 64), new THREE.MeshLambertMaterial({ map: gridTex('#' + new THREE.Color(p.ground).getHexString(), 'rgba(0,0,0,.12)', 60) }));
   grass.rotation.x = -Math.PI / 2; scene.add(grass);
   if (p.grid) { const gh = new THREE.PolarGridHelper(R - 3, 16, 10, 64, p.grid, p.grid); gh.material.transparent = true; gh.material.opacity = 0.22; gh.position.y = 0.03; scene.add(gh); }
   // 섬 가장자리 울타리
@@ -106,6 +135,10 @@ export function buildWorld(scene, p) {
   trees.forEach(([x, z], i) => { m4.makeTranslation(x, 5, z); leaf.setMatrixAt(i, m4); m4.makeTranslation(x, 1.1, z); trunk.setMatrixAt(i, m4); });
   scene.add(rockM, crateM, leaf, trunk);
 
+  // 블록 구름
+  const cloudM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, transparent: true, opacity: 0.92 }), 36);
+  for (let i = 0; i < 36; i++) { const k = Math.floor(i / 3), a = k * 0.52 + 0.3, d = 140 + (k % 4) * 35; m4.compose(new THREE.Vector3(Math.cos(a) * d + (i % 3) * 9 - 9, 70 + (k % 3) * 12 + (i % 3 === 1 ? 4 : 0), Math.sin(a) * d), new THREE.Quaternion(), new THREE.Vector3(16 + (i % 3 === 1 ? 6 : 0), 7, 12)); cloudM.setMatrixAt(i, m4); }
+  scene.add(cloudM);
   // 안전 구역 벽(반투명 원통)
   const zm = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 14, 72, 1, true), new THREE.MeshBasicMaterial({ color: p.zone, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
   zm.position.y = 7; scene.add(zm);
@@ -135,7 +168,7 @@ export function create(opt) {
     <button class="b3-fire" id="b3fire" aria-label="쏘기"><svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="b3-dash" id="b3dash" aria-label="빠르게 피하기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h9M2 12h11M4 17h9M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i id="b3dcd"></i></button>
     <button class="b3-view" id="b3view">1인칭</button>
-    <div class="b3-aim" id="b3aim" hidden></div>
+    <div class="b3-aim" id="b3aim" hidden></div><div class="b3-hurt" id="b3hurt"></div>
     <button class="b3-spec" id="b3spec" hidden></button>
     ${(opt.heal || []).includes(opt.me.id) ? '<button class="b3-heal" id="b3heal" aria-label="치료"><b>✚</b><small>치료</small><i id="b3hcd"></i></button>' : ''}
   </div>`;
@@ -152,6 +185,14 @@ export function create(opt) {
   const p = PAL[opt.theme] || PAL.neon;
   const W = buildWorld(scene, p);
   const cam = new THREE.PerspectiveCamera(55, 1, 0.5, 900);
+  polish(renderer, scene);
+  // 1인칭: 손에 든 총이 화면 아래에 보여요 (반동·총구 불꽃)
+  const vm = new THREE.Group(); cam.add(vm); scene.add(cam); vm.visible = false; let rec = 0;
+  const vmBox = (w, h, d, m, x, y, z, o) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); m.depthTest = false; b.renderOrder = o; vm.add(b); return b; };
+  vmBox(0.24, 0.24, 0.75, new THREE.MeshLambertMaterial({ color: 0xf3c98f }), 0.42, -0.42, -0.9, 20);
+  vmBox(0.18, 0.22, 0.8, new THREE.MeshLambertMaterial({ color: 0x1a1d29 }), 0.36, -0.3, -1.15, 21);
+  vmBox(0.13, 0.13, 0.13, new THREE.MeshBasicMaterial({ color: teamColor(Math.max(0, myTeam)) }), 0.36, -0.3, -1.58, 22);
+  const flash = vmBox(0.34, 0.34, 0.05, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95 }), 0.36, -0.3, -1.7, 23); flash.rotation.z = 0.78;
 
   // 나
   const sp = myTeam >= 0 ? spawn(myTeam, opt.nTeams, opt.slot) : { x: 0, z: 0, h: 0 };
@@ -215,7 +256,7 @@ export function create(opt) {
   tap(dashB, () => doDash());
   const healB = el.querySelector('#b3heal'); let healCd = 0;
   let fp = localStorage.getItem('cg_fp') === '1', V = P.h;   // 1인칭: 조이스틱 위아래로 걷고 좌우로 고개를 돌려요
-  const aimV = new THREE.Vector3(), aimE = el.querySelector('#b3aim'), viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
+  let hitT = 0; const hurtE = el.querySelector('#b3hurt'), aimV = new THREE.Vector3(), aimE = el.querySelector('#b3aim'), viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
   tap(viewB, () => setFp(!fp)); setFp(fp);
   const specB = el.querySelector('#b3spec'); let specK = 0;   // 탈락하면 살아 있는 친구를 골라 봐요
   tap(specB, () => { const live = [...ghosts].filter(([, o]) => o.hp > 0).map(([id]) => id); if (!live.length) return; specK++; spectate = live[(live.indexOf(spectate) + 1) % live.length]; beep(600, 0.04); });
@@ -295,7 +336,7 @@ export function create(opt) {
       P.cd -= dt;
       if (firing && P.cd <= 0) {
         P.cd = FIRE_GAP; P.shots++;
-        shoot(P.x, P.z, P.a, myTeam, true); beep(780, 0.05, 'square', 0.035);
+        shoot(P.x, P.z, P.a, myTeam, true); beep(780, 0.05, 'square', 0.035); rec = 1;
         if (!moving) P.h = P.a;
       }
       // 안전 구역 밖
@@ -354,7 +395,7 @@ export function create(opt) {
       else if (b.mine) {
         for (const [id, o] of ghosts) {
           if (o.team === myTeam || o.hp <= 0) continue;
-          if (segDist(ox, oz, b.x, b.z, o.x, o.z) < 1.15) { gone = true; puff(o.x, 1.6, o.z, teamColor(myTeam), 5); opt.ev && opt.ev({ hit: id }); beep(1300, 0.05, 'triangle', 0.05); vibrate(15); break; }
+          if (segDist(ox, oz, b.x, b.z, o.x, o.z) < 1.15) { gone = true; puff(o.x, 1.6, o.z, teamColor(myTeam), 5); opt.ev && opt.ev({ hit: id }); beep(1300, 0.05, 'triangle', 0.05); vibrate(15); aimE.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => aimE.classList.remove('hit'), 200); break; }
         }
       } else if (alive && b.team !== myTeam && segDist(ox, oz, b.x, b.z, P.x, P.z) < 1.15) { gone = true; puff(P.x, 1.6, P.z, 0xffffff, 3); }
       if (gone) { scene.remove(b.m); bullets.splice(i, 1); continue; }
@@ -384,7 +425,9 @@ export function create(opt) {
     }
     if (watching) { const o = spectate && ghosts.get(spectate), t = o ? `관전: ${o.n} ▶` : '볼 친구가 없어요'; if (specB.textContent !== t) specB.textContent = t; }
     const first = fp && P.hp > 0 && myTeam >= 0;
-    hero.visible = !first;
+    hero.visible = !first; vm.visible = first;
+    if (first) { const bob = moving ? Math.sin(now / 110) : 0; vm.position.set(bob * 0.03, Math.abs(bob) * 0.03 - rec * 0.02, rec * 0.14); vm.rotation.x = rec * 0.18; flash.visible = rec > 0.6; }
+    rec = Math.max(0, rec - dt * 7); hurtE.style.opacity = P.hurt > 0 ? Math.min(1, P.hurt * 4) : 0;
     if (first) {
       cam.position.set(P.x, 1.7, P.z); camPos.set(P.x, 27, P.z + 19);
       if (P.hurt > 0) cam.position.x += (Math.random() - 0.5) * 0.15;
@@ -411,7 +454,7 @@ export function create(opt) {
   function walkAnim(g, t, mv) {
     const [l1, l2] = g.userData.legs;
     const s = mv ? Math.sin(t) * 0.5 : 0;
-    l1.rotation.x = s; l2.rotation.x = -s;
+    l1.rotation.x = s; l2.rotation.x = -s; swing(g, s);
     g.userData.body.position.y = mv ? Math.abs(Math.sin(t)) * 0.12 : 0;
   }
 
@@ -521,7 +564,7 @@ export function injectCss() {
 .b3-dash{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(34,211,238,.45);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
 .b3-heal{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(22,163,74,.7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transform:translateZ(0);line-height:1}.b3-heal b{font-size:26px}.b3-heal small{font-size:11px;font-weight:800}.b3-heal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-spec{position:absolute;left:50%;transform:translateX(-50%) translateZ(0);bottom:calc(env(safe-area-inset-bottom,0px) + 200px);border:2px solid rgba(255,255,255,.6);background:rgba(15,20,40,.7);color:#fff;border-radius:999px;padding:10px 18px;font-size:17px;font-weight:900;font-family:inherit;touch-action:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3-spec[hidden],.b3-view[hidden]{display:none}
-.b3-aim{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);pointer-events:none;z-index:3}.b3-aim::before,.b3-aim::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.b3-aim::before{left:50%;top:-9px;bottom:-9px;width:2.5px;margin-left:-1.25px}.b3-aim::after{top:50%;left:-9px;right:-9px;height:2.5px;margin-top:-1.25px}.b3-aim.sm{transform:scale(.7)}.b3-aim[hidden]{display:none}
+.b3-aim{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);pointer-events:none;z-index:3}.b3-aim::before,.b3-aim::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.b3-aim::before{left:50%;top:-9px;bottom:-9px;width:2.5px;margin-left:-1.25px}.b3-aim::after{top:50%;left:-9px;right:-9px;height:2.5px;margin-top:-1.25px}.b3-aim.sm{transform:scale(.7)}.b3-aim.hit{border-color:#ff4d4d;transform:scale(1.35) rotate(45deg)}.b3-aim.hit::before,.b3-aim.hit::after{background:#ff4d4d}.b3-hurt{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;box-shadow:inset 0 0 90px 30px rgba(239,68,68,.75);transition:opacity .1s}.b3-aim[hidden]{display:none}
 .b3-view{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 160px);border:2px solid rgba(255,255,255,.5);background:rgba(15,20,40,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:900;font-family:inherit;touch-action:none;transform:translateZ(0)}
 .b3-dash i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:92px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}

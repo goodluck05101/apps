@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { track, nearest, HALF, WALL, N, PADS } from './track.js';
 import { carColor, beep, vibrate, fmtTime } from '../common.js';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
+import { polish } from './br3d.js?v=11';
 const BOXES = [90, 350, 600], BACKV = -14;
 
 const MAXV = 40, OFFV = 17, BOOSTV = 52, ACC = 26, TURN = 2.1, PTURN = 1.6;
@@ -11,7 +12,7 @@ const MAXV = 40, OFFV = 17, BOOSTV = 52, ACC = 26, TURN = 2.1, PTURN = 1.6;
 const PAL = {
   neon:    { top: 0x05030f, bot: 0x241046, fog: 0x1a0d33, ground: 0x0b0a1a, grid: 0x7c5cff, road: '#15162b', line: '#22d3ee', edge: '#ff3df2', curbA: 0xff3df2, curbB: 0x22d3ee, wall: 0x7c5cff, leaf: 0x1fd1a5, trunk: 0x3b2a5a, hemi: [0x8a7cff, 0x1a1030, 0.9], sun: 0.55, sunPos: null },
   glass:   { top: 0x0f1d3d, bot: 0x6aa6d8, fog: 0x4f7fb0, ground: 0x2c5d74, grid: null, road: '#2b3445', line: '#e6f6ff', edge: '#7dd3fc', curbA: 0xf1f5f9, curbB: 0x7dd3fc, wall: 0xc4b5fd, leaf: 0x48b89c, trunk: 0x5b4a3a, hemi: [0xdbeafe, 0x335577, 1.1], sun: 0.9, sunPos: null },
-  minimal: { top: 0x8ec5ff, bot: 0xe9f4ff, fog: 0xdcecfb, ground: 0x7cc46f, grid: null, road: '#4a4f57', line: '#ffffff', edge: '#ffffff', curbA: 0xe11d48, curbB: 0xffffff, wall: 0xe2e8f0, leaf: 0x2f9e5b, trunk: 0x7a5236, hemi: [0xffffff, 0x88aa77, 1.1], sun: 1.0, sunPos: null },
+  minimal: { top: 0x8ec5ff, bot: 0xe9f4ff, fog: 0xdcecfb, ground: 0x7cc46f, grid: null, road: '#4a4f57', line: '#ffffff', edge: '#ffffff', curbA: 0xe11d48, curbB: 0xffffff, wall: 0xe2e8f0, leaf: 0x2f9e5b, trunk: 0x7a5236, hemi: [0xffffff, 0x88aa77, 0.9], sun: 1.5, sunPos: null },
   pastel:  { top: 0xffc4de, bot: 0xfff3e8, fog: 0xffe4ef, ground: 0xb9e8c8, grid: null, road: '#8c8296', line: '#fffaf0', edge: '#ffd6e8', curbA: 0xff9ec7, curbB: 0x9ad7ff, wall: 0xfde2ff, leaf: 0x8fd6a8, trunk: 0xb48a74, hemi: [0xfff0f6, 0xb9e8c8, 1.15], sun: 0.8, sunPos: null },
   retro:   { top: 0x1b0638, bot: 0xff6b35, fog: 0x7a1f4f, ground: 0x200a2e, grid: 0xff3d9a, road: '#1d1a24', line: '#ffd23f', edge: '#ff6b35', curbA: 0xffd23f, curbB: 0xff3d9a, wall: 0xff6b35, leaf: 0xff3d9a, trunk: 0x2a1640, hemi: [0xffb38a, 0x2a0b3a, 0.95], sun: 0.6, sunPos: true },
 };
@@ -260,9 +261,10 @@ export function create(opt) {
   renderer.setPixelRatio(pr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  const p = PAL[opt.theme] || PAL.neon;
+  const p = PAL.minimal;   // 밝은 낮 세상
   buildWorld(scene, p);
   const cam = new THREE.PerspectiveCamera(70, 1, 0.5, 1200);
+  polish(renderer, scene, 50);
 
   // 출발 자리: 들어온 순서대로 두 줄
   const order = opt.order && opt.order.length ? opt.order : [opt.me.id];

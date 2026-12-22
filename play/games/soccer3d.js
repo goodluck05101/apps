@@ -1,6 +1,6 @@
 // 우리 반 3D 미식축구 (팀전) — 공을 든 채 상대 끝 구역까지 달리면 득점. 버튼은 뺏기와 패스
-import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=9';
-import { makeHero, nameTag } from './br3d.js?v=10';
+import { THREE, stage, controls, HUD, texts, walk, turn, crowd, css } from './kit.js?v=10';
+import { makeHero, nameTag } from './br3d.js?v=11';
 import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 import { tap } from './input.js';
@@ -64,7 +64,7 @@ export function create(opt) {
   const tRing = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.9, 28), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
   tRing.rotation.x = -Math.PI / 2; tRing.visible = false; scene.add(tRing);
   const hero = makeHero(Math.max(0, team));
-  const noGun = (h) => { h.userData.body.children.forEach((c) => { if (c.isGroup) c.visible = false; }); return h; };
+  const noGun = (h) => { h.userData.gun.visible = false; h.userData.arms[1].rotation.x = 0; return h; };
   noGun(hero); if (mine) scene.add(hero);
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.35, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; hero.add(ring);
