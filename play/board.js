@@ -6,7 +6,7 @@ import { R as AR, HP, RANGE, DMG, GUNS, obstacles, zone, TEAMS, teamName, teamCo
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=5';
 import { SHIP_BTN, shipScene } from './games/ship.js?v=4';
-import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=4';
+import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells, homePos } from './games/fields.js?v=5';
 
 const Q = new URLSearchParams(location.search);
 const view = $('#view');
@@ -394,10 +394,12 @@ function startDemo() {
 const dmB = {}, DM_POS = [[-10, 0], [-13, -11], [1, -5], [1, 5], [-13, 11], [16, -12], [22, 0], [16, 12]];
 function demoSc() {
   const B = sc.b, p = {}, sp = sc.sp, ev = (id, d) => onEv({ id, n: nameOf(id), d });
-  const ids = Object.keys(sc.teams), mates = (t) => ids.filter((x) => sc.teams[x] === t).sort();
+  const ids = Object.keys(sc.teams), mates = (t) => ids.filter((x) => sc.teams[x] === t);
+  if (demoSc.r !== game.round) { demoSc.r = game.round; for (const x in dmB) delete dmB[x]; }
   for (const id of ids) {
-    const t = sc.teams[id], k = mates(t).indexOf(id), q = dmB[id] || (dmB[id] = { x: (t ? 1 : -1) * (8 + k * 3), z: (k - 1.5) * 5, h: 0 }), goX = t ? -FX : FX;
+    const t = sc.teams[id], k = mates(t).indexOf(id), hp0 = homePos(sp, t, k, sc.ko, 0) || [(t ? 1 : -1) * 20, 0, 0], q = dmB[id] || (dmB[id] = { x: hp0[0], z: hp0[1], h: hp0[2] }), goX = t ? -FX : FX;
     let tx = q.x, tz = q.z, v = 0.9;
+    if (sc.pause > 0 && sp !== 'base') { const hp = homePos(sp, t, k, sc.ko, sc.sv === id); if (hp) { q.x = hp[0]; q.z = hp[1]; q.h = hp[2]; } p[id] = [nameOf(id), 0, { x: q.x, z: q.z, h: q.h }]; continue; }
     const nearBall = Math.hypot(B.x - q.x, B.z - q.z);
     if (sp === 'volley') {
       const V = sc.vb, my = V && V.side === t, who = my && mates(t).reduce((a, x) => (dmB[x] && Math.hypot(dmB[x].x - V.tx, dmB[x].z - V.tz) < Math.hypot((dmB[a] || q).x - V.tx, (dmB[a] || q).z - V.tz) ? x : a), id);
@@ -823,11 +825,12 @@ function startSc(sp = 'foot') {
   sc = { sp, teams, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};
   if (sp === 'base') { const f = Math.random() < 0.5 ? 0 : 1; sc.bb = { bt: f, first: f, inn: bInn, outs: 0, st: 0, idx: [0, 0], done: [0, 0], next: 0, bases: [0, 0, 0], bm: '', bmN: 0 }; sc.dur = 3600; }
-  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams, dur: sc.dur, lv: scLv, sp }, true);
+  sc.ko = sp === 'bask' ? -1 : Math.random() < 0.5 ? 0 : 1; sc.srv = sc.ko;
+  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams, dur: sc.dur, lv: scLv, sp, ko: sc.ko }, true);
   beep(520, 0.12);
   scView();
   clearTimeout(phaseT);
-  phaseT = setTimeout(() => { sc.ph = 'play'; sc.tEnd = performance.now() + sc.dur * 1000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
+  phaseT = setTimeout(() => { sc.ph = 'play'; scReset(sc.ko); sc.tEnd = performance.now() + sc.dur * 1000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
 }
 function scPos(id) { const d = snap[id] && snap[id][2]; return d && d.x != null ? d : null; }
 function scEv(m) {
@@ -871,7 +874,7 @@ function vbSpot(side, near) { return near ? [side ? rnd(3, 10) : rnd(-10, -3), r
 function vbFly(fx, fz, side, dur, n = 0, h = 8) { const [tx, tz] = vbSpot(side, n > 0); sc.vb = { fx, fz, tx, tz, side, t: 0, dur, n, h }; sc.ld = [tx, tz]; }
 function vbServe(s) { s = s == null ? (Math.random() < 0.5 ? 0 : 1) : s; const [x, z] = vbSpot(s); vbFly(x, z, 1 - s, 2.4); }
 function vbStep(dt) {
-  const B = sc.b, V = sc.vb; if (!V) return vbServe();
+  const B = sc.b, V = sc.vb; if (!V) return scReset(sc.srv);
   V.t += dt; const k = Math.min(1, V.t / V.dur);
   B.x = V.fx + (V.tx - V.fx) * k; B.z = V.fz + (V.tz - V.fz) * k; B.y = 1 + Math.sin(k * Math.PI) * (V.h || 8) - k; B.vx = (V.tx - V.fx) / V.dur; B.vz = (V.tz - V.fz) / V.dur;
   if (k >= 1) { sc.vb = null; sc.ld = 0; sc.srv = 1 - V.side; scScore(1 - V.side, sc.last || null); }   // 받지 못하면 넘긴 팀 점수
@@ -926,10 +929,20 @@ function bbSwing(id) {
   const tx = Math.min(FX + 6, BB_PL + Math.cos(a) * D), tz = Math.max(-(FZ - 2), Math.min(FZ - 2, Math.sin(a) * D));
   b.fly = { tx, tz, D, hr: tx > FX - 1, t: 0, dur: 1.4 + D / 45 }; sc.ld = b.fly.hr ? 0 : [tx, tz]; beep(1100, 0.1, 'square'); bbMsg(q > 0.8 ? '딱! 잘 맞았어요' : '딱!');
 }
+function scReset(ko) {   // 종목마다 다시 시작: 축구는 먹힌 팀 킥오프, 농구·미식축구는 먹힌 팀 공, 배구는 점수 낸 팀이 돌아가며 서브
+  const B = sc.b; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; sc.fly = null; sc.ko = ko;
+  if (sc.sp === 'base' || ko == null || ko < 0) return;
+  const M = Object.keys(sc.teams).filter((x) => sc.teams[x] === ko), d = ko ? 1 : -1;
+  if ((sc.sp === 'bask' || sc.sp === 'foot') && M[0]) { const q = homePos(sc.sp, ko, 0, ko); B.x = q[0] - d * (sc.sp === 'bask' ? -0.8 : 0); sc.own = M[0]; sc.safe = performance.now() + 1500; }
+  if (sc.sp === 'volley') {
+    const R = sc.rot || (sc.rot = [0, 0]); if (sc.prevSrv != null && sc.prevSrv !== ko) R[ko]++; sc.prevSrv = ko;
+    sc.sv = M.length ? M[R[ko] % M.length] : 0; B.x = d * (FX - 1.5); B.y = 2; vbFly(B.x, 0, 1 - ko, 2.4); bbMsg(nameOf(sc.sv) + ' 서브!');
+  }
+}
 function scScore(t, who, pts = 1) {
   const B = sc.b; sc.sc[t] += pts; sc.n++;
   if (who) sc.goals[who] = (sc.goals[who] || 0) + 1;
-  sc.gl = [t, who ? nameOf(who) : ''];
+  sc.gl = [t, who ? nameOf(who) : '']; sc.ko = 1 - t;
   sc.feed.unshift([t, who ? nameOf(who) : '']); sc.feed.length = Math.min(sc.feed.length, 6);
   (sc.fx = sc.fx || []).push([B.x, B.z, teamColor(sc.pair ? sc.pair[t] : t), performance.now(), 1]);
   B.vx = B.vz = 0; sc.pause = 2.2; sc.pubT = 1; sc.own = null; sc.fly = null;
@@ -938,7 +951,7 @@ function scScore(t, who, pts = 1) {
 }
 function scStep(dt) {
   const B = sc.b;
-  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; sc.fly = null; if (sc.sp === 'volley') vbServe(sc.srv); } return; }
+  if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; scReset(sc.sp === 'volley' ? sc.srv : sc.ko); } return; }
   if (sc.sp === 'volley') return vbStep(dt);
   if (sc.sp === 'base') return bbStep(dt);
   if (sc.sp === 'soc') {   // 축구공: 굴러가고, 발에 닿으면 몰고 가요
@@ -1007,7 +1020,7 @@ function scView() {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (sc.ph === 'play') {
       for (let k = 0; k < 4; k++) scStep(dt / 4);
-      sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0, ld: sc.ld || 0, bm: sc.bm || '', bmN: sc.bmN || 0, bt: sc.bb ? sc.bb.bt : -1, bid: sc.bb ? sc.bb.batter || 0 : 0, vn: sc.vb ? sc.vb.n || 0 : 0, bs: sc.bb ? sc.bb.bases : 0, nx: sc.bb ? sc.bb.next || 0 : 0, vs: sc.vb ? sc.vb.side : -1 } }); }
+      sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0, ld: sc.ld || 0, bm: sc.bm || '', bmN: sc.bmN || 0, bt: sc.bb ? sc.bb.bt : -1, bid: sc.bb ? sc.bb.batter || 0 : 0, vn: sc.vb ? sc.vb.n || 0 : 0, ko: sc.ko == null ? -1 : sc.ko, sv: sc.sv || 0, bs: sc.bb ? sc.bb.bases : 0, nx: sc.bb ? sc.bb.next || 0 : 0, vs: sc.vb ? sc.vb.side : -1 } }); }
       if (sc.sp === 'base') {   // 야구: 마지막 회 말에 나중 공격 팀이 앞서면 바로 끝
         const b = sc.bb; if (!sc.bbEnd && b.bt !== b.first && b.done[b.first] >= b.inn && sc.sc[b.bt] > sc.sc[1 - b.bt]) sc.bbEnd = 1;
         if (sc.bbEnd) return endSc();
@@ -1116,10 +1129,11 @@ function hkMatch(i) {
   hk.cur = i;
   sc = { sp: hk.sp || 'foot', tour: 1, pair: x.p, label: hkLabel(i), teams: side, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};
-  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams: mt, pair: x.p, dur: sc.dur, lv: scLv, sp: sc.sp, br: hk.m.map((m) => m.p) }, true);
+  sc.ko = sc.sp === 'bask' ? -1 : Math.random() < 0.5 ? 0 : 1; sc.srv = sc.ko;
+  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams: mt, pair: x.p, dur: sc.dur, lv: scLv, sp: sc.sp, br: hk.m.map((m) => m.p), ko: sc.ko }, true);
   beep(520, 0.12);
   scView();
-  phaseT = setTimeout(() => { sc.ph = 'play'; sc.tEnd = performance.now() + sc.dur * 1000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
+  phaseT = setTimeout(() => { sc.ph = 'play'; scReset(sc.ko); sc.tEnd = performance.now() + sc.dur * 1000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
 }
 function endHk(win) {
   setG({ ...game, ph: 'end', res: { win, sc: sc.sc } });

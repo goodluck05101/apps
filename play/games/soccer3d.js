@@ -5,7 +5,7 @@ import { teamColor, teamName } from './arena.js';
 import { beep, vibrate } from '../common.js';
 import { tap } from './input.js';
 
-import { FX, FZ, GW, BR, REACH, BAR, socSpawn as spawnAt, socClamp as clampP } from './fields.js?v=4';
+import { FX, FZ, GW, BR, REACH, BAR, socSpawn as spawnAt, socClamp as clampP, homePos } from './fields.js?v=5';
 const SPEED = 10.5;
 
 function pitchTex(p, c0, c1, sp) {
@@ -18,6 +18,11 @@ function pitchTex(p, c0, c1, sp) {
   g.beginPath(); g.arc(340, 210, 60, 0, 7); g.stroke();
   
   g.fillStyle = '#fff'; g.beginPath(); g.arc(340, 210, 5, 0, 7); g.fill();
+  if (sp === 'soc') for (const e of [4, 676]) {   // 축구: 페널티 구역, 골 구역, 페널티 점과 반원
+    const d = e < 340 ? 1 : -1; g.strokeRect(d > 0 ? e : e - 120, 80, 120, 260); g.strokeRect(d > 0 ? e : e - 45, 150, 45, 120);
+    g.beginPath(); g.arc(e + d * 85, 210, 4, 0, 7); g.fill(); g.beginPath(); g.arc(e + d * 85, 210, 60, d > 0 ? -0.93 : Math.PI - 0.93, d > 0 ? 0.93 : Math.PI + 0.93); g.stroke();
+  }
+  if (sp === 'foot') { g.lineWidth = 2; for (let x = 100; x < 600; x += 40) { g.beginPath(); g.moveTo(x, 4); g.lineTo(x, 416); g.stroke(); } g.font = 'bold 26px sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)'; g.textAlign = 'center'; for (let i = 1; i < 6; i++) { const x = 100 + i * 80 - 40; g.fillText(String(Math.min(i, 6 - i) * 10), x, 40); g.fillText(String(Math.min(i, 6 - i) * 10), x, 395); } }
   if (sp === 'base') {   // 야구: 흙 내야, 베이스 길, 파울선
     g.fillStyle = '#c08457'; g.beginPath(); g.moveTo(40, 210); g.lineTo(210, 60); g.lineTo(390, 210); g.lineTo(210, 360); g.closePath(); g.fill();
     g.fillStyle = '#' + base.getHexString(); g.beginPath(); g.moveTo(110, 210); g.lineTo(210, 130); g.lineTo(310, 210); g.lineTo(210, 290); g.closePath(); g.fill();
@@ -57,6 +62,40 @@ function ballTex(sp) {   // 종목마다 다른 공 무늬
   else { g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 64); g.fillStyle = '#111'; for (const [x, y] of [[16, 16], [48, 40], [80, 16], [112, 40], [16, 56], [80, 56], [48, 8], [112, 8]]) { g.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2566; g.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7); } g.fill(); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+function crowdTex(indoor) {   // 관중석: 앉은 사람들 색 점
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = indoor ? '#3b3f58' : '#4b5563'; g.fillRect(0, 0, 256, 64);
+  const C = ['#ef4444', '#3b82f6', '#facc15', '#ffffff', '#22c55e', '#f97316', '#a855f7', '#f9a8d4'];
+  for (let y = 4; y < 64; y += 10) for (let x = 3 + (y % 20 ? 4 : 0); x < 256; x += 8) { g.fillStyle = C[(x * 7 + y * 3) % C.length]; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
+}
+function stadium(scene, sp, c0, c1) {   // 멋진 경기장: 관중석, 광고판, 조명탑(밖) 또는 실내 벽
+  const indoor = sp === 'bask' || sp === 'volley', grp = new THREE.Group(), tex = crowdTex(indoor);
+  const stand = (len, x, z, ry) => { for (let i = 0; i < 3; i++) { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(len / 16, 1); const m = new THREE.Mesh(new THREE.BoxGeometry(len, 2.2, 3), [0, 0, new THREE.MeshLambertMaterial({ color: 0x6b7280 }), 0, new THREE.MeshLambertMaterial({ map: t }), 0].map((q) => q || new THREE.MeshLambertMaterial({ color: 0x4b5563 }))); m.position.set(0, 1.1 + i * 2.2, -i * 3); const g2 = new THREE.Group(); g2.add(m); g2.position.set(x, 0, z); g2.rotation.y = ry; grp.add(g2); } };
+  stand(FX * 2 + 14, 0, -(FZ + 9), 0);                         // 건너편 긴 관중석
+  stand(FZ * 2 + 6, -(FX + 11), 0, Math.PI / 2); stand(FZ * 2 + 6, FX + 11, 0, -Math.PI / 2);   // 양 끝
+  // 광고판: 두 팀 색이 번갈아요 (앞쪽은 낮아서 화면을 가리지 않아요)
+  for (const z of [-(FZ + 3.2), FZ + 3.2]) for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry((FX * 2) / 8 - 0.4, 0.9, 0.3), new THREE.MeshLambertMaterial({ color: new THREE.Color(i % 2 ? c1 : c0), emissive: new THREE.Color(i % 2 ? c1 : c0), emissiveIntensity: 0.35 })); m.position.set(-FX + (i + 0.5) * (FX * 2) / 8, 0.45, z); grp.add(m); }
+  if (!indoor) for (const x of [-(FX + 12), FX + 12]) for (const z of [-(FZ + 12), FZ + 14]) {   // 조명탑
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 20, 8), new THREE.MeshLambertMaterial({ color: 0x9ca3af })); pole.position.set(x, 10, z); grp.add(pole);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(4, 2, 0.6), new THREE.MeshBasicMaterial({ color: 0xfff7d6 })); lamp.position.set(x, 20.5, z); lamp.lookAt(0, 0, 0); grp.add(lamp);
+  } else for (const x of [-(FX + 6), FX + 6]) {   // 실내: 큰 깃발과 점수판 기둥
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(6, 9), new THREE.MeshLambertMaterial({ color: new THREE.Color(x < 0 ? c0 : c1), side: THREE.DoubleSide })); ban.position.set(x, 9, -(FZ + 4)); grp.add(ban);
+  }
+  if (sp === 'base') {   // 외야 담장
+    const fence = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.4, FZ * 2), new THREE.MeshLambertMaterial({ color: 0x166534 })); fence.position.set(FX + 0.4, 1.2, 0); grp.add(fence);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, FZ * 2), new THREE.MeshLambertMaterial({ color: 0xfacc15 })); top.position.set(FX + 0.4, 2.5, 0); grp.add(top);
+  }
+  scene.add(grp);
+}
+function netMesh(scene) {   // 배구 네트: 그물, 흰 띠, 기둥
+  const c = document.createElement('canvas'); c.width = 256; c.height = 32; const g = c.getContext('2d'); g.strokeStyle = '#f8fafc'; g.lineWidth = 1.5;
+  for (let x = 0; x <= 256; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 32); g.stroke(); } for (let y = 0; y <= 32; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+  const t = new THREE.CanvasTexture(c), net = new THREE.Mesh(new THREE.PlaneGeometry(FZ * 2, 1.6), new THREE.MeshBasicMaterial({ map: t, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  net.rotation.y = Math.PI / 2; net.position.set(0, 2.2, 0); scene.add(net);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.25, FZ * 2), new THREE.MeshLambertMaterial({ color: 0xffffff })); band.position.set(0, 3.05, 0); scene.add(band);
+  for (const z of [-(FZ + 0.5), FZ + 0.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.3, 8), new THREE.MeshLambertMaterial({ color: 0x1e293b })); p.position.set(0, 1.65, z); scene.add(p); }
+}
 function goal(scene, side, color) {
   const grp = new THREE.Group(), white = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const post = new THREE.CylinderGeometry(0.18, 0.18, BAR, 8);
@@ -91,7 +130,8 @@ export function create(opt) {
     box(0.4, 5, 0.4, 0x6b7280, hx + sd * 1.6, 2.5, 0); box(0.25, 2.4, 3.6, 0xffffff, hx + sd * 1.1, 5, 0).material.color.set(teamColor(t));
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.09, 6, 20), new THREE.MeshLambertMaterial({ color: 0xf97316 })); rim.rotation.x = Math.PI / 2; rim.position.set(hx, 4.2, 0); scene.add(rim);
   }
-  if (SP === 'volley') { box(0.15, 2.6, FZ * 2, 0xffffff, 0, 1.6, 0).material.transparent = true; for (const z of [-FZ, FZ]) box(0.3, 3.2, 0.3, 0x6b7280, 0, 1.6, z); }
+  if (SP === 'volley') netMesh(scene);
+  stadium(scene, SP, teamColor(pair[0]), teamColor(pair[1]));
   if (SP === 'base') { box(1.2, 0.1, 1.2, 0xffffff, BB_PL, 0.05, 0); box(2.4, 0.4, 2.4, 0xc08457, -(FX - 24), 0.2, 0); for (const [x, z] of [[BB_PL + 14, -10], [BB_PL + 28, 0], [BB_PL + 14, 10]]) box(1, 0.1, 1, 0xffffff, x, 0.05, z); }
   const ldRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.4, 32), new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); ldRing.rotation.x = -Math.PI / 2; ldRing.visible = false; scene.add(ldRing);
   let ld = 0, bt = -1, bid = 0, bmN = -1, vn = 0, vs = -1, bs = [], nx = 0;
@@ -117,6 +157,11 @@ export function create(opt) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; hero.add(ring);
   const sp = spawnAt(Math.max(0, side), opt.slot || 0), P = { x: sp.x, z: sp.z, h: sp.h, cd: 0, kick: 0, lock: 0, rs: 0, lunge: 0, fall: 0, wob: 0, tk: 0 };
   const LV = [[2, 0.6], [1, 1], [0.3, 1.4]][opt.lv ?? 1] || [1, 1], RR = REACH + LV[0];   // 뺏기 난이도: 닿는 거리, 헛손질 넘어짐(초)
+  let ko = opt.ko == null ? -1 : opt.ko, sv = 0;
+  function home() {   // 종목마다 시작·득점 뒤 제자리
+    if (SP === 'base') { if (side !== bt && mine) field(); return; }
+    const q = mine && homePos(SP, side, opt.slot || 0, ko, sv === opt.me.id); if (q) { P.x = q[0]; P.z = q[1]; P.h = q[2]; sendT = 9; }
+  }
   const R0 = opt.resume; if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
 
@@ -152,6 +197,7 @@ export function create(opt) {
   let shake = 0;
   let ph = 'wait', tEnd = 0, over = false, B = { x: 0, z: 0, y: 0, vx: 0, vz: 0 }, recv = 0, lastRaw = null, seenGoals = -1, sendT = 0, hudT = 0, gg = 0, own = null;
   const shown = new THREE.Vector3(), hist = [];
+  home(); if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   function field() {   // 야구 수비: 투수, 내야, 외야 자리로 가요
     const k2 = Math.max(0, Object.keys(opt.teams).filter((x) => opt.teams[x] === team).sort().indexOf(opt.me.id)), q = BB_POS[k2 % BB_POS.length];
     P.x = q[0] + (k2 >= BB_POS.length ? 2 : 0); P.z = q[1]; P.h = -Math.PI / 2; sendT = 9;
@@ -186,6 +232,7 @@ export function create(opt) {
       seenGoals = d.n;
     }
     if ('ld' in d) ld = d.ld || 0; if ('vn' in d) { vn = d.vn || 0; vs = d.vs; }
+    if ('ko' in d) ko = d.ko; if ('sv' in d && d.sv !== sv) { const was = sv; sv = d.sv; if (SP === 'volley' && (sv === opt.me.id || was === opt.me.id)) home(); }
     if (d.bs) bs = d.bs; if ('nx' in d) nx = d.nx;
     if ('bt' in d) { if (SP === 'base' && mine && d.bt !== bt && d.bt !== side) field(); const nb = d.bid || 0; if (SP === 'base' && mine && nb !== bid && nb === opt.me.id) { T.big('내 차례!', 'go'); T.msg('공이 홈 가까이 오면 치기를 눌러요'); setTimeout(() => !over && T.msg(''), 2500); vibrate(40); } bt = d.bt; bid = nb; }
     if (d.bmN != null && d.bmN !== bmN) { if (bmN >= 0 && d.bm) T.big(d.bm, /아웃|아깝|스트라이크|헛/.test(d.bm) ? 'out' : 'go'); bmN = d.bmN; }
@@ -195,7 +242,7 @@ export function create(opt) {
   const camPos = new THREE.Vector3(P.x, 26, P.z + 18);
   S.run((now, dt) => {
     fromBoard(now);
-    if (P.rs > 0) { P.rs -= dt; if (P.rs <= 0) { if (SP === 'base' && side !== bt) field(); else { P.x = sp.x; P.z = sp.z; P.h = sp.h; } sendT = 9; } }
+    if (P.rs > 0) { P.rs -= dt; if (P.rs <= 0) home(); }
     if (P.lock > 0) P.lock -= dt;
     if (P.tk > 0) { P.tk -= dt; if (P.tk <= 0 && own !== opt.me.id && mine) { P.fall = LV[1]; shake = 0.25; T.big('헛손질! 넘어졌어요', 'out'); beep(200, 0.1, 'sawtooth', 0.04); vibrate(30); } }
     P.fall -= dt; P.wob -= dt;
