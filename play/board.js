@@ -1367,7 +1367,7 @@ function twTo(ti, si) {
 function twFx(T, s, kind, text, extra) { T.fx.push({ s, kind, text, ...extra }); }
 function twEv(m) {
   if (!tw || page !== 'tw' || !m.d) return;
-  if (tw.setup) { if (m.d.team != null && !tw.mode) { tw.join[m.id] = Math.max(0, Math.min(tw.nt - 1, +m.d.team)); if (tw.nt === seatN) seat[m.id] = tw.join[m.id]; setG({ ...game, join: tw.join }); if (!drg) twRules(); beep(700, 0.05); } return; }
+  if (tw.setup) { if (false && m.d.team != null && !tw.mode) {   // 모둠은 선생님이 칠판에서만 정해요 tw.join[m.id] = Math.max(0, Math.min(tw.nt - 1, +m.d.team)); if (tw.nt === seatN) seat[m.id] = tw.join[m.id]; setG({ ...game, join: tw.join }); if (!drg) twRules(); beep(700, 0.05); } return; }
   const at = tw.tm[m.id]; if (!at) return; const [ti, si] = at, T = tw.tabs[ti], S = T.seats[si], d = m.d;
   if (d.need) return twTo(ti, si);
   if (T.cur !== si || T.wait) return;
