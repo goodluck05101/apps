@@ -1,7 +1,7 @@
 // 칠판: QR로 반 친구들 모으기 → 게임 시작 → 순위·지도 → 결과
 import { Net } from './net.js?v=4';
 import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } from './common.js';
-import { track, N } from './games/track.js';
+import { track, N, setCourse, COURSES } from './games/track.js?v=2';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=5';
@@ -44,7 +44,7 @@ function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[
 let seat = {}, seatN = +(localStorage.getItem('cg_seatn') || 6), drg = 0;   // 모둠 정하기(이 방에서만)
 let twMode = +(localStorage.getItem('cg_twm') || 0), twNt = Math.max(4, +(localStorage.getItem('cg_twnt') || 6));
 let mfTalk = +(localStorage.getItem('cg_mft2') || 60), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
-let rcTeam = +(localStorage.getItem('cg_rct') || 0), rcKeep = null;
+let rcTeam = +(localStorage.getItem('cg_rct') || 0), rcKeep = null, rcCourse = +(localStorage.getItem('cg_rcc') || 0);
 let sh = null, shKeep = null, shNt = +(localStorage.getItem('cg_snt') || 2);
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
 
@@ -120,6 +120,7 @@ function lobby() {
         <div style="flex:1">
           <h3>3D 레이싱</h3>
           <div class="mut">내 폰에서 내 차를 몰아요. 칠판엔 지도와 순위가 나와요.</div>
+          <div class="seg" id="rcc">${COURSES.map((t, n) => `<button data-n="${n}" class="${n === rcCourse ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="rct">${['개인전', '팀전'].map((t, n) => `<button data-n="${n}" class="${n === rcTeam ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="laps">${[2, 3, 5].map((n) => `<button data-n="${n}" class="${n === laps ? 'on' : ''}">${n}바퀴</button>`).join('')}</div>
         </div>
@@ -220,7 +221,7 @@ function lobby() {
   seg('#hsmin', 'cg_hssec3', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#scmin', 'cg_scmin2', (n) => (scMin = n)); seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
   $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; $('#startSc').onclick = () => (scTour === 4 ? startHk() : startSc()); seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
-  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#rct', 'cg_rct', (n) => (rcTeam = n)); seg('#snt', 'cg_snt', (n) => (shNt = n));
+  $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#rct', 'cg_rct', (n) => (rcTeam = n)); seg('#rcc', 'cg_rcc', (n) => (rcCourse = n)); seg('#snt', 'cg_snt', (n) => (shNt = n));
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
   $('#lrw').onclick = () => { const v = prompt('라이어 게임에 쓸 단어를 쉼표로 나눠 넣어요. (예: 무지개, 눈사람, 운동회)', localStorage.getItem('cg_lrw') || ''); if (v == null) return; localStorage.setItem('cg_lrw', v); if (v.trim()) lrTopic = '선생님 단어', localStorage.setItem('cg_lrt', lrTopic); lobby(); };
@@ -243,7 +244,8 @@ function startRace() {
   const order = list.map((p) => p[0]).sort(() => Math.random() - 0.5);
   let tc = null;   // 팀전: 빨강팀·파랑팀 차 색으로 달리고, 순위 점수를 팀끼리 더해요
   if (rcTeam && list.length >= 2) { const teams = keepTeams(rcKeep && rcKeep.teams, 2); rcKeep = { teams }; tc = {}; for (const id in teams) tc[id] = teams[id] ? 5 : 0; }
-  setG({ g: 'race3d', ph: 'count', round: (game.round || 0) + 1, laps, order, tc }, true);
+  setCourse(rcCourse);
+  setG({ g: 'race3d', ph: 'count', round: (game.round || 0) + 1, laps, order, tc, course: rcCourse }, true);
   beep(520, 0.12);
   raceView();
   raceT0 = performance.now() + 3000;
@@ -772,6 +774,11 @@ function scLate() {   // 경기 중에 늦게 들어오거나 다시 들어온 �
 function startSc() {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
   const teams = keepTeams(scKeep && scKeep.teams, 2);
+  for (;;) {   // 두 팀 인원 차이가 2명 이상이면 많은 쪽에서 한 명씩 옮겨요
+    const ids = Object.keys(teams), a = ids.filter((id) => teams[id] === 0), b = ids.filter((id) => teams[id] === 1);
+    if (Math.abs(a.length - b.length) < 2) break;
+    const big = a.length > b.length ? a : b; teams[big[Math.floor(Math.random() * big.length)]] = a.length > b.length ? 1 : 0;
+  }
   scKeep = scKeep || { wins: [0, 0] }; scKeep.teams = teams;
   sc = { teams, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};

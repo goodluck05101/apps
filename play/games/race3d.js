@@ -1,6 +1,6 @@
 // 우리 반 3D 레이싱 — 폰에서 내 차를 몰아요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
-import { track, nearest, HALF, WALL, N, PADS } from './track.js';
+import { track, nearest, HALF, WALL, N, PADS, setCourse } from './track.js?v=2';
 import { carColor, beep, vibrate, fmtTime } from '../common.js';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
 import { polish } from './br3d.js?v=11';
@@ -232,6 +232,7 @@ function buildWorld(scene, p) {
 // ───────────── 게임 ─────────────
 // opt: {el, me:{id,n,c}, laps, order:[ids], theme, send(d), ev(d), others(): {id:[n,c,d]}, solo}
 export function create(opt) {
+  setCourse(opt.course || 0);
   const T = track();
   const el = opt.el;
   el.innerHTML = `
