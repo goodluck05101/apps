@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { track, nearest, HALF, WALL, N, PADS, setCourse } from './track.js?v=3';
 import { carColor, beep, vibrate, fmtTime } from '../common.js';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
-import { polish } from './br3d.js?v=11';
+import { polish } from './br3d.js?v=12';
 const BOXES = [90, 350, 600], BACKV = -14;
 const THEME = [   // 숲속 마을 · 바닷가 · 눈 덮인 산
   { deco: 'village', ground: 0x5cbf4a, leaf: 0x3fae4a, trunk: 0x7a4f2c },

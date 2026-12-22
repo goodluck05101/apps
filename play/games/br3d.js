@@ -93,6 +93,13 @@ export function makeHero(team) {
   outer.userData = { legs, arms, gun, body: g };
   return outer;
 }
+const ghostM = new THREE.MeshBasicMaterial({ color: 0xe6f4ff, transparent: true, opacity: 0.38, depthWrite: false });
+export function ghostify(g, on) {   // 반투명한 하얀 유령으로 바꿔요
+  const u = g.userData; if (!!u.ghost === on) return; u.ghost = on;
+  u.body.traverse((m) => { if (!m.isMesh) return; if (m.geometry.type === 'CircleGeometry') { m.visible = !on; return; } if (on) { m.userData.om = m.material; m.material = ghostM; m.castShadow = false; } else if (m.userData.om) { m.material = m.userData.om; m.castShadow = true; } });
+  if (u.gun) u.gun.visible = !on;
+  if (!on) u.body.rotation.x = 0;
+}
 export function swing(g, s) { const u = g.userData, a = u.arms; if (!a) return; a[0].rotation.x = -s; a[1].rotation.x = u.gun && u.gun.visible ? -1.4 : s; }
 
 function sky(p) {
@@ -259,7 +266,7 @@ export function create(opt) {
   let hitT = 0; const hurtE = el.querySelector('#b3hurt'), aimV = new THREE.Vector3(), aimE = el.querySelector('#b3aim'), viewB = el.querySelector('#b3view'), setFp = (v) => { fp = v; V = P.h; localStorage.setItem('cg_fp', v ? '1' : '0'); viewB.textContent = v ? '3인칭' : '1인칭'; cam.fov = v ? 75 : 55; cam.updateProjectionMatrix(); };
   tap(viewB, () => setFp(!fp)); setFp(fp);
   const specB = el.querySelector('#b3spec'); let specK = 0;   // 탈락하면 살아 있는 친구를 골라 봐요
-  tap(specB, () => { const live = [...ghosts].filter(([, o]) => o.hp > 0).map(([id]) => id); if (!live.length) return; specK++; spectate = live[(live.indexOf(spectate) + 1) % live.length]; beep(600, 0.04); });
+  tap(specB, () => { const live = [null, ...[...ghosts].filter(([, o]) => o.hp > 0).map(([id]) => id)]; specK++; spectate = live[(live.indexOf(spectate) + 1) % live.length]; beep(600, 0.04); });   // 내 유령 → 친구들 차례로
   let lookId = null, lookX = 0;   // 1인칭: 빈 화면을 끌어 고개를 돌려요
   cv.addEventListener('pointerdown', (e) => { if (!fp || lookId != null) return; lookId = e.pointerId; lookX = e.clientX; });
   const lookMove = (e) => { if (e.pointerId !== lookId) return; V -= (e.clientX - lookX) * 0.007; lookX = e.clientX; }; addEventListener('pointermove', lookMove);
@@ -343,7 +350,13 @@ export function create(opt) {
       const outside = Math.hypot(P.x - Z.x, P.z - Z.z) > Z.r;
       zoneEl.classList.toggle('show', outside);
       if (outside) { P.zoneT += dt; if (P.zoneT >= 0.5) { P.zoneT = 0; hurt(zoneDps(Z.k) * 0.5, '', '구역 밖'); } }
-    } else zoneEl.classList.remove('show');
+    } else {
+      zoneEl.classList.remove('show');
+      if (P.hp <= 0 && myTeam >= 0 && phase === 'fight' && !over && !spectate && im > 0.1) {   // 탈락하면 유령이 되어 자유롭게 떠다니며 구경해요
+        const a = Math.atan2(ix, iz), v = SPEED * 1.2 * im; P.h = a; P.x += Math.sin(a) * v * dt; P.z += Math.cos(a) * v * dt;
+        const d = Math.hypot(P.x, P.z); if (d > R - 2) { P.x *= (R - 2) / d; P.z *= (R - 2) / d; }
+      }
+    }
     P.dash -= dt; P.dashCd -= dt; P.hurt -= dt; healCd -= dt;
     hero.position.set(P.x, 0, P.z);
     let dh = (firing ? P.a : P.h) - hero.rotation.y; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
@@ -351,8 +364,8 @@ export function create(opt) {
     walkAnim(hero, moving ? now / 90 : 0, moving);
     aimG.position.set(P.x, 0, P.z); aimG.rotation.y = P.a; aimG.visible = false;
     tgt.visible = !!(alive && phase === 'fight' && P.en); if (tgt.visible) tgt.position.set(P.en.o.x, 0.07, P.en.o.z);
-    hero.userData.body.visible = P.hp > 0 || P.hurt > -0.6;
-    if (P.hp <= 0 && myTeam >= 0) { hero.userData.body.rotation.x = Math.min(Math.PI / 2, hero.userData.body.rotation.x + dt * 4); }
+    ghostify(hero, P.hp <= 0 && myTeam >= 0);
+    if (P.hp <= 0 && myTeam >= 0) { hero.userData.body.position.y = 1 + Math.sin(now / 400) * 0.3; }
 
     // 다른 친구들
     const others = opt.others ? opt.others() : {};
@@ -381,8 +394,8 @@ export function create(opt) {
       o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h;
       const mv = sp > 1.5 && o.hp > 0; o.walk = mv ? now / 90 : 0; walkAnim(o.g, o.walk, mv);
       const b = o.g.userData.body;
-      if (o.hp <= 0) { b.rotation.x = Math.min(Math.PI / 2, b.rotation.x + dt * 4); o.g.children.forEach((c) => { if (c !== b) c.visible = false; }); }
-      else { b.rotation.x = 0; o.g.children.forEach((c) => (c.visible = true)); }
+      ghostify(o.g, o.hp <= 0); o.bar.visible = o.hp > 0;
+      if (o.hp <= 0) b.position.y = 1 + Math.sin(now / 400 + o.x) * 0.3;
     }
 
     // 총알 움직이기
@@ -411,11 +424,8 @@ export function create(opt) {
     // 카메라: 위에서 비스듬히 (죽으면 우리 팀 친구를 따라가요)
     let fx = P.x, fz = P.z;
     if (P.hp <= 0) {
-      if (!spectate || !ghosts.has(spectate) || ghosts.get(spectate).hp <= 0) {
-        spectate = null;
-        for (const [id, o] of ghosts) if (o.hp > 0 && (o.team === myTeam || myTeam < 0)) { spectate = id; break; }
-        if (!spectate) for (const [id, o] of ghosts) if (o.hp > 0) { spectate = id; break; }
-      }
+      if (spectate && (!ghosts.has(spectate) || ghosts.get(spectate).hp <= 0)) spectate = null;
+      if (!spectate && myTeam < 0) for (const [id, o] of ghosts) if (o.hp > 0) { spectate = id; break; }
       if (spectate) { const o = ghosts.get(spectate); fx = o.x; fz = o.z; }
     }
     const watching = P.hp <= 0 && phase === 'fight' && !over; specB.hidden = !watching; viewB.hidden = watching; aimE.hidden = watching || P.hp <= 0 || phase !== 'fight';
@@ -423,7 +433,7 @@ export function create(opt) {
       if (fp) { aimE.style.left = '50%'; aimE.style.top = '50%'; aimE.classList.remove('sm'); }
       else { const D = P.en ? Math.min(RANGE, Math.hypot(P.en.o.x - P.x, P.en.o.z - P.z)) : 14; aimV.set(P.x + Math.sin(P.a) * D, 1.3, P.z + Math.cos(P.a) * D).project(cam); aimE.style.left = ((aimV.x + 1) / 2) * 100 + '%'; aimE.style.top = ((1 - aimV.y) / 2) * 100 + '%'; aimE.classList.add('sm'); }
     }
-    if (watching) { const o = spectate && ghosts.get(spectate), t = o ? `관전: ${o.n} ▶` : '볼 친구가 없어요'; if (specB.textContent !== t) specB.textContent = t; }
+    if (watching) { const o = spectate && ghosts.get(spectate), t = o ? `관전: ${o.n} ▶` : '내 유령 ▶ 친구 보기'; if (specB.textContent !== t) specB.textContent = t; }
     const first = fp && P.hp > 0 && myTeam >= 0;
     hero.visible = !first; vm.visible = first;
     if (first) { const bob = moving ? Math.sin(now / 110) : 0; vm.position.set(bob * 0.03, Math.abs(bob) * 0.03 - rec * 0.02, rec * 0.14); vm.rotation.x = rec * 0.18; flash.visible = rec > 0.6; }
@@ -444,7 +454,7 @@ export function create(opt) {
 
     // 보내기 (살아 있으면 1초 10번, 탈락하면 1초 1번)
     sendT += dt;
-    const gap = alive ? 0.1 : 1;
+    const gap = alive ? 0.1 : 0.25;   // 유령도 움직이는 게 보이게
     if (sendT > gap && phase !== 'wait' && myTeam >= 0) {
       sendT = 0;
       opt.send && opt.send({ x: +P.x.toFixed(1), z: +P.z.toFixed(1), h: +P.h.toFixed(2), a: +P.a.toFixed(2), s: P.shots, hp: Math.max(0, Math.round(P.hp)), k: P.kills, q: fps });
