@@ -1,6 +1,6 @@
 // 축구·땅따먹기가 같이 쓰는 것: 3D 화면 준비, 조이스틱, 걷는 모습
 import * as THREE from '../vendor/three.module.min.js';
-import { PAL, injectCss, polish, swing } from './br3d.js?v=12';
+import { PAL, injectCss, polish, swing } from './br3d.js?v=13';
 import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 export { THREE };
 

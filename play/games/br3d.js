@@ -1,6 +1,6 @@
 // 우리 반 3D 배틀로얄 (팀전) — 폰에서 내 캐릭터를 움직여요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
-import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, obstacles, spawn, zone, zoneDps, push, blocked, teamColor, teamName, TEAMS } from './arena.js';
+import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, GUNS, obstacles, spawn, zone, zoneDps, push, blocked, teamColor, teamName, TEAMS } from './arena.js?v=2';
 import { beep, vibrate } from '../common.js';
 import { stick, hold, tap, keyboard, aim, follow } from './input.js?v=1';
 
@@ -174,7 +174,7 @@ export function create(opt) {
     <div class="b3-pad" id="b3pad"><div class="b3-knob" id="b3knob"></div></div>
     <button class="b3-fire" id="b3fire" aria-label="쏘기"><svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="b3-dash" id="b3dash" aria-label="빠르게 피하기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h9M2 12h11M4 17h9M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i id="b3dcd"></i></button>
-    <button class="b3-view" id="b3view">1인칭</button>
+    <button class="b3-view" id="b3view">1인칭</button><div class="b3-guns" id="b3guns">${Object.entries(GUNS).map(([k, g]) => `<button data-g="${k}">${g.n}</button>`).join('')}</div>
     <div class="b3-aim" id="b3aim" hidden></div><div class="b3-hurt" id="b3hurt"></div>
     <button class="b3-spec" id="b3spec" hidden></button>
     ${(opt.heal || []).includes(opt.me.id) ? '<button class="b3-heal" id="b3heal" aria-label="치료"><b>✚</b><small>치료</small><i id="b3hcd"></i></button>' : ''}
@@ -197,9 +197,20 @@ export function create(opt) {
   const vm = new THREE.Group(); cam.add(vm); scene.add(cam); vm.visible = false; let rec = 0;
   const vmBox = (w, h, d, m, x, y, z, o) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); m.depthTest = false; b.renderOrder = o; vm.add(b); return b; };
   vmBox(0.24, 0.24, 0.75, new THREE.MeshLambertMaterial({ color: 0xf3c98f }), 0.42, -0.42, -0.9, 20);
-  vmBox(0.18, 0.22, 0.8, new THREE.MeshLambertMaterial({ color: 0x1a1d29 }), 0.36, -0.3, -1.15, 21);
-  vmBox(0.13, 0.13, 0.13, new THREE.MeshBasicMaterial({ color: teamColor(Math.max(0, myTeam)) }), 0.36, -0.3, -1.58, 22);
+  const vmB = vmBox(0.18, 0.22, 0.8, new THREE.MeshLambertMaterial({ color: 0x1a1d29 }), 0.36, -0.3, -1.15, 21);
+  const vmT = vmBox(0.13, 0.13, 0.13, new THREE.MeshBasicMaterial({ color: teamColor(Math.max(0, myTeam)) }), 0.36, -0.3, -1.58, 22);
   const flash = vmBox(0.34, 0.34, 0.05, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95 }), 0.36, -0.3, -1.7, 23); flash.rotation.z = 0.78;
+  const GL = { p: [1, 1, 0x1a1d29], m: [1.3, 1.15, 0x2f3542], s: [1.5, 1.05, 0x5b3a1e], r: [0.8, 1.9, 0x23402e] };
+  let gun = GUNS[localStorage.getItem('cg_gun')] ? localStorage.getItem('cg_gun') : 'p', G = GUNS[gun], gunCd = 0;
+  const gunsE = el.querySelector('#b3guns');
+  function setGun(k) {
+    gun = k; G = GUNS[k]; localStorage.setItem('cg_gun', k);
+    const [t, l, c] = GL[k]; vmB.scale.set(t, t, l); vmB.position.z = -0.75 - 0.4 * l; vmB.material.color.setHex(c);
+    vmT.position.z = -0.75 - 0.8 * l - 0.03; flash.position.z = vmT.position.z - 0.12; flash.scale.setScalar(k === 's' ? 1.6 : k === 'm' ? 0.8 : 1);
+    gunsE.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.g === k));
+  }
+  setGun(gun);
+  gunsE.querySelectorAll('button').forEach((b) => tap(b, () => { if (b.dataset.g === gun || gunCd > 0) return; gunCd = 1; P.cd = Math.max(P.cd, 0.6); setGun(b.dataset.g); beep(500, 0.06); vibrate(10); }));
 
   // 나
   const sp = myTeam >= 0 ? spawn(myTeam, opt.nTeams, opt.slot) : { x: 0, z: 0, h: 0 };
@@ -237,11 +248,15 @@ export function create(opt) {
   const bMat = TEAMS.map((t) => new THREE.MeshBasicMaterial({ color: t[1] }));
   const trailGeo = new THREE.CylinderGeometry(0.08, 0.18, 2.2, 6); trailGeo.rotateX(Math.PI / 2); trailGeo.translate(0, 0, -1.1);
   const trailMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
-  function shoot(x, z, a, team, mine) {
-    const m = new THREE.Mesh(bGeo, bMat[Math.max(0, team)]); m.position.set(x + Math.sin(a) * 1.2, 1.3, z + Math.cos(a) * 1.2);
-    const tr = new THREE.Mesh(trailGeo, trailMat); m.add(tr); m.rotation.y = a;
-    scene.add(m);
-    bullets.push({ m, x: m.position.x, z: m.position.z, sx: m.position.x, sz: m.position.z, a, mine, team, life: RANGE / SHOT_V });
+  function shoot(x, z, a0, team, mine, g = GUNS.p) {
+    for (let i = 0; i < g.k; i++) {
+      const a = a0 + (g.k > 1 ? (i / (g.k - 1) - 0.5) * g.sp : (Math.random() - 0.5) * g.sp);
+      const m = new THREE.Mesh(bGeo, bMat[Math.max(0, team)]); m.position.set(x + Math.sin(a) * 1.2, 1.3, z + Math.cos(a) * 1.2);
+      const tr = new THREE.Mesh(trailGeo, trailMat); m.add(tr); m.rotation.y = a; if (g.dmg > 2) m.scale.set(1.4, 1.4, 2.2);
+      scene.add(m);
+      const v = SHOT_V * g.v;
+      bullets.push({ m, x: m.position.x, z: m.position.z, sx: m.position.x, sz: m.position.z, a, mine, team, v, life: RANGE * g.rng / v });
+    }
   }
   const puffs = [];
   const puffGeo = new THREE.SphereGeometry(0.5, 8, 6);
@@ -293,7 +308,7 @@ export function create(opt) {
   if (opt.dead && myTeam >= 0) { P.hp = 0; P.hurt = -1; message('이번 판은 탈락했어요.\n우리 팀을 응원해요!'); }
 
   function enemiesNear() {
-    let best = null, bd = RANGE;
+    let best = null, bd = RANGE * G.rng;
     for (const [id, o] of ghosts) {
       if (o.team === myTeam || o.hp <= 0 || o.team < 0) continue;
       const d = Math.hypot(o.x - P.x, o.z - P.z); if (d >= bd) continue;
@@ -340,10 +355,10 @@ export function create(opt) {
       const en = enemiesNear();
       P.a = en ? Math.atan2(en.o.x - P.x, en.o.z - P.z) : P.h; P.en = en;
       aimL.material.opacity = en ? 0.6 : 0.25;
-      P.cd -= dt;
+      P.cd -= dt; gunCd -= dt;
       if (firing && P.cd <= 0) {
-        P.cd = FIRE_GAP; P.shots++;
-        shoot(P.x, P.z, P.a, myTeam, true); beep(780, 0.05, 'square', 0.035); rec = 1;
+        P.cd = FIRE_GAP * G.gap; P.shots++;
+        shoot(P.x, P.z, P.a, myTeam, true, G); beep(G.f, G.dmg > 2 ? 0.12 : 0.05, G.k > 1 ? 'sawtooth' : 'square', G.dmg > 2 ? 0.06 : 0.035); rec = G.dmg > 2 || G.k > 1 ? 1.8 : 1;
         if (!moving) P.h = P.a;
       }
       // 안전 구역 밖
@@ -383,7 +398,7 @@ export function create(opt) {
         if (d.hp <= 0 && o.hp > 0) { puff(o.x, 1.2, o.z, teamColor(team), 12); feedLine(`<b style="color:${teamColor(team)}">${esc(n)}</b> 탈락`, teamColor(team)); }
         o.hp = d.hp; setHp(o.bar, o.hp);
       }
-      if ((d.s || 0) > o.shots && o.hp > 0) { const k = Math.min(3, d.s - o.shots); for (let j = 0; j < k; j++) shoot(o.x, o.z, d.a != null ? d.a : o.h, team, false); }
+      if ((d.s || 0) > o.shots && o.hp > 0) { const k = Math.min(3, d.s - o.shots); for (let j = 0; j < k; j++) shoot(o.x, o.z, d.a != null ? d.a : o.h, team, false, GUNS[d.w] || GUNS.p); }
       o.shots = d.s || 0;
       if (o.hp > 0 && team < opt.nTeams) teamAlive[team]++;
     }
@@ -401,14 +416,14 @@ export function create(opt) {
     // 총알 움직이기
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i], ox = b.x, oz = b.z;
-      b.x += Math.sin(b.a) * SHOT_V * dt; b.z += Math.cos(b.a) * SHOT_V * dt; b.life -= dt;
+      b.x += Math.sin(b.a) * b.v * dt; b.z += Math.cos(b.a) * b.v * dt; b.life -= dt;
       let gone = b.life <= 0;
       const bt = blocked(ox, oz, b.x, b.z);
       if (bt <= 1) { gone = true; const hx = ox + (b.x - ox) * bt, hz = oz + (b.z - oz) * bt; puff(hx, 1.3, hz, 0xcccccc, 3); }
       else if (b.mine) {
         for (const [id, o] of ghosts) {
           if (o.team === myTeam || o.hp <= 0) continue;
-          if (segDist(ox, oz, b.x, b.z, o.x, o.z) < 1.15) { gone = true; puff(o.x, 1.6, o.z, teamColor(myTeam), 5); opt.ev && opt.ev({ hit: id }); beep(1300, 0.05, 'triangle', 0.05); vibrate(15); aimE.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => aimE.classList.remove('hit'), 200); break; }
+          if (segDist(ox, oz, b.x, b.z, o.x, o.z) < 1.15) { gone = true; puff(o.x, 1.6, o.z, teamColor(myTeam), 5); opt.ev && opt.ev({ hit: id, w: gun }); beep(1300, 0.05, 'triangle', 0.05); vibrate(15); aimE.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => aimE.classList.remove('hit'), 200); break; }
         }
       } else if (alive && b.team !== myTeam && segDist(ox, oz, b.x, b.z, P.x, P.z) < 1.15) { gone = true; puff(P.x, 1.6, P.z, 0xffffff, 3); }
       if (gone) { scene.remove(b.m); bullets.splice(i, 1); continue; }
@@ -431,7 +446,7 @@ export function create(opt) {
     const watching = P.hp <= 0 && phase === 'fight' && !over; specB.hidden = !watching; viewB.hidden = watching; aimE.hidden = watching || P.hp <= 0 || phase !== 'fight';
     if (!aimE.hidden) {   // 3인칭: 총알이 날아갈 곳(앞쪽 또는 노리는 친구)에 조준점을 띄워요
       if (fp) { aimE.style.left = '50%'; aimE.style.top = '50%'; aimE.classList.remove('sm'); }
-      else { const D = P.en ? Math.min(RANGE, Math.hypot(P.en.o.x - P.x, P.en.o.z - P.z)) : 14; aimV.set(P.x + Math.sin(P.a) * D, 1.3, P.z + Math.cos(P.a) * D).project(cam); aimE.style.left = ((aimV.x + 1) / 2) * 100 + '%'; aimE.style.top = ((1 - aimV.y) / 2) * 100 + '%'; aimE.classList.add('sm'); }
+      else { const D = P.en ? Math.min(RANGE * G.rng, Math.hypot(P.en.o.x - P.x, P.en.o.z - P.z)) : 14; aimV.set(P.x + Math.sin(P.a) * D, 1.3, P.z + Math.cos(P.a) * D).project(cam); aimE.style.left = ((aimV.x + 1) / 2) * 100 + '%'; aimE.style.top = ((1 - aimV.y) / 2) * 100 + '%'; aimE.classList.add('sm'); }
     }
     if (watching) { const o = spectate && ghosts.get(spectate), t = o ? `관전: ${o.n} ▶` : '내 유령 ▶ 친구 보기'; if (specB.textContent !== t) specB.textContent = t; }
     const first = fp && P.hp > 0 && myTeam >= 0;
@@ -457,7 +472,7 @@ export function create(opt) {
     const gap = alive ? 0.1 : 0.25;   // 유령도 움직이는 게 보이게
     if (sendT > gap && phase !== 'wait' && myTeam >= 0) {
       sendT = 0;
-      opt.send && opt.send({ x: +P.x.toFixed(1), z: +P.z.toFixed(1), h: +P.h.toFixed(2), a: +P.a.toFixed(2), s: P.shots, hp: Math.max(0, Math.round(P.hp)), k: P.kills, q: fps });
+      opt.send && opt.send({ x: +P.x.toFixed(1), z: +P.z.toFixed(1), h: +P.h.toFixed(2), a: +P.a.toFixed(2), s: P.shots, w: gun, hp: Math.max(0, Math.round(P.hp)), k: P.kills, q: fps });
     }
   }
 
@@ -512,7 +527,7 @@ export function create(opt) {
     get fps() { return fps; },
     // 칠판이 보낸 것: 맞음, 물리침, 끝
     onTo(d) {
-      if (d.hit) hurt(DMG, d.by, d.bn);
+      if (d.hit) hurt(d.dmg || DMG, d.by, d.bn);
       if (d.heal && P.hp > 0 && myTeam >= 0 && !over) { const was = P.hp; P.hp = Math.min(HP, P.hp + d.heal); puff(P.x, 1.2, P.z, 0x4ade80, 12); bigText('+' + Math.round(P.hp - was), 'go'); beep(1000, 0.15, 'sine', 0.05); vibrate(20); feedLine(`<b>${esc(d.bn || '')}</b>이(가) 치료해 줬어요`, '#4ade80'); }
       if (d.hd != null) feedLine(d.hd ? `우리 팀 ${d.hd}명을 치료했어요` : '가까이 있는 우리 팀이 없어요', '#4ade80');
       if (d.kill) { P.kills++; bigText('물리침!', 'ko'); beep(1500, 0.18, 'triangle', 0.07); vibrate([30, 30, 60]); feedLine(`<b>${esc(d.kill)}</b> 물리침`, teamColor(myTeam)); }
@@ -575,6 +590,7 @@ export function injectCss() {
 .b3-heal{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(22,163,74,.7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transform:translateZ(0);line-height:1}.b3-heal b{font-size:26px}.b3-heal small{font-size:11px;font-weight:800}.b3-heal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-spec{position:absolute;left:50%;transform:translateX(-50%) translateZ(0);bottom:calc(env(safe-area-inset-bottom,0px) + 200px);border:2px solid rgba(255,255,255,.6);background:rgba(15,20,40,.7);color:#fff;border-radius:999px;padding:10px 18px;font-size:17px;font-weight:900;font-family:inherit;touch-action:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3-spec[hidden],.b3-view[hidden]{display:none}
 .b3-aim{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);pointer-events:none;z-index:3}.b3-aim::before,.b3-aim::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.b3-aim::before{left:50%;top:-9px;bottom:-9px;width:2.5px;margin-left:-1.25px}.b3-aim::after{top:50%;left:-9px;right:-9px;height:2.5px;margin-top:-1.25px}.b3-aim.sm{transform:scale(.7)}.b3-aim.hit{border-color:#ff4d4d;transform:scale(1.35) rotate(45deg)}.b3-aim.hit::before,.b3-aim.hit::after{background:#ff4d4d}.b3-hurt{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;box-shadow:inset 0 0 90px 30px rgba(239,68,68,.75);transition:opacity .1s}.b3-aim[hidden]{display:none}
+.b3-guns{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 206px);display:flex;flex-direction:column;gap:5px;z-index:3}.b3-guns button{border:2px solid rgba(255,255,255,.35);background:rgba(15,20,40,.55);color:#fff;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;font-family:inherit;touch-action:none;transform:translateZ(0);word-break:keep-all}.b3-guns button.on{background:rgba(250,204,21,.9);color:#111;border-color:#fff}
 .b3-view{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 160px);border:2px solid rgba(255,255,255,.5);background:rgba(15,20,40,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:900;font-family:inherit;touch-action:none;transform:translateZ(0)}
 .b3-dash i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:92px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}
