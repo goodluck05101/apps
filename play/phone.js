@@ -20,7 +20,7 @@ const me = { id: makeId(), n: localStorage.getItem('cg_name') || '', c: +(localS
 
 let net = null, G = null, list = [], snap = {}, game = null, gameKey = '', joined = false;
 // 새 버전이 올라오면 게임 사이에 알아서 새로 고쳐요 (옛 화면 때문에 못 움직이는 일 막기)
-const APPV = '83';
+const APPV = '84';
 async function verCheck() { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (!game || ['lobby', 'end', 'bracket'].includes(game.ph))) location.reload(); } catch (e) {} }
 setInterval(verCheck, 45000); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && verCheck());
 
@@ -121,7 +121,7 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=36', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=37', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
   if (g.g === 'ship') return shipGame(g);
@@ -162,8 +162,9 @@ async function hide(g) {
 async function team3d(g, name, file, title) {
   const teams = g.teams || {}, t = teams[me.id] != null ? teams[me.id] : -1, key = name + ':' + g.round + (t < 0 ? ':w' : '');
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
-  await open(key, file, title, () => ({ ...base(key), team: t, teams, nt: g.nt || 2, pair: g.pair, kind: name, lv: g.lv, sp: g.sp, ko: g.ko, resume: g.ph === 'play' ? saved(key) : null,
+  await open(key, file, title, () => ({ ...base(key), team: t, teams, nt: g.nt || 2, pair: g.pair, kind: name, lv: g.lv, sp: g.sp, ko: g.ko, bench: (g.bench || []).includes(me.id), resume: g.ph === 'play' ? saved(key) : null,
     slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
+  if (G && G.setTeams && g.teams) G.setTeams(g.teams);
   if (!G || !G.play || G._ph === g.ph) return;
   G._ph = g.ph;
   if (g.ph === 'count') G.countdown(3000);

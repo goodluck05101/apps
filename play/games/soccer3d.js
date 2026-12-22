@@ -134,7 +134,7 @@ export function create(opt) {
   stadium(scene, SP, teamColor(pair[0]), teamColor(pair[1]));
   if (SP === 'base') { box(1.2, 0.1, 1.2, 0xffffff, BB_PL, 0.05, 0); box(2.4, 0.4, 2.4, 0xc08457, -(FX - 24), 0.2, 0); for (const [x, z] of [[BB_PL + 14, -10], [BB_PL + 28, 0], [BB_PL + 14, 10]]) box(1, 0.1, 1, 0xffffff, x, 0.05, z); }
   const ldRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.4, 32), new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); ldRing.rotation.x = -Math.PI / 2; ldRing.visible = false; scene.add(ldRing);
-  let ld = 0, bt = -1, bid = 0, bmN = -1, vn = 0, vs = -1, bs = [], nx = 0;
+  let lastNs = -2, ld = 0, bt = -1, bid = 0, bmN = -1, vn = 0, vs = -1, bs = [], nx = 0;
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BR, 20, 14), new THREE.MeshLambertMaterial({ map: ballTex(SP) }));
   if (SP === 'base') ball.scale.setScalar(0.5); if (SP === 'foot') ball.scale.set(1, 1, 1.6); if (SP === 'volley') ball.scale.setScalar(0.85);
   const bsh = new THREE.Mesh(new THREE.CircleGeometry(BR, 14), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
@@ -166,6 +166,10 @@ export function create(opt) {
   const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
 
   const C = controls(el, kick);
+  const actL = document.createElement('span'); actL.style.position = 'relative'; actL.style.zIndex = '1'; actL.textContent = C.act.textContent; C.act.textContent = ''; C.act.appendChild(actL);
+  for (const ev of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) C.act.addEventListener(ev, release);
+  const kup = (e) => { if (e.code === 'Space') release(); }; addEventListener('keyup', kup);
+  const chBar = document.createElement('i'); chBar.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(239,68,68,.75);border-radius:0 0 999px 999px;pointer-events:none'; C.act.appendChild(chBar);
   // 패스·스피드 버튼 (슛 버튼 위에 세로로)
   if (!document.getElementById('sc3css')) { const st = document.createElement('style'); st.id = 'sc3css'; st.textContent = `.sc3-b{position:absolute;right:calc(18px + (min(30vw,128px) - min(21vw,86px)) / 2);width:min(21vw,86px);height:min(21vw,86px);border-radius:50%;border:2px solid rgba(255,255,255,.5);color:#fff;font-size:min(5vw,20px);font-weight:900;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}.sc3-b.on{transform:scale(.94)}.sc3-pass{bottom:calc(env(safe-area-inset-bottom,0px) + 34px + min(30vw,128px));background:rgba(34,211,238,.55)}.sc3-run{bottom:calc(env(safe-area-inset-bottom,0px) + 46px + min(30vw,128px) + min(21vw,86px));background:rgba(52,211,153,.55)}.sc3-run i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.5)}.sc3-b span{position:relative}.sc3-run.go{background:rgba(52,211,153,.95);color:#062}@media (orientation:landscape) and (max-height:500px){.sc3-pass{right:calc(30px + min(30vw,128px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}.sc3-run{right:calc(30px + min(30vw,128px));bottom:calc(env(safe-area-inset-bottom,0px) + 34px + min(21vw,86px))}}.sc3-pass:not(.ready){opacity:.45}.sc3-pass.ready{box-shadow:0 0 0 3px #ffe14d,0 0 18px #ffe14d}`; document.head.appendChild(st); }
   const wrapEl = el.querySelector('.b3-wrap') || el;
@@ -175,8 +179,14 @@ export function create(opt) {
   const warnEl = document.createElement('div'); warnEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:5;border-radius:inherit;box-shadow:inset 0 0 0 6px #f97316,inset 0 0 36px rgba(249,115,22,.55);opacity:0;transition:opacity .08s'; wrapEl.appendChild(warnEl);
   // 패스 받을 친구: 내가 보는 쪽에 가까운 우리 팀 친구
   let tgt = null;
+  function allO() {   // 친구들 + 칠판이 움직이는 봇
+    const o = Object.assign({}, opt.others ? opt.others() : {}), bt2 = lastRaw && lastRaw.bots;
+    if (bt2) for (const id in bt2) { const q = bt2[id]; o[id] = ['봇 ' + (+id.split('~')[2] + 1), 0, { x: q[0], z: q[1], h: q[2] }]; }
+    for (const id in o) if (id !== '_b' && id !== opt.me.id && opt.teams[id] == null) delete o[id];   // 교체로 나간 친구는 안 보여요
+    return o;
+  }
   function pickTarget() {
-    const all = opt.others ? opt.others() : {}; let best = null, bs = 1e9;
+    const all = allO(); let best = null, bs = 1e9;
     for (const id in all) {
       if (id === opt.me.id || id === '_b' || opt.teams[id] !== team) continue; const d = (all[id] || [])[2]; if (!d || d.x == null) continue;
       const L = Math.hypot(d.x - P.x, d.z - P.z); if (L < 2) continue;
@@ -202,11 +212,20 @@ export function create(opt) {
     const k2 = Math.max(0, Object.keys(opt.teams).filter((x) => opt.teams[x] === team).sort().indexOf(opt.me.id)), q = BB_POS[k2 % BB_POS.length];
     P.x = q[0] + (k2 >= BB_POS.length ? 2 : 0); P.z = q[1]; P.h = -Math.PI / 2; sendT = 9;
   }
+  // 길게 누를수록 세게: 축구 슛, 농구 슛, 배구 스파이크 (손을 떼면 나가요)
+  let chT0 = 0;
+  const canCharge = () => mine && ph === 'play' && !over && P.cd <= 0 && (SP === 'soc' ? Math.hypot(shown.x - P.x, shown.z - P.z) <= 3.2 : SP === 'bask' ? own === opt.me.id : SP === 'volley' ? vs === side && vn === 2 : false);
+  function release() {
+    if (!chT0) return; const p = Math.max(0.2, Math.min(1, (performance.now() - chT0) / 900)); chT0 = 0;
+    if (!mine || ph !== 'play' || over) return;
+    P.cd = 0.4; P.kick = 0.3; vibrate(20 + p * 30); beep(300 + p * 500, 0.08, 'triangle', 0.05);
+    opt.ev && opt.ev(SP === 'soc' ? { kick: +P.h.toFixed(2), p: +p.toFixed(2) } : SP === 'bask' ? { shoot: 1, p: +p.toFixed(2) } : { hit: 1, p: +p.toFixed(2) });
+  }
   function kick() {   // 뺏기: 앞으로 몸을 날려요 (농구는 공을 들면 슛, 배구는 받기, 야구는 치기)
     if (!mine || ph !== 'play' || over || P.cd > 0) return;
-    if (SP === 'soc') { if (Math.hypot(shown.x - P.x, shown.z - P.z) > 3.2) return; P.cd = 0.35; P.kick = 0.3; beep(300, 0.08, 'triangle', 0.05); vibrate(20); opt.ev && opt.ev({ kick: +P.h.toFixed(2) }); return; }
+    if (canCharge()) { chT0 = performance.now(); beep(500, 0.04, 'sine', 0.03); return; }
+    if (SP === 'soc') return;
     if (SP === 'volley' || SP === 'base') { P.cd = 0.35; P.kick = 0.3; beep(520, 0.06, 'triangle', 0.04); vibrate(15); opt.ev && opt.ev(SP === 'volley' ? { hit: 1 } : { swing: 1 }); return; }
-    if (SP === 'bask' && own === opt.me.id) { P.cd = 0.5; P.kick = 0.3; beep(700, 0.08, 'triangle', 0.05); vibrate(20); opt.ev && opt.ev({ shoot: 1 }); return; }
     if (P.fall > 0 || own === opt.me.id) return;
     P.cd = 0.6; P.lunge = 0.22; P.kick = 0.3; beep(330, 0.06, 'square', 0.04); vibrate(15);
     if (Math.hypot(shown.x - P.x, shown.z - P.z) < RR + 3) opt.ev && opt.ev({ kick: +P.h.toFixed(2) });   // 가까우면 칠판이 판정해요 (넘어지지 않아요)
@@ -232,13 +251,13 @@ export function create(opt) {
       seenGoals = d.n;
     }
     if ('ld' in d) ld = d.ld || 0; if ('vn' in d) { vn = d.vn || 0; vs = d.vs; }
-    if ('ko' in d) ko = d.ko; if ('sv' in d && d.sv !== sv) { const was = sv; sv = d.sv; if (SP === 'volley' && (sv === opt.me.id || was === opt.me.id)) home(); }
+    if ('ko' in d) ko = d.ko; if (!mine && opt.bench && d.nsub != null && d.nsub !== lastNs) { lastNs = d.nsub; T.msg('교체 선수예요\n' + (d.nsub >= 0 ? `다음 교체까지 ${d.nsub}초 (점수가 나도 바뀌어요)` : '다음 교체 때 들어가요')); } if ('sv' in d && d.sv !== sv) { const was = sv; sv = d.sv; if (SP === 'volley' && (sv === opt.me.id || was === opt.me.id)) home(); }
     if (d.bs) bs = d.bs; if ('nx' in d) nx = d.nx;
     if ('bt' in d) { if (SP === 'base' && mine && d.bt !== bt && d.bt !== side) field(); const nb = d.bid || 0; if (SP === 'base' && mine && nb !== bid && nb === opt.me.id) { T.big('내 차례!', 'go'); T.msg('공이 홈 가까이 오면 치기를 눌러요'); setTimeout(() => !over && T.msg(''), 2500); vibrate(40); } bt = d.bt; bid = nb; }
     if (d.bmN != null && d.bmN !== bmN) { if (bmN >= 0 && d.bm) T.big(d.bm, /아웃|아깝|스트라이크|헛/.test(d.bm) ? 'out' : 'go'); bmN = d.bmN; }
     if (d.gg && !gg) { gg = 1; T.big('연장전', 'go'); T.msg('먼저 점수 내는 팀이 이겨요'); setTimeout(() => !over && T.msg(''), 2600); }
   }
-  if (!mine) T.msg('이번 판은 구경해요.');
+  if (!mine) T.msg(opt.bench ? '교체 선수예요\n다음 교체 때 들어가요' : '이번 판은 구경해요.');
   const camPos = new THREE.Vector3(P.x, 26, P.z + 18);
   S.run((now, dt) => {
     fromBoard(now);
@@ -270,14 +289,15 @@ export function create(opt) {
       if (rt >= b.t) { const e = Math.min(0.12, (rt - b.t) / 1000); gx = b.x + b.vx * e; gz = b.z + b.vz * e; gy = b.y; }
       else if (a !== b && rt > a.t) { const f = (rt - a.t) / (b.t - a.t); gx = a.x + (b.x - a.x) * f; gz = a.z + (b.z - a.z) * f; gy = a.y + (b.y - a.y) * f; }
       else { gx = b.x; gz = b.z; gy = b.y; }
-    } if (mine && own === opt.me.id && ph === 'play') { gx = P.x + Math.sin(P.h) * 0.8; gz = P.z + Math.cos(P.h) * 0.8; gy = 0.9; }   // 공은 내 손에 붙어요
+    } if (mine && own === opt.me.id && ph === 'play') { gx = P.x + Math.sin(P.h) * 0.8; gz = P.z + Math.cos(P.h) * 0.8; gy = SP === 'bask' ? Math.abs(Math.sin(now / 160)) * 1.1 : 0.9; }   // 공은 내 손에 붙어요
     shown.x += (gx - shown.x) * k; shown.z += (gz - shown.z) * k; shown.y += (gy - shown.y) * k;
     ball.position.set(shown.x, shown.y + BR, shown.z); ball.rotation.y += dt * 3;
     bsh.position.set(shown.x, 0.03, shown.z); pin.position.set(shown.x, shown.y + BR + 2.2 + Math.sin(now / 200) * 0.2, shown.z);
     const nearB = Math.hypot(shown.x - P.x, shown.z - P.z) < 3.2;
     C.act.classList.toggle('ready', SP === 'soc' ? canMove && nearB : SP === 'volley' ? !!ld && vs === side && Math.hypot(ld[0] - P.x, ld[1] - P.z) < 3.6 : SP === 'base' ? bid === opt.me.id : SP === 'bask' && own === opt.me.id ? true : canMove && own !== opt.me.id && Math.hypot(shown.x - P.x, shown.z - P.z) < RR);
-    if (SP === 'bask') C.act.textContent = own === opt.me.id ? '슛' : '뺏기';
-    if (SP === 'volley') C.act.textContent = vs === side ? ['리시브', '토스', '스파이크'][vn] || '받기' : '받기';
+    const lbl = SP === 'bask' ? (own === opt.me.id ? '슛' : '뺏기') : SP === 'volley' ? (vs === side ? ['리시브', '토스', '스파이크'][vn] || '받기' : '받기') : null;
+    if (lbl && actL.textContent !== lbl) actL.textContent = lbl;
+    if (chT0) { const pp = Math.min(1, (performance.now() - chT0) / 900); chBar.style.height = pp * 100 + '%'; chBar.style.background = pp > 0.85 ? 'rgba(239,68,68,.85)' : 'rgba(250,204,21,.75)'; if (!canCharge() && SP !== 'soc') { chT0 = 0; } } else if (chBar.style.height !== '0px') chBar.style.height = '0px';
     ldRing.visible = !!ld; if (ld) { ldRing.position.set(ld[0], 0.1, ld[1]); ldRing.scale.setScalar(1 + Math.sin(now / 120) * 0.08); }
     // 패스 방향 화살표: 공을 들고 있으면 받을 친구 쪽으로 보여요
     tgt = mine && ph === 'play' && (SP === 'soc' ? nearB : own === opt.me.id) ? pickTarget() : null;
@@ -289,11 +309,11 @@ export function create(opt) {
     tkA.visible = (SP === 'foot' || SP === 'bask') && mine && ph === 'play' && !over && own !== opt.me.id && P.fall <= 0;
     if (tkA.visible) { tkA.position.set(P.x + Math.sin(P.h) * 2, 0.12, P.z + Math.cos(P.h) * 2); tkA.rotation.y = P.h; tkM.color.set(inR ? 0xef4444 : 0xffffff); }
     let dz = false;
-    if (mine && ph === 'play' && !over && own === opt.me.id) { const all = opt.others ? opt.others() : {}; for (const id in all) { if (id === '_b' || id === opt.me.id) continue; const t2 = opt.teams[id]; if (t2 == null || t2 === team || !pair.includes(t2)) continue; const d = (all[id] || [])[2]; if (d && d.x != null && Math.hypot(d.x - P.x, d.z - P.z) < RR + 0.3) { dz = true; break; } } }
+    if (mine && ph === 'play' && !over && own === opt.me.id) { const all = allO(); for (const id in all) { if (id === '_b' || id === opt.me.id) continue; const t2 = opt.teams[id]; if (t2 == null || t2 === team || !pair.includes(t2)) continue; const d = (all[id] || [])[2]; if (d && d.x != null && Math.hypot(d.x - P.x, d.z - P.z) < RR + 0.3) { dz = true; break; } } }
     warnEl.style.opacity = dz ? (Math.sin(now / 70) > 0 ? '1' : '0.25') : '0';
     tRing.visible = !!inR; if (inR) { tRing.position.set(shown.x, 0.08, shown.z); tRing.scale.setScalar(1 + Math.sin(now / 90) * 0.12); }
     for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k2 = b.t / (b.big ? 1 : 0.6); b.m.scale.setScalar(1 + k2 * (b.big ? 12 : 6)); b.m.material.opacity = 0.95 * (1 - k2); if (k2 >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); } }
-    others.update(opt.others ? opt.others() : {}, opt.me.id, now, dt);
+    const cur = allO(); others.update(cur, opt.me.id, now, dt); for (const [id, o] of others.m) if (!(id in cur)) { scene.remove(o.g); others.m.delete(id); }
     // 카메라: 나와 공이 같이 보이게
     const fx = mine ? P.x * 0.65 + shown.x * 0.35 : shown.x, fz = mine ? P.z * 0.65 + shown.z * 0.35 : shown.z;
     camPos.lerp(new THREE.Vector3(fx, 26, fz + 18), Math.min(1, dt * 5)); cam.position.copy(camPos); if (shake > 0) { shake -= dt; cam.position.x += (Math.random() - 0.5) * shake * 2; cam.position.z += (Math.random() - 0.5) * shake * 2; } cam.lookAt(camPos.x, 0, camPos.z - 16);
@@ -303,7 +323,8 @@ export function create(opt) {
   });
   return {
     message: T.msg,
-    countdown(ms) { ph = 'count'; let n = Math.ceil(ms / 1000); const step = () => { if (ph !== 'count') return; T.big(String(n), ''); beep(600, 0.1); if (--n > 0) setTimeout(step, 1000); }; step(); if (mine) { T.msg(`${teamName(team)}이에요!\n` + { soc: `공을 발로 몰아 ${side === 0 ? '오른쪽' : '왼쪽'} 골대에 슛!`, foot: `공을 들고 ${side === 0 ? '오른쪽' : '왼쪽'} 끝 구역까지 달려요`, bask: `공을 잡으면 버튼이 슛으로 바뀌어요\n${side === 0 ? '오른쪽' : '왼쪽'} 골대 가까이서 슛!`, volley: '노란 고리에 서서 버튼!\n리시브, 토스, 스파이크로 넘겨요', base: '수비는 노란 고리로 달려가 공을 잡아요' }[SP]); setTimeout(() => ph === 'count' && T.msg(''), 2600); } },
+    setTeams(t) { opt.teams = t; },
+    countdown(ms) { ph = 'count'; let n = Math.ceil(ms / 1000); const step = () => { if (ph !== 'count') return; T.big(String(n), ''); beep(600, 0.1); if (--n > 0) setTimeout(step, 1000); }; step(); if (mine) { T.msg(`${teamName(team)}이에요!\n` + { soc: `공을 발로 몰아 ${side === 0 ? '오른쪽' : '왼쪽'} 골대에 슛!\n슛 버튼을 길게 누를수록 세게 차요`, foot: `공을 들고 ${side === 0 ? '오른쪽' : '왼쪽'} 끝 구역까지 달려요`, bask: `공을 잡으면 버튼이 슛으로 바뀌어요\n멀수록 길게 눌러 세게 던져요`, volley: '노란 고리에 서서 버튼!\n리시브, 토스, 스파이크로 넘겨요\n스파이크는 길게 누르면 세지만 너무 세면 아웃', base: '수비는 노란 고리로 달려가 공을 잡아요' }[SP]); setTimeout(() => ph === 'count' && T.msg(''), 2600); } },
     play(msLeft) { ph = 'play'; tEnd = performance.now() + Math.max(0, msLeft); T.big('시작!', 'go'); beep(900, 0.25); vibrate(60); if (mine) T.msg(''); },
     end(res) {
       over = true; if (!res) return T.msg('경기 끝!');
