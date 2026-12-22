@@ -1,11 +1,11 @@
 // 우리 반 3D 숨바꼭질 (팀전) — 한 팀은 숨고, 한 팀은 찾아요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
 import { PR, obstacles, spawn, push, blocked, teamColor, teamName, TEAMS } from './arena.js';
-import { PAL, nameTag, makeHero, buildWorld, injectCss, esc, polish, swing } from './br3d.js?v=13';
+import { PAL, nameTag, makeHero, buildWorld, injectCss, esc, polish, swing } from './br3d.js?v=14';
 import { beep, vibrate } from '../common.js';
 import { stick, tap, keyboard, aim, follow } from './input.js?v=1';
 
-export const SEE = 16, CATCH = 4, HSPEED = 10.5, SSPEED = 10.5, NEAR = 3.5;
+export const SEE = 16, CATCH = 4, HSPEED = 10.5, SSPEED = 11.6, NEAR = 3.5;
 // 숨는 방법 두 가지
 // 1) 변신: 바위·상자·덤불로 변해 섬 곳곳의 같은 물건 사이에 섞여요. 움직이면 풀려요. 단서: 가끔 살짝 들썩여요.
 // 2) 속에 숨기: 풀숲·텐트·통 속에 들어가면 바로 앞(3.5칸)까지 와야 보여요. 단서: 누가 있으면 가끔 흔들려요.

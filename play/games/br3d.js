@@ -174,7 +174,7 @@ export function create(opt) {
     <div class="b3-pad" id="b3pad"><div class="b3-knob" id="b3knob"></div></div>
     <button class="b3-fire" id="b3fire" aria-label="쏘기"><svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="b3-dash" id="b3dash" aria-label="빠르게 피하기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h9M2 12h11M4 17h9M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i id="b3dcd"></i></button>
-    <button class="b3-view" id="b3view">1인칭</button><div class="b3-guns" id="b3guns">${Object.entries(GUNS).map(([k, g]) => `<button data-g="${k}">${g.n}</button>`).join('')}</div>
+    <button class="b3-view" id="b3view">1인칭</button><div class="b3-gun" id="b3gun">권총</div><button class="b3-jump" id="b3jump" aria-label="점프"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 20V6M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="b3-aim" id="b3aim" hidden></div><div class="b3-hurt" id="b3hurt"></div>
     <button class="b3-spec" id="b3spec" hidden></button>
     ${(opt.heal || []).includes(opt.me.id) ? '<button class="b3-heal" id="b3heal" aria-label="치료"><b>✚</b><small>치료</small><i id="b3hcd"></i></button>' : ''}
@@ -201,20 +201,29 @@ export function create(opt) {
   const vmT = vmBox(0.13, 0.13, 0.13, new THREE.MeshBasicMaterial({ color: teamColor(Math.max(0, myTeam)) }), 0.36, -0.3, -1.58, 22);
   const flash = vmBox(0.34, 0.34, 0.05, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95 }), 0.36, -0.3, -1.7, 23); flash.rotation.z = 0.78;
   const GL = { p: [1, 1, 0x1a1d29], m: [1.3, 1.15, 0x2f3542], s: [1.5, 1.05, 0x5b3a1e], r: [0.8, 1.9, 0x23402e] };
-  let gun = GUNS[localStorage.getItem('cg_gun')] ? localStorage.getItem('cg_gun') : 'p', G = GUNS[gun], gunCd = 0;
-  const gunsE = el.querySelector('#b3guns');
+  let gun = 'p', G = GUNS.p, gunCd = 0;   // 처음엔 모두 권총, 바닥의 총을 밟으면 바꿔 들어요
+  const gunE = el.querySelector('#b3gun');
   function setGun(k) {
     gun = k; G = GUNS[k]; localStorage.setItem('cg_gun', k);
     const [t, l, c] = GL[k]; vmB.scale.set(t, t, l); vmB.position.z = -0.75 - 0.4 * l; vmB.material.color.setHex(c);
     vmT.position.z = -0.75 - 0.8 * l - 0.03; flash.position.z = vmT.position.z - 0.12; flash.scale.setScalar(k === 's' ? 1.6 : k === 'm' ? 0.8 : 1);
-    gunsE.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.g === k));
+    gunE.textContent = G.n;
   }
   setGun(gun);
-  gunsE.querySelectorAll('button').forEach((b) => tap(b, () => { if (b.dataset.g === gun || gunCd > 0) return; gunCd = 1; P.cd = Math.max(P.cd, 0.6); setGun(b.dataset.g); beep(500, 0.06); vibrate(10); }));
-
+  // 바닥 총: 섬 곳곳에 기관총·산탄총·저격총이 떠 있어요 (모두에게 같은 자리, 없어지지 않아요)
+  const PICK = [], GCOL = { m: 0x38bdf8, s: 0xf97316, r: 0xa855f7 };
+  for (let i = 0; i < 12; i++) {
+    const k = ['m', 's', 'r'][i % 3], a = i * 2.39996 + 0.5, d = R * (0.22 + 0.6 * ((i * 0.618) % 1));
+    let [x, z] = push(Math.cos(a) * d, Math.sin(a) * d, 2.2);
+    const g = new THREE.Group(), [t, l, c] = GL[k];
+    const gb = new THREE.Mesh(new THREE.BoxGeometry(0.35 * t, 0.4 * t, 1.6 * l), new THREE.MeshLambertMaterial({ color: c, emissive: GCOL[k], emissiveIntensity: 0.35 })); gb.position.y = 1.2; g.add(gb);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.6, 24), new THREE.MeshBasicMaterial({ color: GCOL[k], transparent: true, opacity: 0.85, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; g.add(ring);
+    const tag = nameTag(GUNS[k].n, '#' + new THREE.Color(GCOL[k]).getHexString()); tag.position.y = 2.6; g.add(tag);
+    g.position.set(x, 0, z); scene.add(g); PICK.push({ k, x, z, g, gb });
+  }
   // 나
   const sp = myTeam >= 0 ? spawn(myTeam, opt.nTeams, opt.slot) : { x: 0, z: 0, h: 0 };
-  const P = { x: sp.x, z: sp.z, h: sp.h, a: sp.h, hp: myTeam >= 0 ? HP : 0, kills: 0, shots: 0, cd: 0, dash: 0, dashCd: 0, hurt: 0, zoneT: 0, deadBy: '' };
+  const P = { x: sp.x, z: sp.z, h: sp.h, a: sp.h, hp: myTeam >= 0 ? HP : 0, kills: 0, shots: 0, cd: 0, dash: 0, dashCd: 0, hurt: 0, zoneT: 0, deadBy: '', y: 0, vy: 0, jumpCd: 0 };
   const R0 = opt.resume;   // 폰을 닫았다 다시 들어오면 하던 그대로
   if (R0 && R0.x != null && myTeam >= 0) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; P.hp = R0.hp != null ? R0.hp : HP; P.kills = R0.k || 0; P.shots = R0.s || 0; }
   const hero = makeHero(Math.max(0, myTeam)); if (myTeam >= 0) scene.add(hero);
@@ -287,8 +296,11 @@ export function create(opt) {
   const lookMove = (e) => { if (e.pointerId !== lookId) return; V -= (e.clientX - lookX) * 0.007; lookX = e.clientX; }; addEventListener('pointermove', lookMove);
   const lookUp = (e) => { if (e.pointerId === lookId) lookId = null; }; addEventListener('pointerup', lookUp); addEventListener('pointercancel', lookUp);
   if (healB) tap(healB, () => { if (phase !== 'fight' || P.hp <= 0 || healCd > 0 || over) return; healCd = 8; opt.ev && opt.ev({ heal: 1 }); puff(P.x, 1.2, P.z, 0x4ade80, 14); beep(880, 0.12, 'sine', 0.05); vibrate(20); });
-  const kb = keyboard((c) => { if (c === 'Space') { kFire = true; firing = true; } if (c === 'ShiftLeft' || c === 'KeyE') doDash(); }, (c) => { if (c === 'Space') { kFire = false; firing = tFire; } });
+  const kb = keyboard((c) => { if (c === 'Space') { kFire = true; firing = true; } if (c === 'ShiftLeft' || c === 'KeyE') doDash(); if (c === 'KeyJ' || c === 'KeyQ') doJump(); }, (c) => { if (c === 'Space') { kFire = false; firing = tFire; } });
   const keys = kb.keys; ins.push(kb);
+  const jumpB = el.querySelector('#b3jump');
+  function doJump() { if (phase !== 'fight' || P.hp <= 0 || P.y > 0.01 || P.jumpCd > 0) return; P.vy = 9.5; P.jumpCd = 0.9; beep(600, 0.06, 'triangle', 0.04); vibrate(10); }
+  tap(jumpB, doJump);
   function doDash() { if (phase !== 'fight' || P.hp <= 0 || P.dashCd > 0) return; P.dash = 0.22; P.dashCd = 3; beep(420, 0.1, 'sawtooth', 0.05); vibrate(20); }
 
   function resize() {
@@ -372,8 +384,11 @@ export function create(opt) {
         const d = Math.hypot(P.x, P.z); if (d > R - 2) { P.x *= (R - 2) / d; P.z *= (R - 2) / d; }
       }
     }
-    P.dash -= dt; P.dashCd -= dt; P.hurt -= dt; healCd -= dt;
-    hero.position.set(P.x, 0, P.z);
+    P.dash -= dt; P.dashCd -= dt; P.hurt -= dt; healCd -= dt; P.jumpCd -= dt;
+    if (P.y > 0 || P.vy > 0) { P.y += P.vy * dt; P.vy -= 26 * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; } }
+    for (const q of PICK) { q.gb.rotation.y += dt * 1.6; q.gb.position.y = 1.2 + Math.sin(now / 300 + q.x) * 0.2;
+      if (alive && phase === 'fight' && gunCd <= 0 && q.k !== gun && Math.hypot(q.x - P.x, q.z - P.z) < 2) { gunCd = 1.5; P.cd = Math.max(P.cd, 0.4); setGun(q.k); bigText(G.n + '!', 'go'); beep(900, 0.08, 'triangle', 0.05); vibrate(25); puff(q.x, 1.2, q.z, GCOL[q.k], 10); } }
+    hero.position.set(P.x, P.y, P.z);
     let dh = (firing ? P.a : P.h) - hero.rotation.y; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
     hero.rotation.y += dh * Math.min(1, dt * 14);
     walkAnim(hero, moving ? now / 90 : 0, moving);
@@ -391,7 +406,7 @@ export function create(opt) {
       const team = opt.teams[id] != null ? opt.teams[id] : -1;
       if (team < 0) continue;
       const o = ghost(id, n, team);
-      aim(o, d.x, d.z, now); o.th = d.h || 0; o.seen = now;
+      aim(o, d.x, d.z, now); o.th = d.h || 0; o.seen = now; o.ty = d.y || 0;
       if (o.fresh) { o.x = d.x; o.z = d.z; o.h = o.th; o.fresh = false; o.shots = d.s || 0; }
       if (d.hp != null && d.hp !== o.hp) {
         if (d.hp < o.hp && d.hp > 0) puff(o.x, 1.6, o.z, 0xffffff, 3);
@@ -406,7 +421,7 @@ export function create(opt) {
       if (now - o.seen > 6000) { scene.remove(o.g); ghosts.delete(id); continue; }
       const sp = follow(o, dt), k = Math.min(1, dt * 10);
       let d = o.th - o.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.h += d * k;
-      o.g.position.set(o.x, 0, o.z); o.g.rotation.y = o.h;
+      o.yy = (o.yy || 0) + ((o.ty || 0) - (o.yy || 0)) * Math.min(1, dt * 12); o.g.position.set(o.x, o.yy, o.z); o.g.rotation.y = o.h;
       const mv = sp > 1.5 && o.hp > 0; o.walk = mv ? now / 90 : 0; walkAnim(o.g, o.walk, mv);
       const b = o.g.userData.body;
       ghostify(o.g, o.hp <= 0); o.bar.visible = o.hp > 0;
@@ -422,10 +437,10 @@ export function create(opt) {
       if (bt <= 1) { gone = true; const hx = ox + (b.x - ox) * bt, hz = oz + (b.z - oz) * bt; puff(hx, 1.3, hz, 0xcccccc, 3); }
       else if (b.mine) {
         for (const [id, o] of ghosts) {
-          if (o.team === myTeam || o.hp <= 0) continue;
+          if (o.team === myTeam || o.hp <= 0 || (o.yy || 0) > 1.1) continue;   // 점프로 높이 뜨면 총알이 지나가요
           if (segDist(ox, oz, b.x, b.z, o.x, o.z) < 1.15) { gone = true; puff(o.x, 1.6, o.z, teamColor(myTeam), 5); opt.ev && opt.ev({ hit: id, w: gun }); beep(1300, 0.05, 'triangle', 0.05); vibrate(15); aimE.classList.add('hit'); clearTimeout(hitT); hitT = setTimeout(() => aimE.classList.remove('hit'), 200); break; }
         }
-      } else if (alive && b.team !== myTeam && segDist(ox, oz, b.x, b.z, P.x, P.z) < 1.15) { gone = true; puff(P.x, 1.6, P.z, 0xffffff, 3); }
+      } else if (alive && b.team !== myTeam && P.y < 1.1 && segDist(ox, oz, b.x, b.z, P.x, P.z) < 1.15) { gone = true; puff(P.x, 1.6, P.z, 0xffffff, 3); }
       if (gone) { scene.remove(b.m); bullets.splice(i, 1); continue; }
       b.m.position.set(b.x, 1.3, b.z);
     }
@@ -454,7 +469,7 @@ export function create(opt) {
     if (first) { const bob = moving ? Math.sin(now / 110) : 0; vm.position.set(bob * 0.03, Math.abs(bob) * 0.03 - rec * 0.02, rec * 0.14); vm.rotation.x = rec * 0.18; flash.visible = rec > 0.6; }
     rec = Math.max(0, rec - dt * 7); hurtE.style.opacity = P.hurt > 0 ? Math.min(1, P.hurt * 4) : 0;
     if (first) {
-      cam.position.set(P.x, 1.7, P.z); camPos.set(P.x, 27, P.z + 19);
+      cam.position.set(P.x, 1.7 + P.y, P.z); camPos.set(P.x, 27, P.z + 19);
       if (P.hurt > 0) cam.position.x += (Math.random() - 0.5) * 0.15;
       cam.lookAt(P.x + Math.sin(V) * 10, 1.5, P.z + Math.cos(V) * 10);
     } else {
@@ -472,7 +487,7 @@ export function create(opt) {
     const gap = alive ? 0.1 : 0.25;   // 유령도 움직이는 게 보이게
     if (sendT > gap && phase !== 'wait' && myTeam >= 0) {
       sendT = 0;
-      opt.send && opt.send({ x: +P.x.toFixed(1), z: +P.z.toFixed(1), h: +P.h.toFixed(2), a: +P.a.toFixed(2), s: P.shots, w: gun, hp: Math.max(0, Math.round(P.hp)), k: P.kills, q: fps });
+      opt.send && opt.send({ x: +P.x.toFixed(1), z: +P.z.toFixed(1), h: +P.h.toFixed(2), a: +P.a.toFixed(2), s: P.shots, w: gun, y: +P.y.toFixed(1), hp: Math.max(0, Math.round(P.hp)), k: P.kills, q: fps });
     }
   }
 
@@ -590,7 +605,7 @@ export function injectCss() {
 .b3-heal{position:absolute;right:calc(min(30vw,128px) + 26px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(22,163,74,.7);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:none;transform:translateZ(0);line-height:1}.b3-heal b{font-size:26px}.b3-heal small{font-size:11px;font-weight:800}.b3-heal i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-spec{position:absolute;left:50%;transform:translateX(-50%) translateZ(0);bottom:calc(env(safe-area-inset-bottom,0px) + 200px);border:2px solid rgba(255,255,255,.6);background:rgba(15,20,40,.7);color:#fff;border-radius:999px;padding:10px 18px;font-size:17px;font-weight:900;font-family:inherit;touch-action:none;max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3-spec[hidden],.b3-view[hidden]{display:none}
 .b3-aim{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);pointer-events:none;z-index:3}.b3-aim::before,.b3-aim::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}.b3-aim::before{left:50%;top:-9px;bottom:-9px;width:2.5px;margin-left:-1.25px}.b3-aim::after{top:50%;left:-9px;right:-9px;height:2.5px;margin-top:-1.25px}.b3-aim.sm{transform:scale(.7)}.b3-aim.hit{border-color:#ff4d4d;transform:scale(1.35) rotate(45deg)}.b3-aim.hit::before,.b3-aim.hit::after{background:#ff4d4d}.b3-hurt{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;box-shadow:inset 0 0 90px 30px rgba(239,68,68,.75);transition:opacity .1s}.b3-aim[hidden]{display:none}
-.b3-guns{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 206px);display:flex;flex-direction:column;gap:5px;z-index:3}.b3-guns button{border:2px solid rgba(255,255,255,.35);background:rgba(15,20,40,.55);color:#fff;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;font-family:inherit;touch-action:none;transform:translateZ(0);word-break:keep-all}.b3-guns button.on{background:rgba(250,204,21,.9);color:#111;border-color:#fff}
+.b3-gun{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 206px);background:rgba(250,204,21,.9);color:#111;border-radius:12px;padding:6px 12px;font-size:14px;font-weight:900;pointer-events:none;z-index:3}.b3-jump{position:absolute;right:calc(min(30vw,128px) + 98px);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(250,204,21,.5);color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none;transform:translateZ(0)}
 .b3-view{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 160px);border:2px solid rgba(255,255,255,.5);background:rgba(15,20,40,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;font-weight:900;font-family:inherit;touch-action:none;transform:translateZ(0)}
 .b3-dash i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(0,0,0,.55)}
 .b3-big{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:92px;font-weight:900;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 30px rgba(124,92,255,.8);pointer-events:none;opacity:0}

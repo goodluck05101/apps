@@ -20,7 +20,7 @@ const me = { id: makeId(), n: localStorage.getItem('cg_name') || '', c: +(localS
 
 let net = null, G = null, list = [], snap = {}, game = null, gameKey = '', joined = false;
 // 새 버전이 올라오면 게임 사이에 알아서 새로 고쳐요 (옛 화면 때문에 못 움직이는 일 막기)
-const APPV = '81';
+const APPV = '82';
 async function verCheck() { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (!game || ['lobby', 'end', 'bracket'].includes(game.ph))) location.reload(); } catch (e) {} }
 setInterval(verCheck, 45000); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && verCheck());
 
@@ -121,11 +121,11 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=35', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=36', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
   if (g.g === 'ship') return shipGame(g);
-  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=17', '우리 반 땅따먹기');
+  if (g.g === 'paint3d') return team3d(g, 'paint3d', './games/paint3d.js?v=18', '우리 반 땅따먹기');
   // 모르는 게임이면 폰에 옛 화면이 남아 있는 거라 한 번 새로 불러요
   if (!sessionStorage.getItem('cg_rl')) { sessionStorage.setItem('cg_rl', '1'); location.reload(); }
 }
@@ -149,7 +149,7 @@ async function hide(g) {
   const key = 'hide3d:' + g.round;
   if (g.ph === 'end') { if (G && G.end) G.end(g.res); else waitInfo(); return; }
   const teams = g.teams || {}, t = teams[me.id], role = t == null ? 'watch' : t === g.hideTeam ? 'hide' : 'seek';
-  await open(key, './games/hide3d.js?v=17', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
+  await open(key, './games/hide3d.js?v=18', '우리 반 숨바꼭질', () => ({ ...base(key), role, hideTeam: g.hideTeam, seekTeam: 1 - g.hideTeam, teams, caught: (g.caught || []).includes(me.id), resume: g.ph !== 'count' ? saved(key) : null,
     slot: Math.max(0, Object.keys(teams).filter((id) => teams[id] === t).indexOf(me.id)) }));
   if (!G || !G.setPhase || G._ph === g.ph) return;
   G._ph = g.ph;
@@ -201,7 +201,7 @@ async function br(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 배틀로얄 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 배틀로얄';
-    const mod = await import('./games/br3d.js?v=13');
+    const mod = await import('./games/br3d.js?v=14');
     if (gameKey !== key) return;
     view.innerHTML = '';
     const teams = g.teams || {}, team = teams[me.id] != null ? teams[me.id] : -1;
@@ -229,7 +229,7 @@ async function race(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 레이싱 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 3D 레이싱';
-    const mod = await import('./games/race3d.js?v=18');
+    const mod = await import('./games/race3d.js?v=19');
     if (gameKey !== key) return;
     view.innerHTML = '';
     G = mod.create({
@@ -250,7 +250,7 @@ function resultsText(res) {
 
 function startSolo() {
   stopGame();
-  import('./games/race3d.js?v=18').then((mod) => {
+  import('./games/race3d.js?v=19').then((mod) => {
     view.innerHTML = '';
     $('#ttl').textContent = '혼자 연습하기';
     G = mod.create({ el: gameEl, me, laps: 2, order: [me.id, 'bot1', 'bot2', 'bot3'], theme: theme3(), solo: true, ev: (d) => { if (d.fin) setTimeout(() => G && G.message('도착! ' + fmtTime(d.fin) + '\n나가기를 누르면 다시 해요.'), 1200); } });
