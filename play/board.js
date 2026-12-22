@@ -44,6 +44,7 @@ function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[
 let seat = {}, seatN = +(localStorage.getItem('cg_seatn') || 6), drg = 0;   // 모둠 정하기(이 방에서만)
 let twMode = +(localStorage.getItem('cg_twm') || 0), twNt = Math.max(4, +(localStorage.getItem('cg_twnt') || 6));
 let mfTalk = +(localStorage.getItem('cg_mft2') || 60), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
+let bSp = localStorage.getItem('cg_bsp') || 'bask';
 let rcTeam = +(localStorage.getItem('cg_rct') || 0), rcKeep = null, rcCourse = +(localStorage.getItem('cg_rcc') || 0);
 let sh = null, shKeep = null, shNt = +(localStorage.getItem('cg_snt') || 2);
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
@@ -782,7 +783,6 @@ function scLate() {   // 경기 중에 늦게 들어오거나 다시 들어온 �
   setG({ ...game, teams: mt });
 }
 const SP_NAME = { foot: '3D 미식축구', bask: '3D 농구', volley: '3D 배구', base: '3D 야구' };
-let bSp = localStorage.getItem('cg_bsp') || 'bask';
 function startSc(sp = 'foot') {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
   const teams = keepTeams(scKeep && scKeep.teams, 2);
