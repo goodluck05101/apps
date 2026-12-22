@@ -24,7 +24,10 @@ export function create(opt) {
   const wallM = new THREE.MeshLambertMaterial({ color: p.crate });
   for (const s of [-1, 1]) { const a = new THREE.Mesh(new THREE.BoxGeometry(PS * 2 + 1, 1, 0.5), wallM); a.position.set(0, 0.5, s * (PS + 0.25)); const b = a.clone(); b.rotation.y = Math.PI / 2; b.position.set(s * (PS + 0.25), 0.5, 0); scene.add(a, b); }
   const grid = new Uint8Array(PG * PG), mineAt = new Map();
-  function drawCell(i) { const x = (i % PG) * PX, y = Math.floor(i / PG) * PX, v = grid[i]; g2.fillStyle = v ? teamColor(v - 1) : ((i % PG + Math.floor(i / PG)) % 2 ? base : lite); g2.fillRect(x, y, PX, PX); if (v) { g2.fillStyle = 'rgba(255,255,255,.18)'; g2.fillRect(x, y, PX, 2); } }
+  // 칸 없이 부드럽게: 작은 그림(한 칸 = 1점)을 크게 늘려 물감처럼 번져 보여요
+  const sm = document.createElement('canvas'); sm.width = sm.height = PG; const gs = sm.getContext('2d');
+  function drawCell(i) { gs.fillStyle = grid[i] ? teamColor(grid[i] - 1) : base; gs.fillRect(i % PG, Math.floor(i / PG), 1, 1); }
+  function blit() { g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high'; g2.drawImage(sm, 0, 0, cv.width, cv.height); }
   for (let i = 0; i < grid.length; i++) drawCell(i);
   let texDirty = true;
   function paint(i, v, me) { if (grid[i] === v) return; grid[i] = v; drawCell(i); texDirty = true; if (me) mineAt.set(i, performance.now()); }
@@ -71,7 +74,7 @@ export function create(opt) {
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14)); walk(hero, moving ? now / 85 : 0, moving);
     others.update(opt.others ? opt.others() : {}, opt.me.id, now, dt, (id, o) => { if (ph === 'play') paint(cellOf(o.x, o.z), o.t + 1); });
     for (let i = splats.length - 1; i >= 0; i--) { const [m, t0] = splats[i], k = (now - t0) / 600; if (k > 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); splats.splice(i, 1); continue; } m.scale.setScalar(1 + k * 2.4); m.material.opacity = 0.9 * (1 - k); }
-    if (texDirty) { tex.needsUpdate = true; texDirty = false; }
+    if (texDirty) { blit(); tex.needsUpdate = true; texDirty = false; }
     camPos.lerp(new THREE.Vector3(P.x, 25, P.z + 17), Math.min(1, dt * 6)); cam.position.copy(camPos); cam.lookAt(camPos.x, 0, camPos.z - 15.5);
     if (now - hudT > 300) {
       hudT = now; const cnt = new Array(nt).fill(0); for (const v of grid) if (v) cnt[v - 1]++;

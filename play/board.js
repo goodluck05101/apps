@@ -1027,7 +1027,9 @@ function ptView() {
     const W = cv.width, H = cv.height, cs = Math.floor(Math.min(W - 30 * dpr, H - 30 * dpr) / PG), ox = (W - cs * PG) / 2, oy = (H - cs * PG) / 2;
     const css = getComputedStyle(document.documentElement);
     g.clearRect(0, 0, W, H);
-    for (let i = 0; i < pt.grid.length; i++) { const v = pt.grid[i]; g.fillStyle = v ? teamColor(v - 1) : css.getPropertyValue('--line'); g.fillRect(ox + (i % PG) * cs, oy + Math.floor(i / PG) * cs, cs - 1, cs - 1); }
+    if (!pt.sm) { pt.sm = document.createElement('canvas'); pt.sm.width = pt.sm.height = PG; }   // 칸 없이 부드럽게
+    const gs = pt.sm.getContext('2d'); for (let i = 0; i < pt.grid.length; i++) { const v = pt.grid[i]; gs.fillStyle = v ? teamColor(v - 1) : css.getPropertyValue('--line'); gs.fillRect(i % PG, Math.floor(i / PG), 1, 1); }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(pt.sm, ox, oy, cs * PG, cs * PG);
     g.font = `800 ${13 * dpr}px "Noto Sans KR",sans-serif`; g.textAlign = 'center';
     for (const id in pt.teams) {
       const d = scPos(id); if (!d) continue;
