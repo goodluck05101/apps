@@ -1,10 +1,15 @@
 // 우리 반 3D 레이싱 — 폰에서 내 차를 몰아요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
-import { track, nearest, HALF, WALL, N, PADS, setCourse } from './track.js?v=2';
+import { track, nearest, HALF, WALL, N, PADS, setCourse } from './track.js?v=3';
 import { carColor, beep, vibrate, fmtTime } from '../common.js';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
 import { polish } from './br3d.js?v=11';
 const BOXES = [90, 350, 600], BACKV = -14;
+const THEME = [   // 숲속 마을 · 바닷가 · 눈 덮인 산
+  { deco: 'village', ground: 0x5cbf4a, leaf: 0x3fae4a, trunk: 0x7a4f2c },
+  { deco: 'beach', ground: 0xf0d9a0, leaf: 0x34c25a, trunk: 0x9a6a3a, fog: 0xd9f0ff },
+  { deco: 'snow', ground: 0xf4f8ff, leaf: 0x2f7a4a, trunk: 0x5a3a22, fog: 0xeef4fb, bot: 0xeef4fb, top: 0x9cc8f5, road: '#4a4f57' },
+];
 
 const MAXV = 40, OFFV = 17, BOOSTV = 52, ACC = 26, TURN = 2.1, PTURN = 1.6;
 
@@ -26,7 +31,7 @@ function roadTex(p) {
   // 거친 바닥 느낌
   for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.04})`; g.fillRect(Math.random() * 128, Math.random() * 256, 2, 2); }
   g.fillStyle = p.edge; g.fillRect(4, 0, 5, 256); g.fillRect(119, 0, 5, 256);
-  g.fillStyle = p.line; g.fillRect(61, 0, 6, 128);
+  g.fillStyle = p.line; if (p.lanes) { g.fillRect(41, 0, 4, 110); g.fillRect(83, 0, 4, 110); } else g.fillRect(61, 0, 6, 128);   // 일반 도로: 차선 3개, 점선
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -189,6 +194,19 @@ function buildWorld(scene, p) {
     return new THREE.Mesh(g, isNeon ? new THREE.MeshBasicMaterial({ color: p.wall, transparent: true, opacity: 0.55, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ color: p.wall, side: THREE.DoubleSide }));
   };
   scene.add(wallM(WALL + 0.3)); scene.add(wallM(-WALL - 0.3));
+  if (p.rail) {   // 가드레일 기둥과 가로등
+    const m4 = new THREE.Matrix4(), posts = [], lamps = [];
+    for (let i = 0; i < N; i += 6) for (const s of [1, -1]) posts.push([T.x[i] - T.tz[i] * (WALL + 0.3) * s, T.z[i] + T.tx[i] * (WALL + 0.3) * s]);
+    for (let i = 0; i < N; i += 30) { const s = (i / 30) % 2 ? 1 : -1; lamps.push([T.x[i] - T.tz[i] * (WALL + 1.2) * s, T.z[i] + T.tx[i] * (WALL + 1.2) * s, -T.tz[i] * s, T.tx[i] * s]); }
+    const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 1.3, 0.3), new THREE.MeshLambertMaterial({ color: 0x6b7280 }), posts.length);
+    posts.forEach(([x, z], i) => { m4.makeTranslation(x, 0.65, z); pm.setMatrixAt(i, m4); }); scene.add(pm);
+    const lp = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.22, 8, 6), new THREE.MeshLambertMaterial({ color: 0x4b5563 }), lamps.length);
+    const la = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.35, 0.6), new THREE.MeshBasicMaterial({ color: 0xfff7cc }), lamps.length);
+    lamps.forEach(([x, z, nx, nz], i) => { m4.makeTranslation(x, 4, z); lp.setMatrixAt(i, m4); m4.makeTranslation(x - nx * 2.2, 8, z - nz * 2.2); la.setMatrixAt(i, m4); });
+    const arm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.15, 1), new THREE.MeshLambertMaterial({ color: 0x4b5563 }), lamps.length);
+    lamps.forEach(([x, z, nx, nz], i) => { m4.lookAt(new THREE.Vector3(0, 0, 0), new THREE.Vector3(nx, 0, nz), new THREE.Vector3(0, 1, 0)); m4.scale(new THREE.Vector3(1, 1, 2.4)); m4.setPosition(x - nx * 1.1, 8, z - nz * 1.1); arm.setMatrixAt(i, m4); });
+    scene.add(lp, la, arm);
+  }
 
   // 출발선
   const st = new THREE.Mesh(new THREE.PlaneGeometry(HALF * 2, 3), new THREE.MeshBasicMaterial({ map: checkerTex() }));
@@ -226,7 +244,36 @@ function buildWorld(scene, p) {
     m4.makeScale(s, s, s).setPosition(x, 1 * s, z); trunk.setMatrixAt(i, m4);
   });
   scene.add(cone, trunk);
+  deco(scene, p, T, spots, r);
   return T;
+}
+// 코스마다 꾸미기: 블록 집 · 야자수와 파라솔 · 눈사람과 설산
+function deco(scene, p, T, spots, r) {
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  const inst = (geo, mat, list, fn) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((s, i) => fn(m, s, i)); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(m); return m; };
+  const put = (m, i, x, y, z, sx, sy, sz, ry = 0) => { q.setFromAxisAngle(v.set(0, 1, 0), ry); m4.compose(v.set(x, y, z), q, sc.set(sx, sy, sz)); m.setMatrixAt(i, m4); };
+  const few = spots.slice(0, 40), [x0, x1, z0, z1] = T.box;
+  if (p.deco === 'village') {
+    const walls = [0xfef3c7, 0xfde68a, 0xbfdbfe, 0xfecaca, 0xe9d5ff], roofs = [0xdc2626, 0x2563eb, 0x16a34a, 0x7c3aed, 0xea580c];
+    inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), few, (m, [x, z, s], i) => { const w = 6 + s * 3; put(m, i, x, w * 0.4, z, w, w * 0.8, w, i); m.setColorAt(i, col.set(walls[i % 5])); });
+    inst(new THREE.ConeGeometry(0.75, 1, 4), new THREE.MeshLambertMaterial(), few, (m, [x, z, s], i) => { const w = 6 + s * 3; put(m, i, x, w * 0.8 + w * 0.3, z, w, w * 0.6, w, i + Math.PI / 4); m.setColorAt(i, col.set(roofs[i % 5])); });
+  } else if (p.deco === 'beach') {
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(2000, 800), new THREE.MeshLambertMaterial({ color: 0x2f9be8 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(0, 0.03, z0 - 60 - 400); scene.add(sea);
+    inst(new THREE.CylinderGeometry(0.35, 0.5, 1, 6), new THREE.MeshLambertMaterial({ color: p.trunk }), few, (m, [x, z, s], i) => put(m, i, x, 5 * s, z, s, 10 * s, s));
+    inst(new THREE.ConeGeometry(4, 1.4, 6), new THREE.MeshLambertMaterial({ color: p.leaf }), few, (m, [x, z, s], i) => put(m, i, x, 10 * s, z, s, s, s, i));
+    const um = spots.slice(40, 70), uc = [0xef4444, 0xfacc15, 0x3b82f6, 0xec4899];
+    inst(new THREE.ConeGeometry(3, 1.2, 8), new THREE.MeshLambertMaterial(), um, (m, [x, z], i) => { put(m, i, x, 3.6, z, 1, 1, 1); m.setColorAt(i, col.set(uc[i % 4])); });
+    inst(new THREE.CylinderGeometry(0.12, 0.12, 3.6, 5), new THREE.MeshLambertMaterial({ color: 0xffffff }), um, (m, [x, z], i) => put(m, i, x, 1.8, z, 1, 1, 1));
+  } else if (p.deco === 'snow') {
+    inst(new THREE.ConeGeometry(1.6, 2.6, 7), new THREE.MeshLambertMaterial({ color: 0xffffff }), spots, (m, [x, z, s], i) => put(m, i, x, 7.4 * s, z, s, s, s));
+    const sm = spots.slice(0, 24);
+    inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), [...sm, ...sm], (m, [x, z], i) => { const top = i >= sm.length, w = top ? 1.6 : 2.4; put(m, i, x + 3, top ? 3.2 : 1.2, z + 3, w, w, w, i); });
+    inst(new THREE.BoxGeometry(0.25, 0.25, 0.9), new THREE.MeshLambertMaterial({ color: 0xf97316 }), sm, (m, [x, z], i) => put(m, i, x + 3, 3.2, z + 3.9, 1, 1, 1));
+    const mt = Array.from({ length: 14 }, (_, i) => i), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    inst(new THREE.ConeGeometry(1, 1, 5), new THREE.MeshLambertMaterial({ color: 0x9fb4cc, flatShading: true }), mt, (m, i) => { const a = (i / 14) * Math.PI * 2, d = 520 + (i % 3) * 60, h = 120 + (i % 4) * 40; put(m, i, cx + Math.cos(a) * d, h / 2, cz + Math.sin(a) * d, 110, h, 110, i); });
+    inst(new THREE.ConeGeometry(1, 1, 5), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), mt, (m, i) => { const a = (i / 14) * Math.PI * 2, d = 520 + (i % 3) * 60, h = 120 + (i % 4) * 40; put(m, i, cx + Math.cos(a) * d, h * 0.82, cz + Math.sin(a) * d, 40, h * 0.36, 40, i); });
+  }
 }
 
 // ───────────── 게임 ─────────────
@@ -262,7 +309,7 @@ export function create(opt) {
   renderer.setPixelRatio(pr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
-  const p = PAL.minimal;   // 밝은 낮 세상
+  const p = { ...PAL.minimal, road: '#3b3f46', line: '#f8fafc', edge: '#f8fafc', lanes: 1, curbA: 0xb8bec6, curbB: 0x9aa1aa, wall: 0xc7ced8, rail: 1, ...THEME[opt.course] || THEME[0] };   // 코스마다 다른 밝은 세상
   buildWorld(scene, p);
   const cam = new THREE.PerspectiveCamera(70, 1, 0.5, 1200);
   polish(renderer, scene, 50);

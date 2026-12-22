@@ -1,7 +1,7 @@
 // 칠판: QR로 반 친구들 모으기 → 게임 시작 → 순위·지도 → 결과
 import { Net } from './net.js?v=4';
 import { $, esc, carSvg, carColor, themeDots, theme, setTheme, beep, fmtTime } from './common.js';
-import { track, N, setCourse, COURSES } from './games/track.js?v=2';
+import { track, N, setCourse, COURSES } from './games/track.js?v=3';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=5';

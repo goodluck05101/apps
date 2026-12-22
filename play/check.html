@@ -13,7 +13,7 @@ iframe{flex:1;border:0;background:#000}
 <div id="wrap"><iframe id="bf"></iframe><script>document.getElementById("bf").src = "board.html?v=" + Date.now();</script><div id="log"><b>연결 점검 (가짜 친구 5명)</b></div></div>
 <script type="module">
 import { Net } from './net.js?v=chk';
-import { track } from './games/track.js?v=2';
+import { track } from './games/track.js?v=3';
 import { spawn, push } from './games/arena.js';
 import { socSpawn, socClamp, paintSpawn, paintClamp, FX } from './games/fields.js?v=4';
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' ' + t; if (c) d.className = c; const L = document.getElementById('log'); L.appendChild(d); L.scrollTop = 1e9; };
