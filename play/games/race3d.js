@@ -276,7 +276,7 @@ export function create(opt) {
   car.lap = 0; car.started = false;
   // 폰을 닫았다 다시 들어오면 하던 자리에서 이어요
   const R0 = opt.resume;
-  if (R0 && R0.x != null) { car.x = R0.x; car.z = R0.z; car.h = R0.h || car.h; car.i = R0.i || car.i; car.lap = R0.l || 0; car.started = car.lap > 0; car.fin = R0.f || 0; }
+  if (R0 && R0.x != null) { car.x = R0.x; car.z = R0.z; car.h = R0.h || car.h; car.i = R0.i || car.i; car.lap = R0.l || 0; car.started = car.lap > 0; car.mid = true; car.fin = R0.f || 0; }
   const me = makeCar(opt.me.c); scene.add(me);
   const meFx = carFx(me), bursts = [];
   function burst(x, z, c, big) { const m = new THREE.Mesh(fxMats().ring, fxMats().add(c, 0.95)); m.material.side = THREE.DoubleSide; m.rotation.x = -Math.PI / 2; m.position.set(x, 0.3, z); scene.add(m); bursts.push({ m, t: 0, big }); }
@@ -294,7 +294,7 @@ export function create(opt) {
   const ITN = { boost: '부스터', zap: '번개', shield: '방패', ink: '먹물', rocket: '로켓' };
   function pickItem() {   // 뒤에 있을수록 센 아이템이 잘 나와요
     const back = car.tot > 1 ? (car.pl - 1) / (car.tot - 1) : 0.5;
-    const w = { boost: 3, zap: 1 + back * 2, shield: 3 - back * 2, ink: 2, rocket: back > 0.5 ? back * 3 : 0 };
+    const w = { boost: 3, zap: back > 0.6 ? 0.6 : 0.2, shield: 3 - back * 2, ink: 2, rocket: back > 0.5 ? back * 3 : 0 };
     let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0);
     for (const k in w) { r -= w[k]; if (r <= 0) return k; } return 'boost';
   }
@@ -387,8 +387,9 @@ export function create(opt) {
     if (b.lap > opt.laps && !b.fin) b.fin = raceMs;
   }
   function lapCheck(c, ni) {
-    if (c.i > N * 0.85 && ni < N * 0.15) { c.lap++; c.started = true; return 1; }
-    if (c.i < N * 0.15 && ni > N * 0.85) { c.lap--; return -1; }
+    if (ni > N * 0.4 && ni < N * 0.6) c.mid = true;   // 한 바퀴를 제대로 돌아야 랩이 올라가요
+    if (c.i > N * 0.85 && ni < N * 0.15) { if (c.started && !c.mid) return 0; c.lap++; c.started = true; c.mid = false; return 1; }
+    if (c.i < N * 0.15 && ni > N * 0.85) { if (c.lap > 0) { c.lap--; c.mid = true; } return -1; }
     return 0;
   }
 
@@ -422,9 +423,9 @@ export function create(opt) {
       if (car.slow > 0) { car.slow -= dt; maxv = Math.min(maxv, 14); }
       if (car.itcd > 0) car.itcd -= dt; if (car.shield > 0) car.shield -= dt;
       if (!car.item && car.itcd <= 0 && phase === 'race') for (const bx of boxes) if (bx.on && Math.hypot(bx.x - car.x, bx.z - car.z) < 2.9) { bx.on = false; bx.m.visible = false; bx.back = now + 10000; car.item = pickItem(); showItem(); beep(660, 0.1); beep(990, 0.12); vibrate(30); break; }
-      if (phase === 'done' || opt.autopilot) { // 도착 뒤엔 천천히 알아서 달려요 (autopilot은 시험용)
+      if (phase === 'done' || opt.autopilot) { // 도착 뒤엔 길을 따라 천천히 멈춰요 (autopilot은 시험용)
         const ahead = (nn.i + 12) % N; const want = Math.atan2(T.x[ahead] - car.x, T.z[ahead] - car.z);
-        let d = want - car.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; car.h += d * dt * (opt.autopilot && phase !== 'done' ? 4 : 2); if (phase === 'done') maxv = 18;
+        let d = want - car.h; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; car.h += d * dt * (opt.autopilot && phase !== 'done' ? 4 : 2); if (phase === 'done') maxv = 0;   // 도착하면 천천히 멈춰요
       } else {
         car.h -= steer * PTURN * dt * (car.v < -0.5 ? -1 : 1) * Math.min(1, 0.35 + Math.abs(car.v) / MAXV);
       }
