@@ -991,7 +991,7 @@ function scView() {
     const B = sc.b;
     if (sc.fly) { const q = scPos(sc.fly.to); if (q) { g.strokeStyle = '#ffe14d'; g.setLineDash([6 * dpr, 6 * dpr]); g.lineWidth = 3 * dpr; g.beginPath(); g.moveTo(X(B.x), Y(B.z)); g.lineTo(X(q.x), Y(q.z)); g.stroke(); g.setLineDash([]); } }
     if (sc.own) { const q = scPos(sc.own); if (q) { g.strokeStyle = '#ffe14d'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(X(q.x), Y(q.z), 1.9 * s, 0, 7); g.stroke(); } }
-    g.save(); g.translate(X(B.x), Y(B.z)); g.rotate(now / 300); g.fillStyle = '#8b4513'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * dpr; g.beginPath(); g.ellipse(0, 0, (1.1 + B.y * 0.12) * s, (0.7 + B.y * 0.08) * s, 0, 0, 7); g.fill(); g.stroke(); g.restore();
+    g.save(); g.translate(X(B.x), Y(B.z)); g.rotate(now / 300); g.fillStyle = sc.sp === 'foot' ? '#8b4513' : sc.sp === 'bask' ? '#f97316' : '#ffffff'; g.strokeStyle = sc.sp === 'foot' ? '#fff' : '#111'; g.lineWidth = 1.5 * dpr; g.beginPath(); const rr = sc.sp === 'foot' ? 0.7 : 1.1; g.ellipse(0, 0, (1.1 + B.y * 0.12) * s, (rr + B.y * 0.08) * s, 0, 0, 7); g.fill(); g.stroke(); g.restore();
     $('#tm').textContent = sc.gold ? '연장전' : sc.ph === 'play' ? fmtClock(Math.max(0, (sc.tEnd - now) / 1000)) : Math.max(1, 3 - Math.floor((now - (sc.cT || (sc.cT = now))) / 1000));
     if (now - uiT > 300) {
       uiT = now;
