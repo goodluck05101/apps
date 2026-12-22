@@ -169,8 +169,8 @@ function lobby() {
         <div class="ic">${SOC_SVG}</div>
         <div style="flex:1">
           <h3>3D 공놀이 <small>팀전</small></h3>
-          <div class="mut">농구는 공을 들고 골대 가까이서 슛, 배구는 노란 고리에 서서 받기, 야구는 차례로 치고 수비는 떨어지는 공을 잡아요.</div>
-          <div class="seg" id="bsp">${[['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="mut">축구는 발로 몰고 슛, 농구는 공을 들고 골대 가까이서 슛, 배구는 노란 고리에 서서 받기, 야구는 차례로 치고 수비는 떨어지는 공을 잡아요.</div>
+          <div class="seg" id="bsp">${[['soc', '축구'], ['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="bmin">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startBs">시작</button>
@@ -782,7 +782,7 @@ function scLate() {   // 경기 중에 늦게 들어오거나 다시 들어온 �
   const mt = { ...game.teams }; for (const id in sc.teams) mt[id] = sc.pair ? sc.pair[sc.teams[id]] : sc.teams[id];
   setG({ ...game, teams: mt });
 }
-const SP_NAME = { foot: '3D 미식축구', bask: '3D 농구', volley: '3D 배구', base: '3D 야구' };
+const SP_NAME = { soc: '3D 축구', foot: '3D 미식축구', bask: '3D 농구', volley: '3D 배구', base: '3D 야구' };
 function startSc(sp = 'foot') {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
   const teams = keepTeams(scKeep && scKeep.teams, 2);
@@ -808,6 +808,12 @@ function scEv(m) {
   const id = m.id, t = sc.teams[id], d = scPos(id), now = performance.now(), B = sc.b;
   if (sc.sp === 'volley') return vbHit(id, t, d);
   if (sc.sp === 'base') return bbSwing(id);
+  if (sc.sp === 'soc') {   // 축구: 공 가까이서 슛·패스
+    if (!d || Math.hypot(B.x - d.x, B.z - d.z) > 2.8 || now - (sc.cd[id] || 0) < 300) return; sc.cd[id] = now;
+    let a = +d.h || 0, v = 34;
+    if (m.d.pass) { const q = scPos(m.d.to); if (!q || sc.teams[m.d.to] !== t) return; a = Math.atan2(q.x - B.x, q.z - B.z); v = Math.min(30, Math.hypot(q.x - B.x, q.z - B.z) * 1.6 + 8); }
+    B.vx = Math.sin(a) * v; B.vz = Math.cos(a) * v; sc.last = id; beep(m.d.pass ? 640 : 300, 0.08, 'triangle'); return;
+  }
   if (sc.sp === 'bask' && m.d.shoot && sc.own === id && d && !sc.shot) {   // 농구 슛: 가까울수록 잘 들어가고, 멀면 3점
     const hx = t === 0 ? FX - 3 : -(FX - 3), L = Math.hypot(hx - d.x, d.z), ok = Math.random() < Math.max(0.2, Math.min(0.95, 1.05 - L / 18));
     sc.shot = { t, who: id, ok, pts: L > 13 ? 3 : 2, fx: B.x, fz: B.z, hx, tt: 0, dur: 0.5 + L / 30 }; sc.own = null; sc.nog[id] = now + 800; beep(700, 0.08, 'triangle'); return;
@@ -897,6 +903,16 @@ function scStep(dt) {
   if (sc.pause) { sc.pause -= dt; if (sc.pause <= 0) { sc.pause = 0; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; sc.fly = null; if (sc.sp === 'volley') vbServe(sc.srv); } return; }
   if (sc.sp === 'volley') return vbStep(dt);
   if (sc.sp === 'base') return bbStep(dt);
+  if (sc.sp === 'soc') {   // 축구공: 굴러가고, 발에 닿으면 몰고 가요
+    B.x += B.vx * dt; B.z += B.vz * dt; const f = Math.exp(-1.1 * dt); B.vx *= f; B.vz *= f; B.y = 0;
+    if (Math.abs(B.z) > FZ - 0.7) { B.z = Math.sign(B.z) * (FZ - 0.7); B.vz *= -0.7; }
+    if (Math.abs(B.x) > FX - 0.7) { if (Math.abs(B.z) < GW - 0.5) return scScore(B.x > 0 ? 0 : 1, sc.last); B.x = Math.sign(B.x) * (FX - 0.7); B.vx *= -0.7; }
+    for (const id in sc.teams) {
+      const d = scPos(id); if (!d) continue; const dx = B.x - d.x, dz = B.z - d.z, L = Math.hypot(dx, dz);
+      if (L < 1.5) { const h = +d.h || Math.atan2(dx, dz), sp = Math.max(Math.hypot(B.vx, B.vz) * 0.6, 12); B.x = d.x + Math.sin(h) * 1.5; B.z = d.z + Math.cos(h) * 1.5; B.vx = Math.sin(h) * sp; B.vz = Math.cos(h) * sp; sc.last = id; }
+    }
+    return;
+  }
   const now = performance.now(); sc.nog = sc.nog || {};
   if (sc.shot) {   // 농구공이 골대로 날아가요
     const S = sc.shot; S.tt += dt; const k = Math.min(1, S.tt / S.dur);
@@ -958,6 +974,7 @@ function scView() {
     g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2 * dpr; g.strokeRect(X(-FX), Y(-FZ), FX * 2 * s, FZ * 2 * s);
     g.beginPath(); g.moveTo(X(0), Y(-FZ)); g.lineTo(X(0), Y(FZ)); g.stroke(); g.beginPath(); g.arc(X(0), Y(0), 6 * s, 0, 7); g.stroke();
     if (sc.sp === 'foot') for (const t of [0, 1]) { g.globalAlpha = 0.8; g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX - ZONE) : X(-FX), Y(-FZ), ZONE * s, FZ * 2 * s); g.globalAlpha = 1; g.beginPath(); g.moveTo(X(t ? FX - ZONE : -FX + ZONE), Y(-FZ)); g.lineTo(X(t ? FX - ZONE : -FX + ZONE), Y(FZ)); g.stroke(); }
+    if (sc.sp === 'soc') for (const t of [0, 1]) { g.fillStyle = teamColor(sT(t)); g.fillRect(t ? X(FX) : X(-FX) - 1.5 * s, Y(-GW), 1.5 * s, GW * 2 * s); }
     if (sc.sp === 'bask') for (const t of [0, 1]) { g.strokeStyle = '#f97316'; g.lineWidth = 4 * dpr; g.beginPath(); g.arc(X(t ? FX - 3 : -(FX - 3)), Y(0), 1.6 * s, 0, 7); g.stroke(); }
     if (sc.sp === 'volley') { g.fillStyle = '#fff'; g.fillRect(X(0) - 2 * dpr, Y(-FZ), 4 * dpr, FZ * 2 * s); }
     if (sc.sp === 'base') { g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.beginPath(); g.moveTo(X(BB_PL), Y(0)); g.lineTo(X(FX), Y(-FZ * 0.95)); g.moveTo(X(BB_PL), Y(0)); g.lineTo(X(FX), Y(FZ * 0.95)); g.stroke(); g.fillStyle = '#fff'; g.fillRect(X(BB_PL) - 5 * dpr, Y(0) - 5 * dpr, 10 * dpr, 10 * dpr); }
