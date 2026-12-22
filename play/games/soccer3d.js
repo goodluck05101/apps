@@ -216,17 +216,18 @@ export function create(opt) {
   let chT0 = 0, chStep = 0, buntSent = false, pred = null;
   const isPitcher = () => SP === 'base' && pt === opt.me.id && pw, isBatter = () => SP === 'base' && bid === opt.me.id;
   const canCharge = () => mine && ph === 'play' && !over && P.cd <= 0 && (SP === 'soc' ? Math.hypot(shown.x - P.x, shown.z - P.z) <= 3.2 : SP === 'bask' ? own === opt.me.id : SP === 'volley' ? vs === side && vn >= 1 && !(vk && Math.abs(P.x) < 4) : SP === 'base' ? isBatter() || isPitcher() : false);
+  const aimOf = () => { const iz = C.get()[1]; return iz < -0.35 ? -1 : iz > 0.35 ? 1 : 0; };   // 손 뗄 때 조이스틱을 위로·가운데·아래로: 화면 위쪽·가운데·아래쪽으로
   function release() {
     if (!chT0) return; const held = performance.now() - chT0, p = Math.max(0.2, Math.min(1, held / 900)); chT0 = 0; chStep = 0;
     if (!mine || ph !== 'play' || over) return;
     if (SP === 'base') {   // 야구: 짧게 = 스윙·직구, 길게 = 번트·변화구
       if (isPitcher()) { opt.ev && opt.ev({ pitch: held < 350 ? 'f' : 'c' }); vibrate(25); beep(held < 350 ? 900 : 600, 0.08, 'triangle', 0.05); return; }
       if (buntSent) { buntSent = false; return; }
-      P.kick = 0.3; vibrate(30); beep(520, 0.06, 'triangle', 0.04); opt.ev && opt.ev({ swing: 1 }); return;
+      P.kick = 0.3; vibrate(30); beep(520, 0.06, 'triangle', 0.04); opt.ev && opt.ev({ swing: 1, aim: aimOf() }); return;
     }
     P.cd = 0.4; P.kick = 0.3; vibrate(20 + p * 40); beep(300 + p * 500, 0.08, 'triangle', 0.05);
     if (SP === 'soc') { const v = 16 + 26 * p; pred = { t0: performance.now(), x: shown.x, z: shown.z, vx: Math.sin(P.h) * v, vz: Math.cos(P.h) * v }; burst(shown.x, shown.z, 0xffffff); }   // 손을 떼는 순간 공이 바로 날아가 보여요
-    opt.ev && opt.ev(SP === 'soc' ? { kick: +P.h.toFixed(2), p: +p.toFixed(2) } : SP === 'bask' ? { shoot: 1, p: +p.toFixed(2) } : { hit: 1, p: +p.toFixed(2) });
+    opt.ev && opt.ev(SP === 'soc' ? { kick: +P.h.toFixed(2), p: +p.toFixed(2) } : SP === 'bask' ? { shoot: 1, p: +p.toFixed(2) } : { hit: 1, p: +p.toFixed(2), aim: aimOf() });
   }
   function kick() {   // 뺏기: 앞으로 몸을 날려요 (농구는 공을 들면 슛, 배구는 받기, 야구는 치기)
     if (!mine || ph !== 'play' || over || P.cd > 0) return;
@@ -337,7 +338,7 @@ export function create(opt) {
   return {
     message: T.msg,
     setTeams(t) { opt.teams = t; },
-    countdown(ms) { ph = 'count'; let n = Math.ceil(ms / 1000); const step = () => { if (ph !== 'count') return; T.big(String(n), ''); beep(600, 0.1); if (--n > 0) setTimeout(step, 1000); }; step(); if (mine) { T.msg(`${teamName(team)}이에요!\n` + { soc: `공을 몰아 ${side === 0 ? '오른쪽' : '왼쪽'} 골대에 슛! 길게 누를수록 세게\n공 근처에선 태클, 패스를 길게 누르면 띄워 줘요`, foot: `공을 들고 ${side === 0 ? '오른쪽' : '왼쪽'} 끝 구역까지 달려요`, bask: `공을 잡으면 슛! 멀수록 길게 눌러요\n상대가 슛하면 가까이서 블록`, volley: '노란 고리에 서서 리시브, 토스, 공격!\n토스: 짧게 빠르게, 길게 높게\n공격: 짧게 페인트, 길게 강타 · 네트 앞에선 블로킹', base: '타자: 짧게 눌러 치기, 길게 누르면 번트\n투수: 짧게 직구, 길게 변화구 · 수비는 노란 고리로' }[SP]); setTimeout(() => ph === 'count' && T.msg(''), 2600); } },
+    countdown(ms) { ph = 'count'; let n = Math.ceil(ms / 1000); const step = () => { if (ph !== 'count') return; T.big(String(n), ''); beep(600, 0.1); if (--n > 0) setTimeout(step, 1000); }; step(); if (mine) { T.msg(`${teamName(team)}이에요!\n` + { soc: `공을 몰아 ${side === 0 ? '오른쪽' : '왼쪽'} 골대에 슛! 길게 누를수록 세게\n공 근처에선 태클, 패스를 길게 누르면 띄워 줘요`, foot: `공을 들고 ${side === 0 ? '오른쪽' : '왼쪽'} 끝 구역까지 달려요`, bask: `공을 잡으면 슛! 멀수록 길게 눌러요\n상대가 슛하면 가까이서 블록`, volley: '노란 고리에 서서 리시브, 토스, 공격!\n공격: 짧게 페인트, 길게 강타\n손 뗄 때 조이스틱 쪽으로 날아가요', base: '타자: 짧게 눌러 치기, 길게 누르면 번트\n칠 때 조이스틱 쪽으로 날아가요 · 투수: 짧게 직구, 길게 변화구' }[SP]); setTimeout(() => ph === 'count' && T.msg(''), 2600); } },
     play(msLeft) { ph = 'play'; tEnd = performance.now() + Math.max(0, msLeft); T.big('시작!', 'go'); beep(900, 0.25); vibrate(60); if (mine) T.msg(''); },
     end(res) {
       over = true; if (!res) return T.msg('경기 끝!');

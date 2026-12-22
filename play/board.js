@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '85';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '86';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -882,7 +882,8 @@ function scEv(m) {
     if (sc.rest && performance.now() < sc.rest.until && sc.rest.t >= 0 && t !== sc.rest.t) return;   // 스로인·코너킥·골킥은 받은 팀만
     sc.rest = null;
     const pp = Math.max(0.2, Math.min(1, m.d.p == null ? 0.7 : +m.d.p));
-    let a = (+d.h || 0) + (Math.random() - 0.5) * 0.25 * pp, v = 16 + 26 * pp;   // 세게 찰수록 방향이 조금씩 흔들려요
+    let a = +d.h || 0; { const gx = t === 0 ? FX : -FX; let df = a - Math.atan2(gx - B.x, -B.z); while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; if (Math.abs(df) < 0.3 && Math.abs(gx - B.x) < 30) a -= df * 0.35; }   // 골대를 꽤 바르게 보고 찼을 때만 살짝 도와줘요
+    a += (Math.random() - 0.5) * 0.25 * pp; let v = 16 + 26 * pp;   // 세게 찰수록 방향이 조금씩 흔들려요
     if (m.d.pass) { const q = scPos(m.d.to); if (!q || sc.teams[m.d.to] !== t) return; a = Math.atan2(q.x - B.x, q.z - B.z); const L = Math.hypot(q.x - B.x, q.z - B.z); v = Math.min(30, L * 1.6 + 8);
       if (m.d.lob) { sc.lob = { t: 0, dur: Math.max(0.6, L / 20), fx: B.x, fz: B.z, tx: q.x, tz: q.z }; B.vx = B.vz = 0; sc.last = id; bbMsg('로빙 패스'); beep(700, 0.08, 'triangle'); return; } }   // 길게 누르면 친구 머리 위로 띄워요
     sc.lob = null; B.vx = Math.sin(a) * v; B.vz = Math.cos(a) * v; sc.last = id; beep(m.d.pass ? 640 : 300, 0.08, 'triangle'); return;
@@ -938,11 +939,12 @@ function vbHit(id, t, d, m) {
   if (n === 0) { vbFly(sc.b.x, sc.b.z, t, 1.5 + Math.random() * 0.3, 1, 6 + Math.random() * 2); bbMsg('리시브!'); beep(660, 0.06, 'triangle'); }
   else if (n === 1) { const quick = pw < 0.4; vbFly(sc.b.x, sc.b.z, t, quick ? 0.8 : 1.4, 2, quick ? 3 : 7); sc.vb.quick = quick; bbMsg(quick ? '빠른 토스!' : '높은 토스!'); beep(760, 0.06, 'triangle'); }   // 짧게: 빠른 토스, 길게: 높은 토스
   else if (pw < 0.35) {   // 짧게 누르면 페인트: 네트 너머로 살짝
-    const tx = (t ? -1 : 1) * (2 + Math.random() * 4), tz = Math.max(-(FZ - 3), Math.min(FZ - 3, sc.b.z + (Math.random() - 0.5) * 10));
+    const am = m && m.d && m.d.aim != null ? +m.d.aim : null, tx = (t ? -1 : 1) * (2 + Math.random() * 4), tz = am != null ? am * (FZ - 7) + (Math.random() - 0.5) * 6 : Math.max(-(FZ - 3), Math.min(FZ - 3, sc.b.z + (Math.random() - 0.5) * 10));
     sc.vb = { fx: sc.b.x, fz: sc.b.z, tx, tz, side: 1 - t, t: 0, dur: 1.5, n: 0, h: 3.5 }; sc.ld = [tx, tz]; bbMsg('페인트!'); beep(900, 0.06, 'triangle');
   } else {
     if (pw > 0.9 && Math.random() < 0.4) { sc.vb = null; sc.ld = 0; sc.srv = 1 - t; bbMsg('너무 세서 아웃!'); return scScore(1 - t, null); }   // 너무 세면 밖으로
-    const quick = V.quick; vbFly(sc.b.x, sc.b.z, 1 - t, (1.6 - 0.7 * pw) * (quick ? 0.8 : 1), 0, 3.5); sc.vb.spike = 1; bbMsg(quick ? '속공!' : pw > 0.7 ? '강스파이크!' : '스파이크!'); beep(800 + pw * 400, 0.1, 'square');
+    const quick = V.quick; vbFly(sc.b.x, sc.b.z, 1 - t, (1.6 - 0.7 * pw) * (quick ? 0.8 : 1), 0, 3.5); sc.vb.spike = 1;
+    if (m && m.d && m.d.aim != null) { sc.vb.tz = Math.max(-(FZ - 3), Math.min(FZ - 3, +m.d.aim * (FZ - 6) + (Math.random() - 0.5) * 6)); sc.ld = [sc.vb.tx, sc.vb.tz]; }   // 조이스틱 쪽으로 bbMsg(quick ? '속공!' : pw > 0.7 ? '강스파이크!' : '스파이크!'); beep(800 + pw * 400, 0.1, 'square');
   }
 }
 // ── 야구: 공격 팀은 차례로 타자가 되어 '치기'로 공을 쳐요. 수비는 떨어질 자리에 먼저 가면 잡아요 ──
@@ -1007,10 +1009,11 @@ function bbSwing(id, d) {
   if (d && d.pitch && id === b.pt && !b.pitch) { b.pk = d.pitch === 'c' ? 'c' : 'f'; return; }
   if (d && d.bunt && id === b.batter) { b.bunt = id; bbMsg('번트 자세'); return; }
   if (id !== b.batter || !b.pitch || b.fly) return;
+  const am = d && d.aim != null ? +d.aim : null;
   const k = b.pitch.t / b.pitch.dur, wasBall = b.pitch.ball; b.pitch = null;
   if (wasBall) { b.wait = 1.2; b.st++; if (b.st >= 3) bbOut('볼에 헛스윙 삼진'); else bbMsg('볼에 헛스윙! 스트라이크 ' + b.st); return; }
   if (k < 0.75 || k > 1.12) { b.wait = 1.2; b.st++; if (b.st >= 3) bbOut('헛스윙 삼진'); else bbMsg('헛스윙! 스트라이크 ' + b.st); return; }
-  const q = 1 - Math.min(1, Math.abs(k - 0.94) / 0.2), gr = q < 0.3, D = gr ? 12 + q * 30 : 22 + q * 52, a = rnd(-0.75, 0.75);   // 빗맞으면 땅볼
+  const q = 1 - Math.min(1, Math.abs(k - 0.94) / 0.2), gr = q < 0.3, D = gr ? 12 + q * 30 : 22 + q * 52, a = am != null ? Math.max(-0.75, Math.min(0.75, am * 0.5 + rnd(-0.18, 0.18) * (1.6 - q))) : rnd(-0.75, 0.75);   // 조이스틱 쪽으로, 빗맞을수록 흔들려요   // 빗맞으면 땅볼
   const tx = Math.min(FX + 6, BB_PL + Math.cos(a) * D), tz = Math.max(-(FZ - 2), Math.min(FZ - 2, Math.sin(a) * D));
   b.fly = { tx, tz, D, gr, hr: !gr && tx > FX - 1, t: 0, dur: gr ? 0.9 + D / 40 : 1.4 + D / 45 }; sc.ld = b.fly.hr ? 0 : [tx, tz]; beep(1100, 0.1, 'square'); bbMsg(gr ? '땅볼!' : q > 0.8 ? '딱! 잘 맞았어요' : '딱!');
 }
