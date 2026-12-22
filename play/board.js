@@ -44,7 +44,7 @@ function lrTopics() { const my = (localStorage.getItem('cg_lrw') || '').split(/[
 let seat = {}, seatN = +(localStorage.getItem('cg_seatn') || 6), drg = 0;   // 모둠 정하기(이 방에서만)
 let twMode = +(localStorage.getItem('cg_twm') || 0), twNt = Math.max(4, +(localStorage.getItem('cg_twnt') || 6));
 let mfTalk = +(localStorage.getItem('cg_mft2') || 60), lrTopic = localStorage.getItem('cg_lrt') || '랜덤';
-let bSp = localStorage.getItem('cg_bsp') || 'bask';
+let bSp = localStorage.getItem('cg_bsp') || 'bask', bInn = +(localStorage.getItem('cg_binn') || 2);
 let rcTeam = +(localStorage.getItem('cg_rct') || 0), rcKeep = null, rcCourse = +(localStorage.getItem('cg_rcc') || 0);
 let sh = null, shKeep = null, shNt = +(localStorage.getItem('cg_snt') || 2);
 let net = null, page = '', raceT0 = 0, raf = 0, endTimer = 0;
@@ -162,7 +162,8 @@ function lobby() {
           <div class="mut">축구는 발로 몰고 슛, 미식축구는 공을 들고 상대 끝 구역까지, 농구는 공을 들고 골대 가까이서 슛, 배구는 노란 고리에 서서 받기, 야구는 차례로 치고 수비는 떨어지는 공을 잡아요.</div>
           <div class="seg" id="bsp">${[['soc', '축구'], ['foot', '미식축구'], ['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="sctour" style="${bSp !== 'base' ? '' : 'display:none'}">${[[1, '한 판'], [4, '토너먼트']].map(([n, t]) => `<button data-n="${n}" class="${n === scTour ? 'on' : ''}">${t}</button>`).join('')}</div>
-          <div class="seg" id="bmin">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="seg" id="binn" style="${bSp === 'base' ? '' : 'display:none'}">${[1, 2, 3].map((n) => `<button data-n="${n}" class="${n === bInn ? 'on' : ''}">${n}회</button>`).join('')}</div>
+          <div class="seg" id="bmin" style="${bSp === 'base' ? 'display:none' : ''}">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startBs">시작</button>
       </div>
@@ -222,7 +223,7 @@ function lobby() {
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hssec3', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
-  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = () => (bSp !== 'base' && scTour === 4 ? startHk(bSp) : startSc(bSp)); seg('#bmin', 'cg_scmin2', (n) => (scMin = n)); $('#bsp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bSp = b.dataset.k; localStorage.setItem('cg_bsp', bSp); $('#sctour').style.display = bSp !== 'base' ? '' : 'none'; [...$('#bsp').children].forEach((x) => x.classList.toggle('on', x === b)); }; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = () => (bSp !== 'base' && scTour === 4 ? startHk(bSp) : startSc(bSp)); seg('#bmin', 'cg_scmin2', (n) => (scMin = n)); seg('#binn', 'cg_binn', (n) => (bInn = n)); $('#bsp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bSp = b.dataset.k; localStorage.setItem('cg_bsp', bSp); $('#sctour').style.display = $('#bmin').style.display = bSp !== 'base' ? '' : 'none'; $('#binn').style.display = bSp === 'base' ? '' : 'none'; [...$('#bsp').children].forEach((x) => x.classList.toggle('on', x === b)); }; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
   $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#rct', 'cg_rct', (n) => (rcTeam = n)); seg('#rcc', 'cg_rcc', (n) => (rcCourse = n)); seg('#snt', 'cg_snt', (n) => (shNt = n));
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
@@ -786,7 +787,7 @@ function startSc(sp = 'foot') {
   scKeep = scKeep || { wins: [0, 0], sp }; scKeep.teams = teams;
   sc = { sp, teams, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};
-  if (sp === 'base') sc.bb = { bt: Math.random() < 0.5 ? 0 : 1, outs: 0, st: 0, idx: [0, 0], done: [0, 0], next: 0, bm: '', bmN: 0 };
+  if (sp === 'base') { const f = Math.random() < 0.5 ? 0 : 1; sc.bb = { bt: f, first: f, inn: bInn, outs: 0, st: 0, idx: [0, 0], done: [0, 0], next: 0, bm: '', bmN: 0 }; sc.dur = 3600; }
   setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams, dur: sc.dur, lv: scLv, sp }, true);
   beep(520, 0.12);
   scView();
@@ -852,7 +853,7 @@ function bbBatters(side) { return Object.keys(sc.teams).filter((id) => sc.teams[
 function bbNextBatter() { const b = sc.bb, L = bbBatters(b.bt); b.batter = L.length ? L[b.idx[b.bt]++ % L.length] : null; b.st = 0; b.pitch = null; b.wait = 1.6; }
 function bbOut(why) {
   const b = sc.bb; b.outs++; bbMsg(why);
-  if (b.outs >= 3) { b.done[b.bt]++; b.bt = 1 - b.bt; b.outs = 0; bbMsg(why + ' 공수 교대!'); if (sc.over && b.done[0] === b.done[1]) { sc.bbEnd = 1; return; } }   // 시간이 끝나면 두 팀 공격 횟수가 같아질 때 끝나요
+  if (b.outs >= 3) { b.done[b.bt]++; b.bt = 1 - b.bt; b.outs = 0; bbMsg(why + ' 공수 교대!'); if (b.done[0] >= b.inn && b.done[1] >= b.inn) { sc.bbEnd = 1; return; } }   // 정한 회를 두 팀 모두 마치면 끝나요
   bbNextBatter();
 }
 function bbStep(dt) {
@@ -958,10 +959,9 @@ function scView() {
     if (sc.ph === 'play') {
       for (let k = 0; k < 4; k++) scStep(dt / 4);
       sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0, ld: sc.ld || 0, bm: sc.bm || '', bmN: sc.bmN || 0, bt: sc.bb ? sc.bb.bt : -1, bid: sc.bb ? sc.bb.batter || 0 : 0 } }); }
-      if (sc.sp === 'base' && now > sc.tEnd) {   // 야구: 공격 기회를 똑같이 맞춰서 끝내요
-        const b = sc.bb; if (!sc.over) { sc.over = now; if (b.done[0] === b.done[1] && b.outs === 0 && !b.fly) sc.bbEnd = 1; else bbMsg('시간 끝! 공격 횟수를 맞추고 끝내요'); }
-        if (!sc.bbEnd && b.done[b.bt] < b.done[1 - b.bt] && sc.sc[b.bt] > sc.sc[1 - b.bt]) sc.bbEnd = 1;   // 나중 공격 팀이 앞서면 바로 끝
-        if (sc.bbEnd || now - sc.over > 150000) return endSc();
+      if (sc.sp === 'base') {   // 야구: 마지막 회 말에 나중 공격 팀이 앞서면 바로 끝
+        const b = sc.bb; if (!sc.bbEnd && b.bt !== b.first && b.done[b.first] >= b.inn && sc.sc[b.bt] > sc.sc[1 - b.bt]) sc.bbEnd = 1;
+        if (sc.bbEnd) return endSc();
       } else if (now > sc.tEnd) { if (sc.tour && !sc.gold && sc.sc[0] === sc.sc[1]) { sc.gold = 1; sc.tEnd = now + 600e3; beep(900, 0.3); } else if (!sc.pause || sc.gold) return endSc(); }
     }
     const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
@@ -991,7 +991,7 @@ function scView() {
     if (sc.fly) { const q = scPos(sc.fly.to); if (q) { g.strokeStyle = '#ffe14d'; g.setLineDash([6 * dpr, 6 * dpr]); g.lineWidth = 3 * dpr; g.beginPath(); g.moveTo(X(B.x), Y(B.z)); g.lineTo(X(q.x), Y(q.z)); g.stroke(); g.setLineDash([]); } }
     if (sc.own) { const q = scPos(sc.own); if (q) { g.strokeStyle = '#ffe14d'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(X(q.x), Y(q.z), 1.9 * s, 0, 7); g.stroke(); } }
     g.save(); g.translate(X(B.x), Y(B.z)); g.rotate(now / 300); g.fillStyle = sc.sp === 'foot' ? '#8b4513' : sc.sp === 'bask' ? '#f97316' : '#ffffff'; g.strokeStyle = sc.sp === 'foot' ? '#fff' : '#111'; g.lineWidth = 1.5 * dpr; g.beginPath(); const rr = sc.sp === 'foot' ? 0.7 : 1.1; g.ellipse(0, 0, (1.1 + B.y * 0.12) * s, (rr + B.y * 0.08) * s, 0, 0, 7); g.fill(); g.stroke(); g.restore();
-    $('#tm').textContent = sc.gold ? '연장전' : sc.ph === 'play' ? fmtClock(Math.max(0, (sc.tEnd - now) / 1000)) : Math.max(1, 3 - Math.floor((now - (sc.cT || (sc.cT = now))) / 1000));
+    $('#tm').textContent = sc.bb ? `${Math.min(sc.bb.inn, sc.bb.done[sc.bb.first] + (sc.bb.bt === sc.bb.first ? 1 : 0))}회 ${sc.bb.bt === sc.bb.first ? '초' : '말'}` : sc.gold ? '연장전' : sc.ph === 'play' ? fmtClock(Math.max(0, (sc.tEnd - now) / 1000)) : Math.max(1, 3 - Math.floor((now - (sc.cT || (sc.cT = now))) / 1000));
     if (now - uiT > 300) {
       uiT = now;
       $('#ssc').innerHTML = [0, 1].map((t) => `<span style="--c:${teamColor(sT(t))}"><b>${TEAMS[sT(t)][0]}</b>${sc.sc[t]}</span>`).join('');
