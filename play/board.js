@@ -396,6 +396,7 @@ function demoSc() {
   const B = sc.b, p = {}, sp = sc.sp, ev = (id, d) => onEv({ id, n: nameOf(id), d });
   const ids = Object.keys(sc.teams), mates = (t) => ids.filter((x) => sc.teams[x] === t);
   if (demoSc.r !== game.round) { demoSc.r = game.round; for (const x in dmB) delete dmB[x]; }
+  for (const id of ids) if (!dmB[id]) { const t = sc.teams[id], h = homePos(sp, t, mates(t).indexOf(id), sc.ko, 0) || [(t ? 1 : -1) * 20, 0, 0]; dmB[id] = { x: h[0], z: h[1], h: h[2] }; }
   for (const id of ids) {
     const t = sc.teams[id], k = mates(t).indexOf(id), hp0 = homePos(sp, t, k, sc.ko, 0) || [(t ? 1 : -1) * 20, 0, 0], q = dmB[id] || (dmB[id] = { x: hp0[0], z: hp0[1], h: hp0[2] }), goX = t ? -FX : FX;
     let tx = q.x, tz = q.z, v = 0.9;
@@ -414,7 +415,7 @@ function demoSc() {
     } else {
       const own = sc.own, mine = own === id, foe = own && sc.teams[own] !== t;
       if (mine) { tx = goX; tz = 0; if (sp === 'bask' && Math.abs(goX - q.x) < 13 && Math.random() < 0.3) ev(id, { shoot: 1 }); }
-      else if (k % 3 === 2 && !foe) { tx = (t ? 1 : -1) * 18; tz = (k - 2) * 4; }   // 한 명은 뒤에서 지켜요
+      else if (!mates(t).filter((x) => x !== own).sort((a, b) => Math.hypot(dmB[a].x - B.x, dmB[a].z - B.z) - Math.hypot(dmB[b].x - B.x, dmB[b].z - B.z)).slice(0, 2).includes(id)) { const hp = homePos(sp === 'foot' ? 'bask' : sp, t, k, -1) || [0, 0]; tx = hp[0] * 0.6 + B.x * 0.4; tz = hp[1]; }   // 가까운 두 명만 공을 쫓고, 나머지는 자리를 잡아요
       else { tx = B.x; tz = B.z; if (sp === 'soc' && nearBall < 2.6 && Math.random() < 0.3) { q.h = Math.atan2(goX - q.x, -q.z); ev(id, { kick: +q.h.toFixed(2) }); } else if (sp !== 'soc' && nearBall < 3.5 && Math.random() < 0.25) ev(id, { kick: +q.h.toFixed(2) }); }
     }
     const dx = tx - q.x, dz = tz - q.z, L = Math.hypot(dx, dz);
