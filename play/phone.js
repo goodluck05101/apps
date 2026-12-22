@@ -471,11 +471,12 @@ function shipGame(g) {
     stopGame(); gameKey = key; SP = { key, s: null, end: 0 };
     view.innerHTML = '<div class="sp3d" id="sp3d"></div><div id="spui"></div>';
     const sp = SP;
-    import('./games/ship.js?v=3').then((m) => { if (SP !== sp) return; const el = document.getElementById('sp3d'), nt = (game.pr || []).length || 2; sp.sc = m.shipScene(el, nt, Array.from({ length: nt }, (_, t) => TEAMS[t][1])); if (!sp.sc) { el.remove(); return; } const f = () => { if (SP !== sp) return; sp.raf = requestAnimationFrame(f); const g = game || {}; sp.sc.frame((g.pr || []).map((p, t) => ({ p, v: 1, fix: !!(g.fix || [])[t] }))); }; f(); }).catch(() => {});
+    import('./games/ship.js?v=4').then((m) => { if (SP !== sp) return; const el = document.getElementById('sp3d'), nt = (game.pr || []).length || 2; sp.sc = m.shipScene(el, nt, Array.from({ length: nt }, (_, t) => TEAMS[t][1])); if (!sp.sc) { el.remove(); return; } const f = () => { if (SP !== sp) return; sp.raf = requestAnimationFrame(f); const g = game || {}; sp.sc.frame((g.pr || []).map((p, t) => ({ p, v: 1, fix: !!(g.fix || [])[t] }))); }; f(); }).catch(() => {});
     G = { destroy() { if (SP) { clearInterval(SP.iv); cancelAnimationFrame(SP.raf); SP.sc && SP.sc.destroy(); } SP = null; }, message() {}, onTo(d) {
       if (!SP || !d.sp) return; const o = SP.s; SP.s = d.sp; if (d.sp.c && (!o || o.c !== d.sp.c || d.sp.fb === 'ok' || d.sp.fb === 'hit')) SP.end = Date.now() + d.sp.e;
       const fb = d.sp.fb; if (fb === 'ok') { vibrate(30); beep(980, 0.06, 'triangle'); } else if (fb === 'no') { vibrate([40, 40, 40]); beep(200, 0.1); } else if (fb === 'hit' || fb === 'fix') { vibrate(200); beep(140, 0.2, 'sawtooth'); } else if (fb === 'go') { vibrate(60); beep(1100, 0.15, 'triangle'); }
-      const mt = (game.teams || {})[me.id]; if (SP.sc && mt != null) { if (fb === 'ok') SP.sc.boost(mt); else if (fb === 'hit' || fb === 'fix' || fb === 'no') SP.sc.hit(mt); }
+      const mt = (game.teams || {})[me.id]; if (SP.sc && mt != null) { if ((d.sp.bn || 0) > (SP.bn || 0)) SP.sc.boost(mt, d.sp.bl); if (fb === 'hit' || fb === 'fix' || fb === 'no') SP.sc.hit(mt); }
+      SP.bn = d.sp.bn || 0;
       if (fb) { SP.fx = fb === 'ok' || fb === 'go' ? 'f-ok' : fb === 'no' ? 'f-no' : 'f-hit'; SP.fxT = Date.now(); }
       shipDraw(game);
     } };

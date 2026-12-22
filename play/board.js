@@ -5,7 +5,7 @@ import { track, N, setCourse, COURSES } from './games/track.js?v=3';
 import { R as AR, HP, RANGE, obstacles, zone, TEAMS, teamName, teamColor } from './games/arena.js';
 import { LEN as JLEN, course } from './games/jam.js?v=3';
 import { DECK, ROLES, GOAL, cardHtml, roleHtml, backHtml, twCss, twFx as twFx2 } from './games/town.js?v=5';
-import { SHIP_BTN, shipScene } from './games/ship.js?v=3';
+import { SHIP_BTN, shipScene } from './games/ship.js?v=4';
 import { FX, FZ, GW, BR, REACH, BAR, KICK, PS, PG, BOMB_CD, cellOf, bombCells } from './games/fields.js?v=4';
 
 const Q = new URLSearchParams(location.search);
@@ -1481,7 +1481,7 @@ function startSh() {
   const size = new Array(nt).fill(0); for (const id in teams) size[teams[id]]++;
   const pool = shuffle([...SHIP_BTN]), btn = {}, own = {};
   let k = 0; for (const id of shuffle(Object.keys(teams))) { btn[id] = []; for (let j = 0; j < 3; j++) { const b = pool[k++ % pool.length] + (k > pool.length ? ' ' + Math.ceil(k / pool.length) : ''); btn[id].push(b); own[teams[id] + ':' + b] = id; } }
-  sh = { teams, nt, size, avg: Object.keys(teams).length / nt, dist: new Array(nt).fill(0), hp: new Array(nt).fill(100), v: new Array(nt).fill(0), fix: new Array(nt).fill(0), fxd: [], btn, own, cmd: {}, ph: 'count', tEnd: 0, pubT: 0, names: {} };
+  sh = { teams, nt, size, avg: Object.keys(teams).length / nt, dist: new Array(nt).fill(0), hp: new Array(nt).fill(100), v: new Array(nt).fill(0), fix: new Array(nt).fill(0), fxd: [], btn, own, cmd: {}, bn: [], bl: [], ph: 'count', tEnd: 0, pubT: 0, names: {} };
   for (const id in teams) sh.names[id] = nameOf(id);
   setG({ g: 'ship', ph: 'count', round: (game.round || 0) + 1, nt, teams, names: sh.names, pr: sh.dist, hp: sh.hp }, true);
   beep(520, 0.12);
@@ -1500,7 +1500,7 @@ function shCmd(id) {   // 같은 팀 친구 단추 하나를 명령으로 줘요
 }
 function shTo(id, fb) {
   const t = sh.teams[id], c = sh.cmd[id], now = performance.now();
-  send({ t: 'to', id, d: { sp: { t, b: sh.btn[id], c: sh.ph === 'play' && c ? c.b : '', w: c ? sh.names[sh.own[t + ':' + c.b]] || '' : '', e: c ? Math.max(0, c.end - now) : 0, hp: Math.round(sh.hp[t]), fix: !!sh.fix[t], fxd: sh.fix[t] ? sh.fxd[t].has(id) : false, fn: sh.fix[t] ? sh.fxd[t].size : 0, fm: shMembers(t, true).length, fb: fb || '' } } });
+  send({ t: 'to', id, d: { sp: { t, b: sh.btn[id], c: sh.ph === 'play' && c ? c.b : '', w: c ? sh.names[sh.own[t + ':' + c.b]] || '' : '', e: c ? Math.max(0, c.end - now) : 0, hp: Math.round(sh.hp[t]), fix: !!sh.fix[t], fxd: sh.fix[t] ? sh.fxd[t].has(id) : false, fn: sh.fix[t] ? sh.fxd[t].size : 0, fm: shMembers(t, true).length, bn: sh.bn[t] || 0, bl: sh.bl[t] || '', fb: fb || '' } } });
 }
 function shTeamTo(t, fb) { for (const id of shMembers(t)) shTo(id, fb); }
 function shPub() { setG({ ...game, ph: sh.ph, pr: sh.dist.map((d) => Math.min(1, d / SH_L)), hp: sh.hp.map(Math.round), fix: sh.fix.map((f) => (f ? 1 : 0)), sec: sh.tEnd ? Math.max(0, Math.round((sh.tEnd - performance.now()) / 1000)) : SH_DUR }); }
@@ -1520,8 +1520,9 @@ function shEv(m) {
   if (sh.fix[t] || !b || sh.own[t + ':' + b] !== id) return;
   const who = shMembers(t).find((x) => sh.cmd[x] && sh.cmd[x].b === b);
   if (who) {
-    sh.dist[t] += (10 * sh.avg) / sh.size[t]; sh.v[t] = Math.min(6, sh.v[t] + 1.5); sh.scene && sh.scene.boost(t); beep(980, 0.06, 'triangle');
-    shCmd(who); shTo(who, 'ok'); if (who !== id) shTo(id, 'ok');
+    sh.dist[t] += (10 * sh.avg) / sh.size[t]; sh.v[t] = Math.min(6, sh.v[t] + 1.5); sh.scene && sh.scene.boost(t, b); beep(980, 0.06, 'triangle');
+    sh.bn[t] = (sh.bn[t] || 0) + 1; sh.bl[t] = b;
+    shCmd(who); shTo(who, 'ok'); if (who !== id) shTo(id, 'ok'); for (const x of shMembers(t)) if (x !== who && x !== id) shTo(x);
   } else if (!shHit(t, 4)) { shTo(id, 'no'); shTeamTo(t); }
 }
 function shStep(dt) {

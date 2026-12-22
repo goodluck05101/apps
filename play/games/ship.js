@@ -33,10 +33,20 @@ export function shipScene(el, nt, colors) {
   }
   const resize = () => { const w = el.clientWidth, h = el.clientHeight; if (!w) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); const k = Math.max(1, 1.4 / cam.aspect); cam.position.set(0, (9 + nt * 1.5) * k, (16 + nt * 4) * k); cam.lookAt(0, 0, -10); };
   resize(); addEventListener('resize', resize);
-  let last = performance.now(), T = 0;
+  let last = performance.now(), T = 0; const fx = [];
   return {
     hit(t) { const s = ships[t]; s.shake = 1; const r = new THREE.Mesh(rockG, rockM); r.position.set(s.g.position.x + (Math.random() - 0.5) * 3, s.g.position.y + 1, s.z - 14); r.userData = { t, v: 60, life: 0 }; sc.add(r); rocks.push(r); },
-    boost(t) { ships[t].boost = 1; },
+    boost(t, label) {   // 맞힌 단추: 고리가 퍼지고 단추 이름이 우주선 위로 떠올라요
+      const s = ships[t]; s.boost = 1.4;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.35, 8, 32), new THREE.MeshBasicMaterial({ color: colors[t], transparent: true, opacity: 0.9 }));
+      ring.position.copy(s.g.position); sc.add(ring); fx.push({ m: ring, life: 0, kind: 'ring' });
+      if (label) {
+        const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+        g.font = '900 64px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.strokeStyle = '#000'; g.strokeText(label + '!', 256, 64); g.fillStyle = '#fff'; g.fillText(label + '!', 256, 64);
+        const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false })); sp.scale.set(10, 2.5, 1); sp.position.copy(s.g.position); sp.position.y += 4; sp.renderOrder = 5; sc.add(sp); fx.push({ m: sp, life: 0, kind: 'txt' });
+      }
+    },
     frame(st) {   // st: [{p:0~1, v:속도, fix:수리 중}]
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
       if (el.clientWidth && Math.abs(R.domElement.width - el.clientWidth * R.getPixelRatio()) > 2) resize();
@@ -57,6 +67,12 @@ export function shipScene(el, nt, colors) {
         r.position.z += r.userData.v * dt; r.rotation.x += dt * 3; r.rotation.y += dt * 2;
         if (r.userData.life > 1.2) { sc.remove(r); rocks.splice(i, 1); }
         else if (r.position.z > s.z) r.scale.setScalar(Math.max(0.01, 1 - (r.position.z - s.z) / 6));
+      }
+      for (let i = fx.length - 1; i >= 0; i--) {
+        const e = fx[i]; e.life += dt;
+        if (e.kind === 'ring') { e.m.scale.setScalar(1 + e.life * 4); e.m.material.opacity = Math.max(0, 0.9 - e.life * 1.4); }
+        else { e.m.position.y += dt * 3; e.m.material.opacity = Math.max(0, 1 - Math.max(0, e.life - 0.8)); }
+        if (e.life > 1.6) { sc.remove(e.m); e.m.material.map && e.m.material.map.dispose(); e.m.material.dispose(); e.m.geometry && e.m.geometry.type !== 'BufferGeometry' && e.m.geometry.dispose(); fx.splice(i, 1); }
       }
       R.render(sc, cam);
     },
