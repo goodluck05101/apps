@@ -161,7 +161,7 @@ function lobby() {
           <h3>3D 공놀이 <small>팀전</small></h3>
           <div class="mut">축구는 발로 몰고 슛, 미식축구는 공을 들고 상대 끝 구역까지, 농구는 공을 들고 골대 가까이서 슛, 배구는 노란 고리에 서서 받기, 야구는 차례로 치고 수비는 떨어지는 공을 잡아요.</div>
           <div class="seg" id="bsp">${[['soc', '축구'], ['foot', '미식축구'], ['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
-          <div class="seg" id="sctour" style="${bSp === 'foot' ? '' : 'display:none'}">${[[1, '한 판'], [4, '토너먼트']].map(([n, t]) => `<button data-n="${n}" class="${n === scTour ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="seg" id="sctour" style="${bSp !== 'base' ? '' : 'display:none'}">${[[1, '한 판'], [4, '토너먼트']].map(([n, t]) => `<button data-n="${n}" class="${n === scTour ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="bmin">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startBs">시작</button>
@@ -222,7 +222,7 @@ function lobby() {
   seg('#nt', 'cg_nt', (n) => (nTeams = n)); seg('#brmin', 'cg_brmin', (n) => (brMin = n));
   seg('#hsmin', 'cg_hssec3', (n) => (hsSec = n)); seg('#jnt', 'cg_jnt', (n) => (jNt = n));
   seg('#pnt', 'cg_pnt', (n) => (pNt = n)); seg('#pmin', 'cg_pmin', (n) => (pMin = n));
-  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = () => (bSp === 'foot' && scTour === 4 ? startHk() : startSc(bSp)); seg('#bmin', 'cg_scmin2', (n) => (scMin = n)); $('#bsp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bSp = b.dataset.k; localStorage.setItem('cg_bsp', bSp); $('#sctour').style.display = bSp === 'foot' ? '' : 'none'; [...$('#bsp').children].forEach((x) => x.classList.toggle('on', x === b)); }; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
+  $('#startBr').onclick = startBr; $('#startHs').onclick = startHs; $('#startJm').onclick = startJm; seg('#sctour', 'cg_sctour', (n) => (scTour = n)); $('#startPt').onclick = startPt; $('#startBs').onclick = () => (bSp !== 'base' && scTour === 4 ? startHk(bSp) : startSc(bSp)); seg('#bmin', 'cg_scmin2', (n) => (scMin = n)); $('#bsp').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; bSp = b.dataset.k; localStorage.setItem('cg_bsp', bSp); $('#sctour').style.display = bSp !== 'base' ? '' : 'none'; [...$('#bsp').children].forEach((x) => x.classList.toggle('on', x === b)); }; seg('#mft', 'cg_mft2', (n) => (mfTalk = n));
   $('#startMf').onclick = startMf; $('#startLr').onclick = startLr; $('#startTw').onclick = startTw; $('#startSh').onclick = startSh; seg('#rct', 'cg_rct', (n) => (rcTeam = n)); seg('#rcc', 'cg_rcc', (n) => (rcCourse = n)); seg('#snt', 'cg_snt', (n) => (shNt = n));
   seg('#twm', 'cg_twm', (n) => { twMode = n; $('#twnt').style.display = n ? 'none' : ''; }); seg('#twnt', 'cg_twnt', (n) => (twNt = n)); if (twMode) $('#twnt').style.display = 'none';
   $('#lrt').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; lrTopic = b.dataset.t; localStorage.setItem('cg_lrt', lrTopic); [...$('#lrt').children].forEach((x) => x.classList.toggle('on', x === b)); };
@@ -943,7 +943,7 @@ function scStep(dt) {
 function scView() {
   page = 'sc';
   const sT = (x) => (sc.pair ? sc.pair[x] : x);
-  $('#ttl').textContent = sc.tour ? '3D 미식축구 · ' + sc.label : SP_NAME[sc.sp];
+  $('#ttl').textContent = sc.tour ? SP_NAME[sc.sp] + ' · ' + sc.label : SP_NAME[sc.sp];
   view.innerHTML = `<div class="bwrap race">
     <div class="panel mapbox"><canvas id="map"></canvas><div class="timer" id="tm">3</div></div>
     <div class="panel rank"><h3>점수</h3><div id="ssc" class="score big2"></div><h3 style="margin-top:12px">득점</h3><div id="sfeed" class="feed"></div>${sc.tour ? '<h3 style="margin-top:12px">대진표</h3>' + hkBracketHtml() : ''}
@@ -1024,10 +1024,10 @@ function endSc() {
 
 // ───────── 3D 축구 토너먼트 ─────────
 let hk = null;
-function startHk() {
+function startHk(sp = 'foot') {
   if (list.length < 2) { alert('두 명 넘게 들어와야 해요.'); return; }
   const nt = list.length >= 4 ? 4 : 2, sd = [...Array(nt).keys()].sort(() => Math.random() - 0.5);
-  hk = { teams: keepTeams(null, nt), nt, champ: null, cur: 0,
+  hk = { sp, teams: keepTeams(null, nt), nt, champ: null, cur: 0,
     m: nt === 4 ? [{ p: [sd[0], sd[1]] }, { p: [sd[2], sd[3]] }, { p: [null, null], f: 1 }] : [{ p: [sd[0], sd[1]], f: 1 }] };
   hkBracket('', true);
 }
@@ -1038,7 +1038,7 @@ function hkBracketHtml() {
 }
 function hkBracket(note, pub) {
   cancelAnimationFrame(raf); clearTimeout(phaseT);
-  page = 'hk'; $('#ttl').textContent = '3D 미식축구 토너먼트';
+  page = 'hk'; $('#ttl').textContent = SP_NAME[hk.sp || 'foot'] + ' 토너먼트';
   const i = hk.m.findIndex((x) => x.w == null);
   const who = (t) => Object.keys(hk.teams).filter((id) => hk.teams[id] === t).map((id) => esc(nameOf(id))).join(', ');
   view.innerHTML = `<div class="bwrap res"><div class="panel" style="overflow:auto">
@@ -1047,7 +1047,7 @@ function hkBracket(note, pub) {
     <div class="reslist">${[...Array(hk.nt).keys()].map((t) => `<div class="tcard" style="--c:${teamColor(t)}"><b>${teamName(t)}</b><span>${who(t)}</span></div>`).join('')}</div>
     <div class="btns">${i >= 0 ? `<button class="bt main big" id="go">${hkLabel(i)} 시작</button>` : '<button class="bt main big" id="again">새 토너먼트</button>'}<button class="bt big" id="home">처음으로</button></div>
   </div></div>`;
-  if (i >= 0) $('#go').onclick = () => hkMatch(i); else $('#again').onclick = startHk;
+  if (i >= 0) $('#go').onclick = () => hkMatch(i); else $('#again').onclick = () => startHk(hk.sp);
   $('#home').onclick = lobby;
   if (pub) setG({ g: 'soc3d', ph: 'bracket', round: (game.round || 0) + 1, teams: hk.teams, br: hk.m.map((x) => x.p) }, true);
 }
@@ -1057,9 +1057,9 @@ function hkMatch(i) {
   for (const id of rest.sort(() => Math.random() - 0.5)) { const k = cnt[0] <= cnt[1] ? 0 : 1; side[id] = k; cnt[k]++; }
   for (const id in side) mt[id] = x.p[side[id]];
   hk.cur = i;
-  sc = { tour: 1, pair: x.p, label: hkLabel(i), teams: side, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
+  sc = { sp: hk.sp || 'foot', tour: 1, pair: x.p, label: hkLabel(i), teams: side, sc: [0, 0], n: 0, gl: null, b: { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }, last: null, goals: {}, feed: [], pause: 0, cd: {}, dur: scMin * 60, tEnd: 0, ph: 'count', pubT: 0 };
   snap = {};
-  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams: mt, pair: x.p, dur: sc.dur, lv: scLv, br: hk.m.map((m) => m.p) }, true);
+  setG({ g: 'soc3d', ph: 'count', round: (game.round || 0) + 1, teams: mt, pair: x.p, dur: sc.dur, lv: scLv, sp: sc.sp, br: hk.m.map((m) => m.p) }, true);
   beep(520, 0.12);
   scView();
   phaseT = setTimeout(() => { sc.ph = 'play'; sc.tEnd = performance.now() + sc.dur * 1000; setG({ ...game, ph: 'play', t0: Date.now() }); beep(880, 0.25); }, 3000);
