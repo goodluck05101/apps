@@ -108,9 +108,7 @@ export function create(opt) {
   function kick() {   // 뺏기: 앞으로 몸을 날려요
     if (!mine || ph !== 'play' || over || P.cd > 0 || P.fall > 0 || own === opt.me.id) return;
     P.cd = 0.6; P.lunge = 0.22; P.kick = 0.3; beep(330, 0.06, 'square', 0.04); vibrate(15);
-    const near = Math.hypot(shown.x - P.x, shown.z - P.z) < RR;
-    if (near) { opt.ev && opt.ev({ kick: +P.h.toFixed(2) }); }
-    if (own && own !== opt.me.id && opt.teams[own] !== team) P.tk = 0.7;   // 0.7초 안에 못 뺏으면 헛손질: 1초 넘어져요
+    if (Math.hypot(shown.x - P.x, shown.z - P.z) < RR + 3) opt.ev && opt.ev({ kick: +P.h.toFixed(2) });   // 가까우면 칠판이 판정해요 (넘어지지 않아요)
   }
   function fromBoard(now) {
     const b = opt.others && opt.others()['_b']; const d = b && b[2]; if (!d || d === lastRaw) return; lastRaw = d;
@@ -119,7 +117,7 @@ export function create(opt) {
       const was = own, myId = opt.me.id; own = d.o || null;
       const stole = was && own && was !== own && opt.teams[was] !== opt.teams[own];
       if (stole) { burst(shown.x, shown.z, 0xffe14d); if (mine) shake = Math.max(shake, 0.25); }
-      if (mine && was === myId && own && own !== myId) { T.big('쾅! 뺏겼어요', 'out'); beep(120, 0.25, 'sawtooth', 0.07); vibrate([60, 30, 60]); P.fall = 1; shake = 0.5; }
+      if (mine && was === myId && own && own !== myId) { T.big('뺏겼어요!', 'out'); beep(120, 0.25, 'sawtooth', 0.07); vibrate([60, 30, 60]); shake = 0.3; }
       else if (mine && own === myId && was !== myId) { if (stole) { T.big('쾅! 뺏었다', 'go'); beep(140, 0.18, 'square', 0.07); vibrate(50); shake = 0.4; P.tk = 0; } else { beep(760, 0.06, 'triangle', 0.05); vibrate(20); } }
     }
     if (d.sc) { el.querySelector('#s0 b').textContent = d.sc[0]; el.querySelector('#s1 b').textContent = d.sc[1]; }

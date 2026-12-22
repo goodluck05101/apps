@@ -23,7 +23,7 @@ const bid = 'b' + Math.random().toString(36).slice(2, 8);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
 let scTour = +(localStorage.getItem('cg_sctour') || 1), scMin = +(localStorage.getItem('cg_scmin2') || 2), pNt = +(localStorage.getItem('cg_pnt') || 2), pMin = +(localStorage.getItem('cg_pmin') || 2), scLv = 1;
-const SC_LV = [[2, 600], [1, 1000], [0.3, 1400]];   // 뺏기 쉬움·보통·어려움: 닿는 거리 더하기, 잡은 뒤 보호(ms)
+const SC_LV = [[2, 600], [2.5, 700], [0.3, 1400]];   // 뺏기 쉬움·보통·어려움: 닿는 거리 더하기, 잡은 뒤 보호(ms)
 const HIDE_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#0f2a2a"/><circle cx="62" cy="18" r="9" fill="#fde68a"/><path d="M10 70 Q24 40 38 70Z" fill="#1fd1a5"/><path d="M30 70 Q46 30 62 70Z" fill="#16a37f"/><circle cx="44" cy="58" r="6" fill="#3b82f6"/><circle cx="42" cy="57" r="1.4" fill="#fff"/><circle cx="46.5" cy="57" r="1.4" fill="#fff"/><rect x="0" y="70" width="84" height="14" fill="#123b33"/><path d="M66 40l10-6v14z" fill="#fff3b0" opacity=".7"/><circle cx="66" cy="46" r="6" fill="#ef4444"/></svg>`;
 const JAM_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><rect width="84" height="84" fill="#24123d"/><path d="M30 84 L40 20 h4 L54 84Z" fill="#3a2a5e"/><path d="M10 84 L38 20 h8 L74 84Z" fill="none" stroke="#22d3ee" stroke-width="2"/><rect x="36" y="38" width="12" height="6" fill="#facc15"/><rect x="50" y="50" width="8" height="14" fill="#ef4444"/><circle cx="38" cy="62" r="5" fill="#3b82f6"/><rect x="33" y="66" width="10" height="12" rx="5" fill="#3b82f6"/><path d="M62 20l8 8M70 20l-8 8" stroke="#ff3df2" stroke-width="3" stroke-linecap="round"/></svg>`;
 const BR_SVG = `<svg viewBox="0 0 84 84" width="84" height="84"><defs><linearGradient id="bg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0f3d"/><stop offset="1" stop-color="#3a1d6e"/></linearGradient></defs><rect width="84" height="84" fill="url(#bg1)"/><circle cx="42" cy="50" r="30" fill="none" stroke="#ff3df2" stroke-width="3" stroke-dasharray="5 4"/><ellipse cx="42" cy="62" rx="34" ry="10" fill="#22d3ee" opacity=".25"/><g transform="translate(24 26)"><circle cx="8" cy="6" r="6" fill="#ef4444"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#ef4444"/><rect x="12" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><g transform="translate(46 26)"><circle cx="8" cy="6" r="6" fill="#3b82f6"/><rect x="2" y="12" width="12" height="16" rx="6" fill="#3b82f6"/><rect x="-5" y="16" width="9" height="4" rx="1" fill="#1a1d29"/></g><path d="M36 44h12" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/></svg>`;
@@ -798,7 +798,7 @@ function scEv(m) {
   if (sc.fly || Math.hypot(B.x - d.x, B.z - d.z) > REACH + SC_LV[scLv][0] + 0.5) return;
   if (o && o !== id) {   // 태클: 상대 공을 뺏어요
     if (sc.teams[o] === t || now < (sc.safe || 0)) return;   // 공을 잡은 뒤 1초는 못 뺏어요
-    sc.safe = now + SC_LV[scLv][1]; sc.own = id; sc.last = id; sc.nog[o] = now + 1200; sc.cd[o] = now + 1000;
+    sc.safe = now + SC_LV[scLv][1]; sc.own = id; sc.last = id; sc.nog[o] = now + 900; sc.cd[o] = now + 600;
     sc.fx.push([B.x, B.z, '#ffe14d', now]); beep(140, 0.18, 'square', 0.07); return;
   }
   if (!o && now > (sc.nog[id] || 0)) { sc.safe = now + SC_LV[scLv][1]; sc.own = id; sc.last = id; beep(760, 0.05, 'triangle', 0.03); }
