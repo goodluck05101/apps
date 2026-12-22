@@ -414,9 +414,9 @@ function demoSc() {
       else { [tx, tz] = DM_POS[k % DM_POS.length]; if (b.fly && sc.ld) { const near = mates(t).reduce((a, x) => (Math.hypot(dmB[x].x - sc.ld[0], dmB[x].z - sc.ld[1]) < Math.hypot(dmB[a].x - sc.ld[0], dmB[a].z - sc.ld[1]) ? x : a), id); if (near === id) [tx, tz] = sc.ld; } }
     } else {
       const own = sc.own, mine = own === id, foe = own && sc.teams[own] !== t;
-      if (mine) { tx = goX; tz = 0; if (sp === 'bask' && Math.abs(goX - q.x) < 13 && Math.random() < 0.3) ev(id, { shoot: 1 }); }
+      if (mine) { tx = goX; tz = q.z * 0.9; v = 0.75; if (sp === 'bask' && Math.abs(goX - q.x) < 13 && Math.random() < 0.3) ev(id, { shoot: 1 }); }
       else if (!mates(t).filter((x) => x !== own).sort((a, b) => Math.hypot(dmB[a].x - B.x, dmB[a].z - B.z) - Math.hypot(dmB[b].x - B.x, dmB[b].z - B.z)).slice(0, 2).includes(id)) { const hp = homePos(sp === 'foot' ? 'bask' : sp, t, k, -1) || [0, 0]; tx = hp[0] * 0.6 + B.x * 0.4; tz = hp[1]; }   // 가까운 두 명만 공을 쫓고, 나머지는 자리를 잡아요
-      else { tx = B.x; tz = B.z; if (sp === 'soc' && nearBall < 2.6 && Math.random() < 0.3) { q.h = Math.atan2(goX - q.x, -q.z); ev(id, { kick: +q.h.toFixed(2) }); } else if (sp !== 'soc' && nearBall < 3.5 && Math.random() < 0.25) ev(id, { kick: +q.h.toFixed(2) }); }
+      else { tx = B.x; tz = B.z; if (sp === 'soc' && nearBall < 2.6 && Math.random() < 0.3) { q.h = Math.atan2(goX - q.x, -q.z); ev(id, { kick: +q.h.toFixed(2) }); } else if (sp !== 'soc' && nearBall < 3.5 && Math.random() < 0.07) ev(id, { kick: +q.h.toFixed(2) }); }
     }
     const dx = tx - q.x, dz = tz - q.z, L = Math.hypot(dx, dz);
     if (L > 0.3) { const m = Math.min(L, v * (0.8 + (k % 3) * 0.1)); q.x += dx / L * m; q.z += dz / L * m; if (sp !== 'soc' || nearBall > 2.6) q.h = Math.atan2(dx, dz); }
