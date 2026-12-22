@@ -1309,8 +1309,7 @@ function mfDefend() {   // 지목을 많이 받은 2~3명이 15초씩 변명해�
   if (tk.ph !== 'point') return;
   const t = tkTally(tk.acc, mfAlive()), n = mfAlive().length >= 7 ? 3 : 2;
   tk.dq = t.slice(0, n).map((x) => x[0]); tk.di = 0;
-  if (!tk.dq.length) return mfGo('turns');
-  mfGo('defend'); mfPub({ dq: tk.dq.map(tkName), cur: tk.dq[0] }); mfDraw(1);
+  mfGo('day');   // 한 명씩 말하기 없이 바로 다 같이 토론해요 (최종 변론 20초는 투표 뒤에 남아요)
 }
 function mfDefNext() {
   if (tk.ph !== 'defend') return;
