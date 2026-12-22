@@ -159,3 +159,9 @@ body.board{overflow:hidden}
 .dgc.ghost{position:fixed;left:0;top:0;z-index:99;pointer-events:none;background:var(--ac);box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:grabbing}
 
 .tkarrows{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:10px;font-size:clamp(13px,min(2.2cqi,2.6vh),24px)}.tkarrows b{color:#ef4444}
+/* 대시보드(기본): 파랑·하양으로 깔끔하게 */
+[data-theme=dash] .gcard{--gc:#2563eb;background:#fff;border:1px solid #d6e4f7;box-shadow:0 6px 18px -10px rgba(37,99,235,.35)}
+[data-theme=dash] .gcard::before{background:#2563eb}
+[data-theme=dash] .gcard h3 small{background:#e8f0fe;color:#1d4ed8}
+[data-theme=dash] .gcard .ic{box-shadow:0 0 0 1px #d6e4f7}
+[data-theme=dash] .seg button.on{background:#2563eb;color:#fff}
