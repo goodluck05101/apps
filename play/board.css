@@ -176,3 +176,4 @@ body.board{overflow:hidden}
 .gcard .segrow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .gcard .segrow>.seg{min-width:0}
 .gcard .seg:has(>:nth-child(5):last-child) button{font-size:clamp(12px,.95vw,15px);padding:9px 1px;text-overflow:clip}
+.gcard .segrow .seg button{font-size:clamp(12px,.95vw,15px);padding:9px 2px;text-overflow:clip}
