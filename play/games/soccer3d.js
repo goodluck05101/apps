@@ -12,6 +12,7 @@ function pitchTex(p, c0, c1, sp) {
   const c = document.createElement('canvas'); c.width = 680; c.height = 420;
   const g = c.getContext('2d'), base = new THREE.Color(p.ground), lite = base.clone().offsetHSL(0, 0, 0.05);
   if (sp === 'bask' || sp === 'volley') return courtTex(c, g, c0, c1, sp);
+  if (sp === 'base') return baseTex(c, g, base, lite);
   for (let i = 0; i < 10; i++) { g.fillStyle = '#' + (i % 2 ? base : lite).getHexString(); g.fillRect(i * 68, 0, 68, 420); }
   g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 4;
   g.strokeRect(4, 4, 672, 412); g.beginPath(); g.moveTo(340, 4); g.lineTo(340, 416); g.stroke();
@@ -32,6 +33,20 @@ function pitchTex(p, c0, c1, sp) {
   if (sp === 'foot') for (const [x, c] of [[0, c0], [630, c1]]) { g.globalAlpha = 0.55; g.fillStyle = c; g.fillRect(x, 0, 50, 420); g.globalAlpha = 0.25; g.fillStyle = '#fff'; for (let y = 0; y < 420; y += 40) g.fillRect(x, y, 50, 14); g.globalAlpha = 1; g.strokeRect(x === 0 ? 50 : 630, 4, 0.1, 412); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
+}
+function baseTex(c, g, base, lite) {   // 야구장: 잔디 외야, 부채꼴 흙 내야, 타석과 홈 플레이트, 투수 마운드, 파울선
+  const G1 = '#' + base.getHexString(), G2 = '#' + lite.getHexString(), D = '#c58a55', HX = 70, HZ = 210;
+  for (let i = -20; i < 40; i++) { g.fillStyle = i % 2 ? G1 : G2; g.beginPath(); g.moveTo(HX + i * 34, 0); g.lineTo(HX + i * 34 + 34, 0); g.lineTo(HX + i * 34 + 34 - 420, 420); g.lineTo(HX + i * 34 - 420, 420); g.fill(); }
+  g.fillStyle = '#a5683a'; g.fillRect(652, 0, 28, 420);   // 담장 앞 흙길
+  g.fillStyle = D; g.beginPath(); g.moveTo(HX, HZ); g.arc(HX, HZ, 300, -Math.PI / 4, Math.PI / 4); g.closePath(); g.fill();   // 내야 흙
+  g.fillStyle = G1; g.beginPath(); g.moveTo(HX + 45, HZ); g.lineTo(210, 125); g.lineTo(330, HZ); g.lineTo(210, 295); g.closePath(); g.fill();   // 내야 잔디
+  g.fillStyle = D; g.beginPath(); g.arc(240, HZ, 24, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(236, HZ - 8, 6, 16);   // 투수 마운드
+  g.beginPath(); g.arc(HX, HZ, 36, 0, 7); g.fillStyle = D; g.fill();   // 홈 둘레 흙
+  g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.moveTo(HX, HZ); g.lineTo(HX + 520, HZ - 520); g.moveTo(HX, HZ); g.lineTo(HX + 520, HZ + 520); g.stroke();   // 파울선
+  g.lineWidth = 3; g.strokeRect(HX - 22, HZ - 30, 14, 24); g.strokeRect(HX - 22, HZ + 6, 14, 24);   // 타석 두 칸
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(HX - 6, HZ - 7); g.lineTo(HX + 2, HZ - 7); g.lineTo(HX + 8, HZ); g.lineTo(HX + 2, HZ + 7); g.lineTo(HX - 6, HZ + 7); g.closePath(); g.fill();   // 홈 플레이트
+  for (const [x, y] of [[210, 110], [350, HZ], [210, 310]]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore(); }   // 1·2·3루
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 function courtTex(c, g, c0, c1, sp) {   // 실내 코트: 농구는 나무 바닥, 배구는 주황 코트
   if (sp === 'bask') {
