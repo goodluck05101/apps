@@ -173,6 +173,6 @@ body.board{overflow:hidden}
 .gcard .seg:has(>:nth-child(7)){grid-template-columns:repeat(4,1fr)}
 .gcard .seg[style*="display:none"]{display:none}
 .gcard .seg:has(>:nth-child(5):last-child){grid-template-columns:repeat(5,1fr)}
-.gcard .seg.half{display:inline-grid;width:calc(50% - 3px);vertical-align:top}
-.gcard .seg.half+.seg.half{margin-left:6px !important}
+.gcard .segrow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.gcard .segrow>.seg{min-width:0}
 .gcard .seg:has(>:nth-child(5):last-child) button{font-size:clamp(12px,.95vw,15px);padding:9px 1px;text-overflow:clip}
