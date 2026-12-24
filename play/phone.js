@@ -21,7 +21,7 @@ const me = { id: makeId(), n: localStorage.getItem('cg_name') || '', c: +(localS
 
 let net = null, G = null, list = [], snap = {}, game = null, gameKey = '', joined = false;
 // 새 버전이 올라오면 게임 사이에 알아서 새로 고쳐요 (옛 화면 때문에 못 움직이는 일 막기)
-const APPV = '95';
+const APPV = '96';
 async function verCheck() { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (!game || ['lobby', 'end', 'bracket'].includes(game.ph))) location.reload(); } catch (e) {} }
 setInterval(verCheck, 45000); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && verCheck());
 
@@ -205,7 +205,7 @@ async function br(g) {
     gameKey = key;
     view.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><h2>3D 배틀로얄 준비 중…</h2><p class="mut">잠깐만 기다려요.</p></div></div>';
     $('#ttl').textContent = '우리 반 배틀로얄';
-    const mod = await import('./games/br3d.js?v=15');
+    const mod = await import('./games/br3d.js?v=16');
     if (gameKey !== key) return;
     view.innerHTML = '';
     const teams = g.teams || {}, team = teams[me.id] != null ? teams[me.id] : -1;

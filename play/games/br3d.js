@@ -1,6 +1,6 @@
 // 우리 반 3D 배틀로얄 (팀전) — 폰에서 내 캐릭터를 움직여요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
-import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, GUNS, obstacles, spawn, zone, zoneDps, push, blocked, teamColor, teamName, TEAMS } from './arena.js?v=3';
+import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, GUNS, obstacles, spawn, zone, zoneDps, push, blocked, teamColor, teamName, TEAMS } from './arena.js?v=4';
 import { beep, vibrate } from '../common.js';
 import { stick, hold, tap, keyboard, aim, follow } from './input.js?v=1';
 

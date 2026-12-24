@@ -1,13 +1,13 @@
 // 배틀로얄 섬 — 칠판 지도와 폰 3D가 같은 섬을 써요 (Three.js 없이 계산만)
 export const R = 100;            // 섬 반지름 (이 밖으로는 못 나가요)
 export const PR = 0.9;           // 사람 몸 반지름
-export const HP = 100, DMG = 20, RANGE = 42, SPEED = 11, SHOT_V = 75, FIRE_GAP = 0.33;
+export const HP = 160, DMG = 20, RANGE = 42, SPEED = 11, SHOT_V = 75, FIRE_GAP = 0.33;
 // 총 종류: 쏘는 간격·피해·거리·총알 속도·한 번에 나가는 총알 수·퍼짐 (1초 피해가 비슷하게 맞춰 둠)
 export const GUNS = {
   p: { n: '권총', gap: 1, dmg: 1, rng: 1, v: 1, k: 1, sp: 0, f: 780 },
   m: { n: '기관총', gap: 0.45, dmg: 0.5, rng: 0.85, v: 1.1, k: 1, sp: 0.1, f: 900 },
   s: { n: '산탄총', gap: 2.2, dmg: 0.45, rng: 0.55, v: 0.9, k: 5, sp: 0.3, f: 220 },
-  r: { n: '저격총', gap: 3.2, dmg: 2.8, rng: 2.8, v: 2.2, k: 1, sp: 0, f: 1400 },
+  r: { n: '저격총', gap: 3.2, dmg: 4.2, rng: 2.8, v: 2.2, k: 1, sp: 0, f: 1400 },
 };
 export const TEAMS = [
   ['빨강', '#ef4444'], ['파랑', '#3b82f6'], ['초록', '#22c55e'], ['노랑', '#facc15'],
