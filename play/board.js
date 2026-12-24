@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '93';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '94';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -984,10 +984,10 @@ function bbStep(dt) {
       const nd = Object.keys(sc.teams).filter((id) => sc.teams[id] === 1 - b.bt && scPos(id)).length, cr = (3.2 + Math.max(0, 6 - nd) * 0.5) * (F.gr ? 1.6 : 1);   // 수비가 적으면 잡는 범위가 넓어져요
       const catcher = Object.keys(sc.teams).find((id) => sc.teams[id] === 1 - b.bt && (() => { const q = scPos(id); return q && Math.hypot(q.x - F.tx, q.z - F.tz) < cr; })());
       if (catcher) { sc.last = catcher; bbOut(nameOf(catcher) + (F.gr ? ' 땅볼 잡아 1루 아웃' : ' 잡았다! 아웃')); } else {   // 안타: 주자가 한 루(멀리 가면 두 루)씩 가고, 홈에 오면 점수
-        const nb = F.D > 52 ? 2 : 1, nw = [0, 0, 0]; let runs = 0;
+        const nb = F.D > 64 ? 3 : F.D > 52 ? 2 : 1, nw = [0, 0, 0]; let runs = 0;
         for (let i = 2; i >= 0; i--) if (b.bases[i]) { if (i + nb >= 3) runs++; else nw[i + nb] = b.bases[i]; }
         nw[nb - 1] = b.batter; b.bases = nw;
-        if (runs) scScore(b.bt, b.batter, runs); bbMsg((nb > 1 ? '2루타!' : '안타!') + (runs ? ` ${runs}점` : '')); if (CR) CR.boost = Math.max(CR.boost, 0.6); bbNextBatter();
+        if (runs) scScore(b.bt, b.batter, runs); bbMsg((nb > 2 ? '3루타!' : nb > 1 ? '2루타!' : '안타!') + (runs ? ` ${runs}점` : '')); if (CR) CR.boost = Math.max(CR.boost, 0.6); bbNextBatter();
       }
     }
     return;
@@ -1003,7 +1003,7 @@ function bbStep(dt) {
   const P = b.pitch; P.t += dt; const k = P.t / P.dur;
   if (b.bunt === b.batter && !P.ball && k >= 0.95 && k < 1.05) return bbBunt();
   B.x = BB_MD + (BB_PL - BB_MD) * Math.min(1.2, k); B.z = (P.ball ? P.side * 2.6 * Math.min(1, k) : 0) + P.curve * Math.max(0, k - 0.5) * 2.4 * (P.ball ? 0 : 1) * (1 - Math.max(0, k - 0.9) * 5); B.y = 1.2 - (P.kind === 'c' ? Math.max(0, k - 0.6) * 0.8 : 0);
-  if (k > 1.2) { b.pitch = null; b.wait = 1.2;
+  if (k > 1.5) { b.pitch = null; b.wait = 1.2;
     if (P.ball) { b.bl = (b.bl || 0) + 1; if (b.bl >= 4) bbWalk(); else bbMsg('볼 ' + b.bl); }
     else { b.st++; if (b.st >= 3) bbOut('삼진 아웃'); else bbMsg('스트라이크 ' + b.st); } }
 }
@@ -1025,10 +1025,10 @@ function bbSwing(id, d) {
   if (d && d.bunt && id === b.batter) { b.bunt = id; bbMsg('번트 자세'); return; }
   if (id !== b.batter || !b.pitch || b.fly) return;
   const am = d && d.aim != null ? +d.aim : null;
-  const k = b.pitch.t / b.pitch.dur, wasBall = b.pitch.ball; b.pitch = null;
+  const k = (b.pitch.t - 0.25) / b.pitch.dur, wasBall = b.pitch.ball; b.pitch = null;   // 폰 화면과 전송이 늦는 만큼(약 0.25초) 앞당겨 판정해요
   if (wasBall) { b.wait = 1.2; b.st++; if (b.st >= 3) bbOut('볼에 헛스윙 삼진'); else bbMsg('볼에 헛스윙! 스트라이크 ' + b.st); return; }
-  if (k < 0.75 || k > 1.12) { b.wait = 1.2; b.st++; if (b.st >= 3) bbOut('헛스윙 삼진'); else bbMsg('헛스윙! 스트라이크 ' + b.st); return; }
-  const q = 1 - Math.min(1, Math.abs(k - 0.94) / 0.2), gr = q < 0.3, D = gr ? 12 + q * 30 : 22 + q * 52, a = am != null ? Math.max(-0.75, Math.min(0.75, am * 0.5 + rnd(-0.18, 0.18) * (1.6 - q))) : rnd(-0.75, 0.75);   // 조이스틱 쪽으로, 빗맞을수록 흔들려요   // 빗맞으면 땅볼
+  if (k < 0.6 || k > 1.3) { b.wait = 1.2; b.st++; const tip = k < 0.6 ? ' (조금 빨랐어요)' : ' (조금 늦었어요)'; if (b.st >= 3) bbOut('헛스윙 삼진' + tip); else bbMsg('헛스윙! 스트라이크 ' + b.st + tip); return; }   // 넉넉한 타이밍
+  const q = 1 - Math.min(1, Math.abs(k - 0.95) / 0.32), gr = q < 0.22, D = gr ? 12 + q * 30 : 22 + q * 52, a = am != null ? Math.max(-0.75, Math.min(0.75, am * 0.5 + rnd(-0.18, 0.18) * (1.6 - q))) : rnd(-0.75, 0.75);   // 조이스틱 쪽으로, 빗맞을수록 흔들려요   // 빗맞으면 땅볼
   const tx = Math.min(FX + 6, BB_PL + Math.cos(a) * D), tz = Math.max(-(FZ - 2), Math.min(FZ - 2, Math.sin(a) * D));
   b.fly = { tx, tz, D, gr, hr: !gr && tx > FX - 1, t: 0, dur: gr ? 0.9 + D / 40 : 1.4 + D / 45 }; sc.ld = b.fly.hr ? 0 : [tx, tz]; beep(1100, 0.1, 'square'); bbMsg(gr ? '땅볼!' : q > 0.8 ? '딱! 잘 맞았어요' : '딱!');
 }
