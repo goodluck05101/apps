@@ -67,4 +67,30 @@ export function beep(f = 660, d = 0.08, type = 'square', vol = 0.06) {
     o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d + 0.02);
   } catch (e) {}
 }
+// 레이싱 엔진 소리: 속도(0~1)에 따라 높낮이가 바뀌어요
+export function engine() {
+  let o = null, o2 = null, g = null, f = null;
+  const init = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); o = ac.createOscillator(); o2 = ac.createOscillator(); g = ac.createGain(); f = ac.createBiquadFilter(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(ac.destination); o.start(); o2.start(); } catch (e) { o = null; } };
+  return {
+    set(v, boost) {
+      const mute = localStorage.getItem('cg_mute') === '1';
+      if (!o) { if (mute || v <= 0.02) return; init(); if (!o) return; }
+      const t = ac.currentTime, hz = 48 + v * 95 + (boost ? 30 : 0);
+      o.frequency.setTargetAtTime(hz, t, 0.08); o2.frequency.setTargetAtTime(hz * 0.5, t, 0.08); f.frequency.setTargetAtTime(380 + v * 900 + (boost ? 600 : 0), t, 0.1);
+      g.gain.setTargetAtTime(mute ? 0 : 0.012 + v * 0.03, t, 0.12);
+    },
+    stop() { try { if (o) { g.gain.setTargetAtTime(0, ac.currentTime, 0.05); o.stop(ac.currentTime + 0.3); o2.stop(ac.currentTime + 0.3); } } catch (e) {} o = null; },
+  };
+}
+// 쉬익 소리 (부스터·바람)
+export function whoosh(d = 0.6, vol = 0.08) {
+  if (localStorage.getItem('cg_mute') === '1') return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = b; f.type = 'bandpass'; f.Q.value = 1.2;
+    f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3000, t + d * 0.7); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(ac.destination); s.start(); s.stop(t + d + 0.05);
+  } catch (e) {}
+}
 export function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }

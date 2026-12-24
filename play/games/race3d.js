@@ -1,7 +1,7 @@
 // 우리 반 3D 레이싱 — 폰에서 내 차를 몰아요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
 import { track, nearest, HALF, WALL, N, PADS, setCourse } from './track.js?v=4';
-import { carColor, beep, vibrate, fmtTime } from '../common.js';
+import { carColor, beep, vibrate, fmtTime, engine, whoosh } from '../common.js?v=2';
 import { hold, tap, keyboard, aim, follow } from './input.js?v=1';
 import { polish } from './br3d.js?v=14';
 const BOXES = [90, 350, 600], BACKV = -14;
@@ -356,6 +356,9 @@ export function create(opt) {
   const R0 = opt.resume;
   if (R0 && R0.x != null) { car.x = R0.x; car.z = R0.z; car.h = R0.h || car.h; car.i = R0.i || car.i; car.lap = R0.l || 0; car.started = car.lap > 0; car.mid = true; car.fin = R0.f || 0; }
   const me = makeCar(opt.me.c); scene.add(me);
+  const eng = engine();
+  { const mb = document.createElement('button'); mb.title = '소리'; mb.style.cssText = 'position:absolute;right:38px;top:calc(162px + env(safe-area-inset-top));z-index:30;width:44px;height:44px;border-radius:50%;border:0;background:rgba(15,23,42,.55);color:#fff;font-size:20px';
+    const mm = () => (mb.textContent = localStorage.getItem('cg_mute') === '1' ? '🔇' : '🔊'); mm(); mb.onclick = () => { localStorage.setItem('cg_mute', localStorage.getItem('cg_mute') === '1' ? '0' : '1'); mm(); }; el.appendChild(mb); }
   const meFx = carFx(me), bursts = [];
   function burst(x, z, c, big) { const m = new THREE.Mesh(fxMats().ring, fxMats().add(c, 0.95)); m.material.side = THREE.DoubleSide; m.rotation.x = -Math.PI / 2; m.position.set(x, 0.3, z); scene.add(m); bursts.push({ m, t: 0, big }); }
   let shake = 0;
@@ -390,8 +393,8 @@ export function create(opt) {
   function useItem() {
     if (!car.item || phase !== 'race') return;
     const it = car.item, myP = progress(car.lap, car.i);
-    if (it === 'boost') { car.boost = 2.2; bigText('부스터!', 'go'); beep(990, 0.2, 'sawtooth', 0.06); }
-    else if (it === 'rocket') { car.boost = 3.6; bigText('로켓!', 'go'); beep(1100, 0.3, 'sawtooth', 0.07); }
+    if (it === 'boost') { car.boost = 2.2; bigText('부스터!', 'go'); beep(990, 0.2, 'sawtooth', 0.06); whoosh(0.8); }
+    else if (it === 'rocket') { car.boost = 3.6; bigText('로켓!', 'go'); beep(1100, 0.3, 'sawtooth', 0.07); whoosh(1.2, 0.1); }
     else if (it === 'shield') { car.shield = 6; bigText('방패!', 'go'); beep(700, 0.2, 'triangle', 0.06); }
     else if (it === 'zap') { car.zap++; bigText('번개!', 'go'); beep(300, 0.3, 'square', 0.06); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 1.6; }
     else { car.ink++; bigText('먹물!', 'go'); beep(180, 0.25, 'sine', 0.06); for (const b of bots) if (progress(b.lap, b.i) > myP) b.slow = 0.8; }
@@ -496,7 +499,7 @@ export function create(opt) {
       const off = Math.abs(nn.lat) > HALF + 1.2;
       let maxv = off ? OFFV : MAXV;
       // 빨라지는 판
-      for (const [pi, pl] of PADS) { const di = Math.abs(nn.i - pi); if ((di < 5 || di > N - 5) && Math.abs(nn.lat - pl) < 2.6 && car.boost <= 0) { car.boost = 1.3; beep(990, 0.15, 'sawtooth', 0.05); vibrate(40); } }
+      for (const [pi, pl] of PADS) { const di = Math.abs(nn.i - pi); if ((di < 5 || di > N - 5) && Math.abs(nn.lat - pl) < 2.6 && car.boost <= 0) { car.boost = 1.3; whoosh(0.5, 0.06); beep(990, 0.15, 'sawtooth', 0.05); vibrate(40); } }
       if (car.boost > 0) { car.boost -= dt; maxv = BOOSTV; }
       if (car.slow > 0) { car.slow -= dt; maxv = Math.min(maxv, 14); }
       if (car.itcd > 0) car.itcd -= dt; if (car.shield > 0) car.shield -= dt;
@@ -510,6 +513,7 @@ export function create(opt) {
       const tv = rev && phase === 'race' ? BACKV : maxv;
       if (car.v < tv) car.v = Math.min(tv, car.v + ACC * dt);
       else car.v = Math.max(tv, car.v - (tv < 0 ? ACC * 2.2 : (off || car.slow > 0 ? ACC * 3.2 : ACC * 1.1)) * dt);   // 부스터가 끝나면 천천히 느려져요
+      eng.set(phase === 'race' ? Math.min(1, Math.abs(car.v) / MAXV) : 0, car.boost > 0);
       car.x += Math.sin(car.h) * car.v * dt; car.z += Math.cos(car.h) * car.v * dt;
       const n2 = nearest(T, car.x, car.z, nn.i);
       if (Math.abs(n2.lat) > WALL) { // 벽에 부딪힘
@@ -628,7 +632,7 @@ export function create(opt) {
     get fps() { return fps; },
     message(s) { msg.textContent = s || ''; msg.classList.toggle('show', !!s); },
     destroy() {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf); eng.stop();
       removeEventListener('resize', resize); ins.forEach((x) => x.destroy()); removeEventListener('deviceorientation', onTilt);
       renderer.dispose(); scene.traverse((o) => { o.geometry && o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map && m.map.dispose(); m.dispose(); }); } });
       el.innerHTML = '';
