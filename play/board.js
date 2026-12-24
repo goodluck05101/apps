@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '113';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '114';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -1084,7 +1084,7 @@ function scStep(dt) {
   }
   if (sc.sp === 'soc') {   // 축구공: 굴러가고, 발에 닿으면 몰고 가요
     B.x += B.vx * dt; B.z += B.vz * dt; const f = Math.exp(-1.5 * dt); B.vx *= f; B.vz *= f; B.y = 0;
-    const lt = sc.last != null && sc.teams[sc.last] != null ? sc.teams[sc.last] : -1, rest = (t, x, z, msg) => { Object.assign(B, { x, z, vx: 0, vz: 0 }); sc.rest = { t, until: performance.now() + 2500 }; sc.last = null; bbMsg(msg); whistle(1); };
+    const lt = sc.last != null && sc.teams[sc.last] != null ? sc.teams[sc.last] : -1, rest = (t, x, z, msg) => { Object.assign(B, { x, z, vx: 0, vz: 0 }); sc.rest = { t, until: performance.now() + 2500 }; sc.last = null; bbMsg((t >= 0 ? TEAMS[sc.pair ? sc.pair[t] : t][0] + ' ' : '') + msg); whistle(1); };
     if (Math.abs(B.z) > FZ - 0.7) return rest(lt < 0 ? -1 : 1 - lt, Math.max(-FX + 2, Math.min(FX - 2, B.x)), Math.sign(B.z) * (FZ - 1.5), '스로인');   // 옆줄 밖: 상대 팀 스로인
     if (Math.abs(B.x) > FX - 0.7) {
       if (Math.abs(B.z) < GW - 0.5) return scScore(B.x > 0 ? 0 : 1, sc.last);
@@ -1092,6 +1092,7 @@ function scStep(dt) {
       if (lt === def) return rest(1 - def, sx * (FX - 1.5), Math.sign(B.z) * (FZ - 1.5), '코너킥');
       return rest(def, sx * (FX - 6), 0, '골킥');
     }
+    let lastNear = null, lastL = 1.5;   // 공에 가장 가까이 닿은 사람이 마지막으로 건드린 사람
     for (const id in sc.teams) {
       const d = scPos(id); if (!d) continue; const dx = B.x - d.x, dz = B.z - d.z, L = Math.hypot(dx, dz);
       const pv = (sc.pv = sc.pv || {}), tn = performance.now(); let Q = pv[id];
@@ -1101,9 +1102,10 @@ function scStep(dt) {
         if (sc.rest && tn < sc.rest.until && sc.rest.t >= 0 && sc.teams[id] !== sc.rest.t) { const nx = dx / (L || 1), nz = dz / (L || 1); B.x = d.x + nx * 1.5; B.z = d.z + nz * 1.5; continue; }
         if (tn - Q.t < 400 && Q.v > 2) { sc.rest = null; const h = +d.h || Math.atan2(dx, dz), sp = Math.min(18, Math.max(Math.hypot(B.vx, B.vz) * 0.6, Q.v * 1.2)); B.x = d.x + Math.sin(h) * 1.5; B.z = d.z + Math.cos(h) * 1.5; B.vx = Math.sin(h) * sp; B.vz = Math.cos(h) * sp; }
         else { const nx = dx / (L || 1), nz = dz / (L || 1), dot = B.vx * nx + B.vz * nz; B.x = d.x + nx * 1.5; B.z = d.z + nz * 1.5; if (dot < 0) { B.vx -= 1.2 * dot * nx; B.vz -= 1.2 * dot * nz; } B.vx *= 0.7; B.vz *= 0.7; }   // 서 있는 친구에 닿으면 공이 멈추듯 살짝만 밀려요
-        sc.last = id;
+        if (L < lastL) { lastL = L; lastNear = id; }
       }
     }
+    if (lastNear) sc.last = lastNear;
     return;
   }
   const now = performance.now(); sc.nog = sc.nog || {};
