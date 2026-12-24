@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '104';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '105';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -161,12 +161,12 @@ function lobby() {
         <div class="ic">${SOC_SVG}</div>
         <div style="flex:1">
           <h3>3D 공놀이 <small>팀전</small></h3>
-          <div class="mut">축구는 발로 몰고 슛, 미식축구는 공을 들고 상대 끝 구역까지, 농구는 공을 들고 골대 가까이서 슛, 배구는 리시브, 토스, 스파이크로 넘기고, 야구는 차례로 쳐서 루를 돌아요.</div>
+          <div class="mut">실제 경기 규칙대로 팀끼리 겨뤄요. 모자란 자리는 봇이 채워요.</div>
           <div class="seg" id="bsp">${[['soc', '축구'], ['foot', '미식축구'], ['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button data-k="${k}" class="${k === bSp ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="sctour" style="${bSp !== 'base' ? '' : 'display:none'}">${[[1, '한 판'], [4, '토너먼트']].map(([n, t]) => `<button data-n="${n}" class="${n === scTour ? 'on' : ''}">${t}</button>`).join('')}</div>
+          <div class="seg" id="bfull">${[[1, '정식 인원'], [0, '모두 뛰기']].map(([n, t]) => `<button data-n="${n}" class="${n === scFull ? 'on' : ''}">${t}</button>`).join('')}</div>
           <div class="seg" id="binn" style="${bSp === 'base' ? '' : 'display:none'}">${[1, 2, 3].map((n) => `<button data-n="${n}" class="${n === bInn ? 'on' : ''}">${n}회</button>`).join('')}</div>
           <div class="seg" id="bmin" style="${bSp === 'base' ? 'display:none' : ''}">${[[1.5, '1분 30초'], [2, '2분'], [3, '3분']].map(([n, t]) => `<button data-n="${n}" class="${n === scMin ? 'on' : ''}">${t}</button>`).join('')}</div>
-          <div class="seg" id="bfull">${[[1, '정식 인원'], [0, '모두 뛰기']].map(([n, t]) => `<button data-n="${n}" class="${n === scFull ? 'on' : ''}">${t}</button>`).join('')}</div>
         </div>
         <button class="bt main big" id="startBs">시작</button>
       </div>
