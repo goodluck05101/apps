@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '114';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '115';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -490,9 +490,9 @@ function startBr() {
 function nameOf(id) { if (typeof id === 'string' && id.startsWith('b~')) return '봇 ' + (+id.split('~')[2] + 1); const s = snap[id], p = list.find((x) => x[0] === id); return (s && s[0]) || (p && p[1]) || (br && br.names[id]) || '친구'; }
 function brAlive(id) {
   if (br.dead.has(id)) return false;
-  const s = snap[id], here = s || list.some((p) => p[0] === id);
-  if (!here) return false;
-  return !(s && s[2] && s[2].hp === 0);
+  const s = snap[id], d = s && s[2];   // 배틀로얄 화면을 켜고 체력을 보내 온 친구만 살아 있는 걸로 쳐요 (화면을 안 켰거나 다른 게임 정보면 빼요)
+  if (!d || d.hp == null || d.x == null) return performance.now() - br.t0 < 15000 && list.some((p) => p[0] === id);   // 처음 15초는 화면을 켜는 중일 수 있어요
+  return d.hp > 0;
 }
 function brEv(m) {
   if (!br || game.ph !== 'fight') return;
@@ -525,7 +525,7 @@ function brEv(m) {
 function brTeamAlive() { const a = new Array(br.nt).fill(0), all = new Array(br.nt).fill(0); for (const id in br.teams) { all[br.teams[id]]++; if (brAlive(id)) a[br.teams[id]]++; } return [a, all]; }
 function brTeamKills() { const k = new Array(br.nt).fill(0); for (const id in br.kills) if (br.teams[id] != null) k[br.teams[id]] += br.kills[id]; return k; }
 function brCheck(force) {
-  if (!br || game.ph !== 'fight' || page !== 'br') return;
+  if (!br || page !== 'br' || (!force && game.ph !== 'fight')) return;
   const [a] = brTeamAlive(), live = a.map((n, t) => [n, t]).filter((x) => x[0] > 0);
   const tSec = (performance.now() - br.t0) / 1000;
   if (live.length <= 1 && tSec > 3) return endBr(live.length ? live[0][1] : -1);
