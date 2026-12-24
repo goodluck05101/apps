@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '94';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '95';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -1007,7 +1007,7 @@ function bbStep(dt) {
     if (P.ball) { b.bl = (b.bl || 0) + 1; if (b.bl >= 4) bbWalk(); else bbMsg('볼 ' + b.bl); }
     else { b.st++; if (b.st >= 3) bbOut('삼진 아웃'); else bbMsg('스트라이크 ' + b.st); } }
 }
-function bbPitcher() { const M = Object.keys(sc.teams).filter((x) => sc.teams[x] === 1 - sc.bb.bt); return M[0] || null; }
+function bbPitcher() { const M = Object.keys(sc.teams).filter((x) => sc.teams[x] === 1 - sc.bb.bt).sort(); return M[0] || null; }   // 폰의 수비 자리 순서와 같게: 첫 번째가 투수
 function bbBunt() {   // 번트: 공이 짧게 굴러가요. 주자는 한 루씩, 타자는 대개 아웃
   const b = sc.bb; b.pitch = null; b.bunt = null; const q = b.bases, nw = [0, 0, 0]; let runs = 0;
   for (let i = 2; i >= 0; i--) if (q[i]) { if (i + 1 >= 3) runs++; else nw[i + 1] = q[i]; }

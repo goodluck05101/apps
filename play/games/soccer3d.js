@@ -247,11 +247,13 @@ export function create(opt) {
   function burst(x, z, c, big) { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.2, z); scene.add(m); bursts.push({ m, t: 0, big }); }
   let shake = 0;
   let acs = {}, sk = -1, ph = 'wait', tEnd = 0, over = false, B = { x: 0, z: 0, y: 0, vx: 0, vz: 0 }, recv = 0, lastRaw = null, seenGoals = -1, sendT = 0, hudT = 0, gg = 0, own = null;
+  let fspot = null; const spotM = new THREE.Mesh(new THREE.RingGeometry(6.4, 7, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })); spotM.rotation.x = -Math.PI / 2; spotM.visible = false; scene.add(spotM);
   const shown = new THREE.Vector3(), hist = [];
   home(); if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   function field() {   // 야구 수비: 투수, 내야, 외야 자리로 가요
     const k2 = Math.max(0, Object.keys(opt.teams).filter((x) => opt.teams[x] === team).sort().indexOf(opt.me.id)), q = BB_POS[k2 % BB_POS.length];
     P.x = q[0] + (k2 >= BB_POS.length ? 2 : 0); P.z = q[1]; P.h = -Math.PI / 2; sendT = 9;
+    fspot = [P.x, P.z]; spotM.position.set(P.x, 0.08, P.z); T.big('수비: ' + (['투수', '1루수', '2루수', '유격수', '3루수', '우익수', '중견수', '좌익수'][k2] || '외야수'), 'go');   // 내 수비 자리는 저절로 정해져요
   }
   // 길게 누를수록 세게: 축구 슛, 농구 슛, 배구 스파이크 (손을 떼면 나가요)
   let chT0 = 0, chStep = 0, buntSent = false, pred = null;
@@ -331,6 +333,7 @@ export function create(opt) {
       P.x += (wx - P.x) * Math.min(1, dt * 6); P.z += (wz - P.z) * Math.min(1, dt * 6); P.h = bid === opt.me.id || ob >= 0 ? Math.PI / 2 : 0;
     } else if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * (P.wob > 0 ? 0.35 : 1) * (own === opt.me.id ? 0.8 : SP === 'soc' && Math.hypot(shown.x - P.x, shown.z - P.z) < 2 ? 0.85 : 1); P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); if (SP === 'volley') P.x = side === 0 ? Math.min(-0.8, P.x) : Math.max(0.8, P.x); }
     P.cd -= dt; P.kick -= dt;
+    { const df = SP === 'base' && mine && fspot && bt >= 0 && bt !== side; spotM.visible = !!df; if (df) { const dx = P.x - fspot[0], dz = P.z - fspot[1], L = Math.hypot(dx, dz); if (L > 6.7) { P.x = fspot[0] + dx / L * 6.7; P.z = fspot[1] + dz / L * 6.7; } } }   // 수비는 내 자리 둘레 안에서만 움직여요
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);
     if (hero.userData.bat) { const bb = hero.userData.bat; bb.visible = bid === opt.me.id; bb.rotation.z = P.kick > 0 ? -0.9 + (0.3 - P.kick) * 9 : chT0 && !buntSent ? -1.2 : buntSent ? -1.57 : -0.9; }   // 스윙하면 방망이가 돌아요
