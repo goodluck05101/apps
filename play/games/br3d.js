@@ -325,7 +325,7 @@ export function create(opt) {
       if (o.team === myTeam || o.hp <= 0 || o.team < 0) continue;
       const d = Math.hypot(o.x - P.x, o.z - P.z); if (d >= bd) continue;
       if (blocked(P.x, P.z, o.x, o.z) < 1) continue;
-      if (fp) { let da = Math.atan2(o.x - P.x, o.z - P.z) - V; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; if (Math.abs(da) > (gun === 'r' ? 0.12 : 0.6)) continue; }
+      if (fp) { let da = Math.atan2(o.x - P.x, o.z - P.z) - V; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; if (Math.abs(da) > 0.3) continue; }
       best = { id, o, d }; bd = d;
     }
     return best;
@@ -364,8 +364,9 @@ export function create(opt) {
       } else if (P.dash > 0) { P.x += Math.sin(P.h) * 34 * dt; P.z += Math.cos(P.h) * 34 * dt; }
       [P.x, P.z] = push(P.x, P.z, PR);
       // 조준: 가까운 상대가 있으면 그쪽, 없으면 걷는 쪽
-      const en = enemiesNear();
-      P.a = en ? Math.atan2(en.o.x - P.x, en.o.z - P.z) : P.h; P.en = en;
+      const en = gun === 'r' ? null : enemiesNear();   // 저격총은 조준 도움 없이 스코프로 직접 맞혀요
+      let aimA = P.h; if (en) { const ta = Math.atan2(en.o.x - P.x, en.o.z - P.z); if (fp) { let df = ta - aimA; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2; aimA += df * 0.55; } else aimA = ta; }
+      P.a = aimA; P.en = en;
       aimL.material.opacity = en ? 0.6 : 0.25;
       P.cd -= dt; gunCd -= dt;
       if (firing && P.cd <= 0) {
