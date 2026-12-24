@@ -15,7 +15,7 @@ iframe{flex:1;border:0;background:#000}
 import { Net } from './net.js?v=chk';
 import { track } from './games/track.js?v=3';
 import { spawn, push } from './games/arena.js';
-import { socSpawn, socClamp, paintSpawn, paintClamp, FX } from './games/fields.js?v=5';
+import { socSpawn, socClamp, paintSpawn, paintClamp, FX } from './games/fields.js?v=6';
 const log = (t, c) => { const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' ' + t; if (c) d.className = c; const L = document.getElementById('log'); L.appendChild(d); L.scrollTop = 1e9; };
 const T = track(), N = T.x.length;
 const names = ['하늘', '바다', '산들', '별빛', '노을'];

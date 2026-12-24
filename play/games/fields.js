@@ -28,7 +28,7 @@ export function homePos(sp, side, k, ko, sv) {
     const q = F[k % F.length]; return [d * q[0], q[1] + (k >= F.length ? 2 : 0), h];
   }
   if (sp === 'foot') {
-    const o = ko < 0 ? 0 : ko, od = o ? 1 : -1, X = od * (FX - 14);
+    const o = ko < 0 ? 0 : ko, od = o ? 1 : -1, X = od * (FX - 20);   // 실제 경기처럼 공격 팀 쪽 진영에서, 두 팀이 공 줄을 사이에 두고 마주 봐요
     if (side === o) return k === 0 ? [X + od * 1.5, 0, -od * Math.PI / 2] : [X + od * (3 + Math.floor((k - 1) / 4) * 3), ((k - 1) % 4 - 1.5) * 5, -od * Math.PI / 2];
     return [X - od * (5 + Math.floor(k / 5) * 5), (k % 5 - 2) * 5, od * Math.PI / 2];
   }
