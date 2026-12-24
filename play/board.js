@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '98';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '99';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -901,10 +901,10 @@ function scEv(m) {
   }
   if (sc.sp === 'bask' && m.d.shoot && sc.own === id && d && !sc.shot) {   // 농구 슛: 가까울수록 잘 들어가고, 멀면 3점
     const hx = t === 0 ? FX - 3 : -(FX - 3), L = Math.hypot(hx - d.x, d.z), pw = m.d.p == null ? Math.min(1, L / 20) : +m.d.p, need = Math.max(0.25, Math.min(1, L / 20)), aim = Math.max(0.15, 1 - Math.abs(pw - need) * 2.2), ok = Math.random() < Math.max(0.05, Math.min(0.95, 1.05 - L / 18)) * aim;   // 거리에 맞는 세기로 던져야 잘 들어가요
-    sc.shot = { t, who: id, ok, pts: L > 13 ? 3 : 2, fx: B.x, fz: B.z, hx, tt: 0, dur: 0.5 + L / 30 }; sc.own = null; sc.nog[id] = now + 800; beep(700, 0.08, 'triangle'); return;
+    sc.shot = { t, who: id, ok, pts: L > 13 ? 3 : 2, fx: B.x, fz: B.z, hx, tt: 0, dur: 0.7 + L / 22 }; sc.own = null; sc.nog[id] = now + 800; beep(700, 0.08, 'triangle'); return;
   }
   if (sc.sp === 'bask' && sc.shot && m.d.kick != null && d && t !== sc.shot.t && sc.shot.tt < sc.shot.dur * 0.45 && Math.hypot(B.x - d.x, B.z - d.z) < 4.5 && now - (sc.cd[id] || 0) > 600) {   // 블록: 날아가는 슛을 쳐내요
-    sc.cd[id] = now; if (Math.random() < 0.5) { sc.shot = null; B.y = 0; sc.reb = { t: 0, dur: 0.6, fx: B.x, fz: B.z, tx: B.x - Math.sign(B.x) * (3 + Math.random() * 4), tz: B.z + (Math.random() - 0.5) * 8 }; sc.last = id; bbMsg('블록!'); beep(1200, 0.12, 'square'); } return;
+    sc.cd[id] = now; if (Math.random() < 0.5) { sc.shot = null; B.y = 0; sc.reb = { t: 0, dur: 0.6, fx: B.x, fz: B.z, tx: B.x - Math.sign(B.x) * (2 + Math.random() * 3), tz: B.z + (Math.random() - 0.5) * 5 }; sc.last = id; bbMsg('블록!'); beep(1200, 0.12, 'square'); } return;
   }
   if (m.d.kick == null) return;
   if (t == null || !d || now - (sc.cd[id] || 0) < 300) return;
@@ -914,7 +914,7 @@ function scEv(m) {
     const to = m.d.to, q = to && scPos(to);
     if (o !== id || !q || to === id || sc.teams[to] !== t) return;
     sc.own = null; sc.nog[id] = now + 600; sc.last = id;
-    sc.fly = { to, t: 0, dur: Math.max(0.35, Math.hypot(q.x - B.x, q.z - B.z) / 28) };
+    sc.fly = { to, t: 0, dur: Math.max(0.4, Math.hypot(q.x - B.x, q.z - B.z) / 20) };
     beep(640, 0.05, 'triangle', 0.03); return;
   }
   if (sc.fly || Math.hypot(B.x - d.x, B.z - d.z) > REACH + SC_LV[scLv][0] + 0.5) return;
@@ -1109,7 +1109,7 @@ function scStep(dt) {
   if (sc.shot) {   // 농구공이 골대로 날아가요
     const S = sc.shot; S.tt += dt; const k = Math.min(1, S.tt / S.dur);
     B.x = S.fx + (S.hx - S.fx) * k; B.z = S.fz * (1 - k); B.y = 1 + Math.sin(k * Math.PI) * 5 + k * 2.5; B.vx = B.vz = 0;
-    if (k >= 1) { sc.shot = null; if (S.ok) scScore(S.t, S.who, S.pts); else { sc.reb = { t: 0, dur: 0.8, fx: B.x, fz: B.z, tx: S.hx - Math.sign(S.hx) * (2 + Math.random() * 6), tz: (Math.random() - 0.5) * 12 }; bbMsg('아깝다! 리바운드!'); } }   // 안 들어가면 림에 맞고 튀어요
+    if (k >= 1) { sc.shot = null; if (S.ok) scScore(S.t, S.who, S.pts); else { sc.reb = { t: 0, dur: 0.8, fx: B.x, fz: B.z, tx: S.hx - Math.sign(S.hx) * (1.5 + Math.random() * 3.5), tz: (Math.random() - 0.5) * 7 }; bbMsg('아깝다! 리바운드!'); } }   // 안 들어가면 림에 맞고 튀어요
     return;
   }
   if (sc.reb) {   // 리바운드: 튄 공이 떨어지는 동안은 못 잡고, 떨어지면 가까운 친구가 잡아요
@@ -1121,8 +1121,8 @@ function scStep(dt) {
   if (sc.fly) {   // 패스 중: 받을 친구를 따라가요
     const f = sc.fly, q = scPos(f.to);
     if (!q || sc.teams[f.to] == null) { sc.fly = null; B.vx = B.vz = B.vy = 0; B.y = 0; return; }
-    const dx = q.x - B.x, dz = q.z - B.z, L = Math.hypot(dx, dz) || 1, st = Math.min(L, 28 * dt); f.t += dt;
-    B.x += dx / L * st; B.z += dz / L * st; B.vx = dx / L * 28; B.vz = dz / L * 28;
+    const dx = q.x - B.x, dz = q.z - B.z, L = Math.hypot(dx, dz) || 1, st = Math.min(L, 20 * dt); f.t += dt;
+    B.x += dx / L * st; B.z += dz / L * st; B.vx = dx / L * 20; B.vz = dz / L * 20;
     B.y = 0.9 + Math.sin(Math.min(1, f.t / f.dur) * Math.PI) * 2.4;
     if (L < 1.3 || f.t > 3) { sc.fly = null; sc.safe = performance.now() + SC_LV[scLv][1]; sc.own = f.to; sc.last = f.to; B.vx = B.vz = 0; B.y = 0.9; beep(760, 0.06, 'triangle', 0.04); }
     return;
@@ -1131,7 +1131,7 @@ function scStep(dt) {
   if (sc.own && !od) { sc.own = null; B.y = 0; }
   if (od) {   // 공은 든 사람 손에 붙어 다녀요
     const h = +od.h || 0, nx = od.x + Math.sin(h) * 0.8, nz = od.z + Math.cos(h) * 0.8;
-    B.vx = (nx - B.x) / Math.max(dt, 0.01); B.vz = (nz - B.z) / Math.max(dt, 0.01);
+    B.vx = B.vz = 0;
     B.x = nx; B.z = nz; B.y = 0.9; B.vy = 0;
     const t = sc.teams[sc.own];
     if (sc.sp === 'foot' && (t === 0 ? od.x > FX - ZONE : od.x < -(FX - ZONE))) scScore(t, sc.own);   // 터치다운!

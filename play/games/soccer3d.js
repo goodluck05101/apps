@@ -345,7 +345,7 @@ export function create(opt) {
     if (hist.length) {
       let i = hist.length - 1; while (i > 0 && hist[i - 1].t > rt) i--;
       const a = hist[Math.max(0, i - 1)], b = hist[i];
-      if (rt >= b.t) { const e = Math.min(0.12, (rt - b.t) / 1000); gx = b.x + b.vx * e; gz = b.z + b.vz * e; gy = b.y; }
+      if (rt >= b.t) { const e = SP === 'bask' ? 0 : Math.min(0.12, (rt - b.t) / 1000); gx = b.x + b.vx * e; gz = b.z + b.vz * e; gy = b.y; }
       else if (a !== b && rt > a.t) { const f = (rt - a.t) / (b.t - a.t); gx = a.x + (b.x - a.x) * f; gz = a.z + (b.z - a.z) * f; gy = a.y + (b.y - a.y) * f; }
       else { gx = b.x; gz = b.z; gy = b.y; }
     } if (mine && own === opt.me.id && ph === 'play') { gx = P.x + Math.sin(P.h) * 0.8; gz = P.z + Math.cos(P.h) * 0.8; gy = SP === 'bask' ? Math.abs(Math.sin(now / 160)) * 1.1 : 0.9; }   // 공은 내 손에 붙어요
