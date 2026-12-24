@@ -1,6 +1,6 @@
 // 우리 반 3D 배틀로얄 (팀전) — 폰에서 내 캐릭터를 움직여요 (Three.js)
 import * as THREE from '../vendor/three.module.min.js';
-import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, GUNS, obstacles, spawn, zone, zoneDps, push, blocked, teamColor, teamName, TEAMS } from './arena.js?v=2';
+import { R, PR, HP, DMG, RANGE, SPEED, SHOT_V, FIRE_GAP, GUNS, obstacles, spawn, zone, zoneDps, push, blocked, teamColor, teamName, TEAMS } from './arena.js?v=3';
 import { beep, vibrate } from '../common.js';
 import { stick, hold, tap, keyboard, aim, follow } from './input.js?v=1';
 
@@ -175,7 +175,7 @@ export function create(opt) {
     <button class="b3-fire" id="b3fire" aria-label="쏘기"><svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     <button class="b3-dash" id="b3dash" aria-label="빠르게 피하기"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h9M2 12h11M4 17h9M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i id="b3dcd"></i></button>
     <button class="b3-view" id="b3view">1인칭</button><div class="b3-gun" id="b3gun">권총</div><button class="b3-jump" id="b3jump" aria-label="점프"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 20V6M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div class="b3-aim" id="b3aim" hidden></div><div class="b3-hurt" id="b3hurt"></div>
+    <div class="b3-aim" id="b3aim" hidden></div><div id="b3scope" hidden style="position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 50% 50%,transparent 0,transparent min(34vw,34vh),rgba(0,0,0,.92) calc(min(34vw,34vh) + 2px))"><div style="position:absolute;left:50%;top:50%;width:min(68vw,68vh);height:1.5px;background:#111;transform:translate(-50%,-50%)"></div><div style="position:absolute;left:50%;top:50%;height:min(68vw,68vh);width:1.5px;background:#111;transform:translate(-50%,-50%)"></div><div style="position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:#e11d48;transform:translate(-50%,-50%)"></div></div><div class="b3-hurt" id="b3hurt"></div>
     <button class="b3-spec" id="b3spec" hidden></button>
     ${(opt.heal || []).includes(opt.me.id) ? '<button class="b3-heal" id="b3heal" aria-label="치료"><b>✚</b><small>치료</small><i id="b3hcd"></i></button>' : ''}
   </div>`;
@@ -201,10 +201,10 @@ export function create(opt) {
   const vmT = vmBox(0.13, 0.13, 0.13, new THREE.MeshBasicMaterial({ color: teamColor(Math.max(0, myTeam)) }), 0.36, -0.3, -1.58, 22);
   const flash = vmBox(0.34, 0.34, 0.05, new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.95 }), 0.36, -0.3, -1.7, 23); flash.rotation.z = 0.78;
   const GL = { p: [1, 1, 0x1a1d29], m: [1.3, 1.15, 0x2f3542], s: [1.5, 1.05, 0x5b3a1e], r: [0.8, 1.9, 0x23402e] };
-  let gun = 'p', G = GUNS.p, gunCd = 0;   // 처음엔 모두 권총, 바닥의 총을 밟으면 바꿔 들어요
+  let gun = 'p', G = GUNS.p, gunCd = 0, wantFp = false;   // 저격총을 주우면 1인칭 스코프로   // 처음엔 모두 권총, 바닥의 총을 밟으면 바꿔 들어요
   const gunE = el.querySelector('#b3gun');
   function setGun(k) {
-    gun = k; G = GUNS[k]; localStorage.setItem('cg_gun', k);
+    gun = k; G = GUNS[k]; localStorage.setItem('cg_gun', k); if (k === 'r') wantFp = true;
     const [t, l, c] = GL[k]; vmB.scale.set(t, t, l); vmB.position.z = -0.75 - 0.4 * l; vmB.material.color.setHex(c);
     vmT.position.z = -0.75 - 0.8 * l - 0.03; flash.position.z = vmT.position.z - 0.12; flash.scale.setScalar(k === 's' ? 1.6 : k === 'm' ? 0.8 : 1);
     gunE.textContent = G.n;
@@ -293,7 +293,7 @@ export function create(opt) {
   tap(specB, () => { const live = [null, ...[...ghosts].filter(([, o]) => o.hp > 0).map(([id]) => id)]; specK++; spectate = live[(live.indexOf(spectate) + 1) % live.length]; beep(600, 0.04); });   // 내 유령 → 친구들 차례로
   let lookId = null, lookX = 0;   // 1인칭: 빈 화면을 끌어 고개를 돌려요
   cv.addEventListener('pointerdown', (e) => { if (!fp || lookId != null) return; lookId = e.pointerId; lookX = e.clientX; });
-  const lookMove = (e) => { if (e.pointerId !== lookId) return; V -= (e.clientX - lookX) * 0.007; lookX = e.clientX; }; addEventListener('pointermove', lookMove);
+  const lookMove = (e) => { if (e.pointerId !== lookId) return; V -= (e.clientX - lookX) * (fp && gun === 'r' ? 0.0022 : 0.007); lookX = e.clientX; }; addEventListener('pointermove', lookMove);
   const lookUp = (e) => { if (e.pointerId === lookId) lookId = null; }; addEventListener('pointerup', lookUp); addEventListener('pointercancel', lookUp);
   if (healB) tap(healB, () => { if (phase !== 'fight' || P.hp <= 0 || healCd > 0 || over) return; healCd = 8; opt.ev && opt.ev({ heal: 1 }); puff(P.x, 1.2, P.z, 0x4ade80, 14); beep(880, 0.12, 'sine', 0.05); vibrate(20); });
   const kb = keyboard((c) => { if (c === 'Space') { kFire = true; firing = true; } if (c === 'ShiftLeft' || c === 'KeyE') doDash(); if (c === 'KeyJ' || c === 'KeyQ') doJump(); }, (c) => { if (c === 'Space') { kFire = false; firing = tFire; } });
@@ -325,7 +325,7 @@ export function create(opt) {
       if (o.team === myTeam || o.hp <= 0 || o.team < 0) continue;
       const d = Math.hypot(o.x - P.x, o.z - P.z); if (d >= bd) continue;
       if (blocked(P.x, P.z, o.x, o.z) < 1) continue;
-      if (fp) { let da = Math.atan2(o.x - P.x, o.z - P.z) - V; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; if (Math.abs(da) > 0.6) continue; }
+      if (fp) { let da = Math.atan2(o.x - P.x, o.z - P.z) - V; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2; if (Math.abs(da) > (gun === 'r' ? 0.12 : 0.6)) continue; }
       best = { id, o, d }; bd = d;
     }
     return best;
@@ -464,8 +464,11 @@ export function create(opt) {
       else { const D = P.en ? Math.min(RANGE * G.rng, Math.hypot(P.en.o.x - P.x, P.en.o.z - P.z)) : 14; aimV.set(P.x + Math.sin(P.a) * D, 1.3, P.z + Math.cos(P.a) * D).project(cam); aimE.style.left = ((aimV.x + 1) / 2) * 100 + '%'; aimE.style.top = ((1 - aimV.y) / 2) * 100 + '%'; aimE.classList.add('sm'); }
     }
     if (watching) { const o = spectate && ghosts.get(spectate), t = o ? `관전: ${o.n} ▶` : '내 유령 ▶ 친구 보기'; if (specB.textContent !== t) specB.textContent = t; }
-    const first = fp && P.hp > 0 && myTeam >= 0;
-    hero.visible = !first; vm.visible = first;
+    if (wantFp) { wantFp = false; if (!fp) setFp(true); }
+    const first = fp && P.hp > 0 && myTeam >= 0, scope = first && gun === 'r', fv = scope ? 20 : fp ? 75 : 55;
+    if (cam.fov !== fv) { cam.fov = fv; cam.updateProjectionMatrix(); }
+    { const se = el.querySelector('#b3scope'); if (se.hidden === scope) se.hidden = !scope; }
+    hero.visible = !first; vm.visible = first && !scope;
     if (first) { const bob = moving ? Math.sin(now / 110) : 0; vm.position.set(bob * 0.03, Math.abs(bob) * 0.03 - rec * 0.02, rec * 0.14); vm.rotation.x = rec * 0.18; flash.visible = rec > 0.6; }
     rec = Math.max(0, rec - dt * 7); hurtE.style.opacity = P.hurt > 0 ? Math.min(1, P.hurt * 4) : 0;
     if (first) {
