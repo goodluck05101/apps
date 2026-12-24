@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>봇과 연습</title>
+<style>html,body{margin:0;height:100%;background:#0b1220;overflow:hidden}#p{position:fixed;inset:0;width:100%;height:100%;border:0}#b{position:fixed;right:0;bottom:0;width:320px;height:200px;border:0;opacity:0.01;pointer-events:none;z-index:-1}</style>
+</head>
+<body>
+<iframe id="b" title="연습 칠판"></iframe>
+<iframe id="p" title="연습" allow="autoplay; fullscreen; vibrate"></iframe>
+<script>
+  // 이 폰 안에 숨은 칠판을 하나 열고, 그 방에 내가 들어가서 봇들과 경기해요
+  const sp = new URLSearchParams(location.search).get('sp') || 'soc', A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let r = 'P'; for (let i = 0; i < 5; i++) r += A[Math.floor(Math.random() * A.length)];
+  document.getElementById('b').src = 'board.html?r=' + r + '&prac=' + encodeURIComponent(sp);
+  setTimeout(() => { document.getElementById('p').src = 'index.html?r=' + r + '&prac=1'; }, 1200);
+</script>
+</body>
+</html>

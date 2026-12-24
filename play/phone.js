@@ -15,12 +15,13 @@ $('#thm').innerHTML = themeDots(); setTheme(theme());
 
 const solo = Q.has('solo') || !window.GAME_SERVER;
 let room = (Q.get('r') || localStorage.getItem('cg_room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-if (Q.get('r')) localStorage.setItem('cg_room', room);
+const prac = Q.has('prac');   // 봇과 혼자 연습: 반 방 코드는 그대로 둬요
+if (Q.get('r') && !prac) localStorage.setItem('cg_room', room);
 const me = { id: makeId(), n: localStorage.getItem('cg_name') || '', c: +(localStorage.getItem('cg_car') || 0) };
 
 let net = null, G = null, list = [], snap = {}, game = null, gameKey = '', joined = false;
 // 새 버전이 올라오면 게임 사이에 알아서 새로 고쳐요 (옛 화면 때문에 못 움직이는 일 막기)
-const APPV = '88';
+const APPV = '89';
 async function verCheck() { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (!game || ['lobby', 'end', 'bracket'].includes(game.ph))) location.reload(); } catch (e) {} }
 setInterval(verCheck, 45000); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && verCheck());
 
@@ -34,13 +35,15 @@ function joinView(err = '') {
   const needRoom = !room && !solo;
   view.innerHTML = `<div class="wrap"><div class="card">
     <h2>게임에 들어가요</h2>
-    <p class="mut" style="margin:0 0 14px">${solo ? '혼자 연습하기예요. 컴퓨터 차 3대와 달려요.' : '이름과 내 색을 골라요. 나갔다 와도 같은 이름을 쓰면 하던 대로 이어져요.'}</p>
+    <p class="mut" style="margin:0 0 14px">${solo ? '혼자 연습하기예요. 컴퓨터 차 3대와 달려요.' : prac ? '봇들과 연습 경기를 해요. 내 이름을 넣고 들어가요.' : '이름과 내 색을 골라요. 나갔다 와도 같은 이름을 쓰면 하던 대로 이어져요.'}</p>
     ${needRoom ? '<input class="inp" id="room" maxlength="8" placeholder="칠판에 보이는 방 코드" autocomplete="off" style="text-transform:uppercase;margin-bottom:10px">' : ''}
     <input class="inp" id="nm" maxlength="8" placeholder="내 이름" value="${esc(me.n)}" autocomplete="off">
     <div class="cars" id="cars">${CARS.map((c, i) => `<button data-c="${i}" class="${i === me.c ? 'on' : ''}">${carSvg(i, 38)}<span>${c[0]}</span></button>`).join('')}</div>
     <button class="bt main big" id="go" style="width:100%">들어가기</button>
     <div class="err" id="err">${esc(err)}</div>
+    ${solo || prac ? '' : `<p class="mut" style="margin:16px 0 6px">혼자 봇과 공놀이 연습하기</p><div id="prc" style="display:flex;gap:8px;flex-wrap:wrap">${[['soc', '축구'], ['bask', '농구'], ['volley', '배구'], ['base', '야구']].map(([k, t]) => `<button class="bt" data-k="${k}" style="flex:1">${t}</button>`).join('')}</div>`}
   </div></div>`;
+  { const pr = $('#prc'); if (pr) pr.onclick = (e) => { const b = e.target.closest('button'); if (b) location.href = 'prac.html?sp=' + b.dataset.k; }; }
   $('#cars').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; me.c = +b.dataset.c; [...$('#cars').children].forEach((x) => x.classList.toggle('on', x === b)); beep(600, 0.05); };
   $('#go').onclick = go;
   $('#nm').onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -121,7 +124,7 @@ function setGame(g) {
   if (g.g === 'br3d') return br(g);
   if (g.g === 'hide3d') return hide(g);
   if (g.g === 'jam') return jam(g);
-  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=41', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
+  if (g.g === 'soc3d') return g.ph === 'bracket' ? hockWait(g) : team3d(g, 'soc3d', './games/soccer3d.js?v=42', '우리 반 ' + ({ soc: '축구', bask: '농구', volley: '배구', base: '야구' }[g.sp] || '미식축구'));
   if (g.g === 'mafia' || g.g === 'liar') return talkGame(g);
   if (g.g === 'town') return townGame(g);
   if (g.g === 'ship') return shipGame(g);
@@ -276,6 +279,7 @@ addEventListener('pointerdown', () => { if (needGuard || (joined && !(history.st
 function toast(t) { let d = document.getElementById('toast'); if (!d) { d = document.createElement('div'); d.id = 'toast'; d.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 200px);transform:translateX(-50%);z-index:60;background:rgba(0,0,0,.78);color:#fff;font-size:15px;font-weight:700;padding:10px 16px;border-radius:14px;max-width:86vw;text-align:center;pointer-events:none;transition:opacity .3s'; document.body.appendChild(d); } d.textContent = t; d.style.opacity = '1'; clearTimeout(d._t); d._t = setTimeout(() => (d.style.opacity = '0'), 2200); }
 
 $('#exit').onclick = () => {
+  if (prac) { top.location.href = './'; return; }   // 연습은 나가면 첫 화면으로
   if (G) { stopGame(); if (solo) return joinView(); waitView(); return; }   // 게임 중이면 기다리기 화면으로
   net && net.close(); net = null; joinView();
   if (history.state && history.state.cg) history.back();   // 붙잡아 둔 칸을 정리해요
