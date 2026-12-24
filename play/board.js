@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '91';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '92';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -883,7 +883,7 @@ function scEv(m) {
   if (sc.sp === 'soc') {   // 축구: 공 가까이서 슛·패스
     if (m.d.tackle && d && Math.hypot(B.x - d.x, B.z - d.z) < 4.6 && now - (sc.cd[id] || 0) > 700 && !(sc.rest && now < sc.rest.until)) {   // 태클: 몸을 날려 공을 쳐내요
       { let op = null, od2 = 1.8; for (const q in sc.teams) { if (sc.teams[q] === t) continue; const pq = scPos(q); if (pq) { const L = Math.hypot(B.x - pq.x, B.z - pq.z); if (L < od2) { od2 = L; op = q; } } }   // 공 대신 사람을 걸면 반칙
-        if (op && Math.hypot(B.x - d.x, B.z - d.z) > 2.4 && Math.random() < 0.45) { sc.cd[id] = now; const dg = t === 0 ? -FX : FX, box = Math.abs(B.x - dg) < 16 && Math.abs(B.z) < Math.min(FZ - 2, 20); Object.assign(B, { x: box ? dg + (t === 0 ? 11 : -11) : B.x, z: box ? 0 : B.z, vx: 0, vz: 0 }); sc.lob = null; sc.rest = { t: 1 - t, until: now + 2500 }; sc.last = null; bbMsg(box ? '반칙! 페널티킥' : '반칙! 프리킥'); whistle(2); return; } }
+        const pq = op && scPos(op); if (op && !(sc.bots && id in sc.bots) && Math.hypot(B.x - d.x, B.z - d.z) > 3.4 && od2 < 1.3 && Math.hypot(pq.x - d.x, pq.z - d.z) < 1.8 && Math.random() < 0.35) {   // 공은 멀고 상대 몸에 바로 붙어 걸었을 때만 반칙 (봇은 반칙 안 해요) sc.cd[id] = now; const dg = t === 0 ? -FX : FX, box = Math.abs(B.x - dg) < 16 && Math.abs(B.z) < Math.min(FZ - 2, 20); Object.assign(B, { x: box ? dg + (t === 0 ? 11 : -11) : B.x, z: box ? 0 : B.z, vx: 0, vz: 0 }); sc.lob = null; sc.rest = { t: 1 - t, until: now + 2500 }; sc.last = null; bbMsg(box ? '반칙! 페널티킥' : '반칙! 프리킥'); whistle(2); return; } }
       sc.cd[id] = now; const a = +m.d.h || 0; B.vx = Math.sin(a) * 11 + (Math.random() - 0.5) * 4; B.vz = Math.cos(a) * 11 + (Math.random() - 0.5) * 4; sc.last = id; sc.lob = null; bbMsg('태클!'); beep(160, 0.12, 'square'); return;
     }
     if (!d || Math.hypot(B.x - d.x, B.z - d.z) > 2.8 || now - (sc.cd[id] || 0) < 300) return; sc.cd[id] = now;
