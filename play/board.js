@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '86';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '87';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -406,7 +406,7 @@ function scAI(ids) {
   for (const id of ids) {
     const t = sc.teams[id], k = mates(t).indexOf(id), q = dmB[id], goX = t ? -FX : FX;
     let tx = q.x, tz = q.z, v = 0.9;
-    if (sc.pause > 0 && sp !== 'base') { const hp = homePos(sp, t, k, sc.ko, sc.sv === id); if (hp) { q.x = hp[0]; q.z = hp[1]; q.h = hp[2]; } p[id] = [nameOf(id), 0, { x: q.x, z: q.z, h: q.h }]; continue; }
+    if (sc.pause > 0 && (sp === 'soc' || sp === 'foot')) { const hp = homePos(sp, t, k, sc.ko, sc.sv === id); if (hp) { q.x = hp[0]; q.z = hp[1]; q.h = hp[2]; } p[id] = [nameOf(id), 0, { x: q.x, z: q.z, h: q.h }]; continue; }
     const nearBall = Math.hypot(B.x - q.x, B.z - q.z), dist = (x, X, Z) => Math.hypot(pos(x).x - X, pos(x).z - Z);
     if (sp === 'volley') {
       const V = sc.vb, my = V && V.side === t, who = my && mates(t).reduce((a, x) => (dist(x, V.tx, V.tz) < dist(a, V.tx, V.tz) ? x : a), id);
@@ -423,7 +423,7 @@ function scAI(ids) {
     } else {
       const own = sc.own, mine = own === id, foe = own && sc.teams[own] !== t;
       if (mine) { tx = goX; tz = q.z * 0.9; v = 0.75; if (sp === 'bask') { const L = Math.hypot((t ? -(FX - 3) : FX - 3) - q.x, q.z); if (L < 13 && Math.random() < 0.3) ev(id, { shoot: 1, p: Math.max(0.25, Math.min(1, L / 20)) + (Math.random() - 0.5) * 0.2 }); } }
-      else if (!mates(t).filter((x) => x !== own).sort((a, b) => dist(a, B.x, B.z) - dist(b, B.x, B.z)).slice(0, 2).includes(id)) { const hp = homePos(sp === 'foot' ? 'bask' : sp, t, k, -1) || [0, 0]; tx = hp[0] * 0.6 + B.x * 0.4; tz = hp[1]; }   // 가까운 두 명만 공을 쫓고, 나머지는 자리를 잡아요
+      else if (!mates(t).filter((x) => x !== own).sort((a, b) => dist(a, B.x, B.z) - dist(b, B.x, B.z)).slice(0, 2).includes(id)) { const hp = homePos(sp === 'foot' ? 'bask' : sp, t, k, -1) || [0, 0], wob = Math.sin(performance.now() / 1300 + k * 1.7) * 4; tx = hp[0] * 0.5 + B.x * 0.5 + wob; tz = hp[1] * 0.6 + B.z * 0.4 + Math.cos(performance.now() / 1700 + k) * 3; }   // 자리를 지키되 공 쪽으로 따라 움직여요   // 가까운 두 명만 공을 쫓고, 나머지는 자리를 잡아요
       else { tx = B.x; tz = B.z; if (sp === 'bask' && sc.shot && sc.shot.t !== t && nearBall < 4.5 && Math.random() < 0.3) ev(id, { kick: +q.h.toFixed(2) });
         if (sp === 'soc' && nearBall >= 2.6 && nearBall < 4.5 && Math.random() < 0.05) { q.h = Math.atan2(B.x - q.x, B.z - q.z); ev(id, { tackle: 1, h: +q.h.toFixed(2) }); }
         if (sp === 'soc' && nearBall < 2.6 && Math.random() < 0.3) { q.h = Math.atan2(goX - q.x, -q.z); ev(id, { kick: +q.h.toFixed(2), p: 0.5 + Math.random() * 0.4 }); } else if (sp !== 'soc' && foe && nearBall < 3.5 && Math.random() < (sp === 'foot' ? 0.02 : 0.07)) ev(id, { kick: +q.h.toFixed(2) }); }
@@ -1018,7 +1018,7 @@ function bbSwing(id, d) {
   b.fly = { tx, tz, D, gr, hr: !gr && tx > FX - 1, t: 0, dur: gr ? 0.9 + D / 40 : 1.4 + D / 45 }; sc.ld = b.fly.hr ? 0 : [tx, tz]; beep(1100, 0.1, 'square'); bbMsg(gr ? '땅볼!' : q > 0.8 ? '딱! 잘 맞았어요' : '딱!');
 }
 function scReset(ko) {
-  if (sc.sp === 'soc' || sc.sp === 'foot' || sc.sp === 'bask') { if (sc.n > 0) scSub([0, 1], '득점 뒤'); }   // 종목마다 다시 시작: 축구는 먹힌 팀 킥오프, 농구·미식축구는 먹힌 팀 공, 배구는 점수 낸 팀이 돌아가며 서브
+  if ((sc.sp === 'soc' || sc.sp === 'foot' || sc.sp === 'bask') && sc.subT && performance.now() - sc.subT > 120000) scSub([0, 1], '득점 뒤');   // 2분이 지났으면 득점 뒤 쉬는 틈에 교체   // 종목마다 다시 시작: 축구는 먹힌 팀 킥오프, 농구·미식축구는 먹힌 팀 공, 배구는 점수 낸 팀이 돌아가며 서브
   const B = sc.b; Object.assign(B, { x: 0, z: 0, y: 0, vx: 0, vz: 0, vy: 0 }); sc.last = null; sc.own = null; sc.fly = null; sc.ko = ko;
   if (sc.sp === 'base' || ko == null || ko < 0) return;
   const M = Object.keys(sc.teams).filter((x) => sc.teams[x] === ko), d = ko ? 1 : -1;
@@ -1034,7 +1034,7 @@ function scScore(t, who, pts = 1) {
   sc.gl = [t, who ? nameOf(who) : '']; sc.ko = 1 - t;
   sc.feed.unshift([t, who ? nameOf(who) : '']); sc.feed.length = Math.min(sc.feed.length, 6);
   (sc.fx = sc.fx || []).push([B.x, B.z, teamColor(sc.pair ? sc.pair[t] : t), performance.now(), 1]);
-  B.vx = B.vz = 0; sc.pause = 2.2; sc.pubT = 1; sc.own = null; sc.fly = null;
+  B.vx = B.vz = 0; sc.pause = sc.sp === 'bask' ? 1 : sc.sp === 'volley' ? 1.5 : 2.2; sc.pubT = 1; sc.own = null; sc.fly = null;
   if (sc.gold) sc.tEnd = performance.now() + 1800;
   beep(1300, 0.35, 'triangle', 0.08);
 }
@@ -1129,7 +1129,7 @@ function scView() {
     if (sc.ph === 'play') {
       for (let k = 0; k < 4; k++) scStep(dt / 4);
       if (sc.bench) { for (const id in sc.teams) if (!(id in sc.bots)) sc.pt[id] = (sc.pt[id] || 0) + dt;
-        if ((sc.sp === 'soc' || sc.sp === 'foot' || sc.sp === 'bask') && !sc.pause && now - sc.subT > 120000) scSub([0, 1], '2분'); }
+        if ((sc.sp === 'soc' || sc.sp === 'foot' || sc.sp === 'bask') && !sc.pause && now - sc.subT > 180000) scSub([0, 1], '시간'); }
       sc.pubT += dt; if (sc.pubT > 0.1) { sc.pubT = 0; const B = sc.b; send({ t: 's', d: { b: [B.x, B.z, B.y, B.vx, B.vz].map((v) => Math.round(v * 10) / 10), sc: sc.sc, n: sc.n, gl: sc.gl, gg: sc.gold ? 1 : 0, o: sc.own || 0, ld: sc.ld || 0, bm: sc.bm || '', bmN: sc.bmN || 0, bt: sc.bb ? sc.bb.bt : -1, bid: sc.bb ? sc.bb.batter || 0 : 0, vn: sc.vb ? sc.vb.n || 0 : 0, vk: sc.vb && sc.vb.spike ? 1 : 0, sh: sc.shot ? 1 : 0, pt: sc.bb ? sc.bb.pt || 0 : 0, pw: sc.bb && !sc.bb.pitch && !sc.bb.fly && sc.bb.wait <= 0 ? 1 : 0, nsub: sc.bench && (sc.sp === 'soc' || sc.sp === 'foot' || sc.sp === 'bask') ? Math.max(0, Math.round((sc.subT + 120000 - performance.now()) / 1000)) : -1, bots: sc.bots ? Object.fromEntries(Object.entries(sc.bots).filter(([, q]) => q).map(([id, q]) => [id, [q.x, q.z, q.h]])) : 0, ko: sc.ko == null ? -1 : sc.ko, sv: sc.sv || 0, bs: sc.bb ? sc.bb.bases : 0, nx: sc.bb ? sc.bb.next || 0 : 0, vs: sc.vb ? sc.vb.side : -1 } }); }
       if (sc.sp === 'base') {   // 야구: 마지막 회 말에 나중 공격 팀이 앞서면 바로 끝
         const b = sc.bb; if (!sc.bbEnd && b.bt !== b.first && b.done[b.first] >= b.inn && sc.sc[b.bt] > sc.sc[1 - b.bt]) sc.bbEnd = 1;

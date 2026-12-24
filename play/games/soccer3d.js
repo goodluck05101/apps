@@ -133,7 +133,8 @@ export function create(opt) {
   if (SP === 'volley') netMesh(scene);
   stadium(scene, SP, teamColor(pair[0]), teamColor(pair[1]));
   if (SP === 'base') { box(1.2, 0.1, 1.2, 0xffffff, BB_PL, 0.05, 0); box(2.4, 0.4, 2.4, 0xc08457, -(FX - 24), 0.2, 0); for (const [x, z] of [[BB_PL + 14, -10], [BB_PL + 28, 0], [BB_PL + 14, 10]]) box(1, 0.1, 1, 0xffffff, x, 0.05, z); }
-  const ldRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.4, 32), new THREE.MeshBasicMaterial({ color: 0xffe14d, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide })); ldRing.rotation.x = -Math.PI / 2; ldRing.visible = false; scene.add(ldRing);
+  const ldDot = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: SP === 'volley' ? 0x22d3ee : 0xffe14d, transparent: true, opacity: 0.9, depthWrite: false })); ldDot.rotation.x = -Math.PI / 2; ldDot.visible = false; scene.add(ldDot);
+  const ldRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.4, 32), new THREE.MeshBasicMaterial({ color: SP === 'volley' ? 0x22d3ee : 0xffe14d, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide })); ldRing.rotation.x = -Math.PI / 2; ldRing.visible = false; scene.add(ldRing);
   let vk = 0, sh = 0, pt = 0, pw = 0, lastNs = -2, ld = 0, bt = -1, bid = 0, bmN = -1, vn = 0, vs = -1, bs = [], nx = 0;
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BR, 20, 14), new THREE.MeshLambertMaterial({ map: ballTex(SP) }));
   if (SP === 'base') ball.scale.setScalar(0.5); if (SP === 'foot') ball.scale.set(1, 1, 1.6); if (SP === 'volley') ball.scale.setScalar(0.85);
@@ -163,7 +164,10 @@ export function create(opt) {
     const q = mine && homePos(SP, side, opt.slot || 0, ko, sv === opt.me.id); if (q) { P.x = q[0]; P.z = q[1]; P.h = q[2]; sendT = 9; }
   }
   const R0 = opt.resume; if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
-  const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); return { g }; });
+  const batGeo = new THREE.CylinderGeometry(0.11, 0.2, 2, 10), batMat = new THREE.MeshLambertMaterial({ color: 0xd9a05b, emissive: 0x3a2008 });
+  const addBat = (h) => { const piv = new THREE.Group(), b = new THREE.Mesh(batGeo, batMat); b.position.y = 1; piv.add(b); piv.position.set(0.55, 1.35, 0.1); piv.rotation.set(-0.4, 0, -0.9); piv.visible = false; h.add(piv); h.userData.bat = piv; return h; };   // 야구 방망이: 크게, 밝은 나무색
+  if (SP === 'base') addBat(hero);
+  const others = crowd(scene, (id, n) => { const t = opt.teams[id]; if (t == null || !pair.includes(t)) return null; const g = noGun(makeHero(t)); g.add(nameTag(n, teamColor(t))); if (SP === 'base') addBat(g); return { g }; });
 
   const C = controls(el, kick);
   const actL = document.createElement('span'); actL.style.position = 'relative'; actL.style.zIndex = '1'; actL.textContent = C.act.textContent; C.act.textContent = ''; C.act.appendChild(actL);
@@ -252,7 +256,7 @@ export function create(opt) {
     if (d.sc) { el.querySelector('#s0 b').textContent = d.sc[0]; el.querySelector('#s1 b').textContent = d.sc[1]; }
     if (d.n != null) {
       if (seenGoals >= 0 && d.n > seenGoals && d.gl) {
-        const ours = d.gl[0] === side; P.lock = 2.2; P.rs = 1.2;   // 골 뒤엔 모두 제자리로 가요
+        const ours = d.gl[0] === side; if (SP === 'soc' || SP === 'foot') { P.lock = 1.5; P.rs = 1.2; } else if (SP === 'volley') P.lock = 0.8;   // 축구·미식축구만 모두 제자리로 (농구·배구는 그 자리에서 계속)
         T.big(ours || !mine ? { soc: '골!', foot: '터치다운!', bask: '골인!', volley: '득점!', base: '득점!' }[SP] : '아쉬워요', ours || !mine ? 'go' : 'out'); burst(shown.x, shown.z, teamColor(pair[d.gl[0]]), 1); burst(shown.x, shown.z, 0xffffff, 1); shake = 0.35;
         T.msg(`${teamName(pair[d.gl[0]])} 득점${d.gl[1] ? '\n' + d.gl[1] : ''}`); setTimeout(() => !over && T.msg(''), 2200);
         if (ours) { beep(1200, 0.3, 'triangle', 0.08); vibrate([40, 40, 120]); } else beep(300, 0.2, 'sawtooth', 0.05);
@@ -266,6 +270,7 @@ export function create(opt) {
     if (d.bmN != null && d.bmN !== bmN) { if (bmN >= 0 && d.bm) T.big(d.bm, /아웃|아깝|스트라이크|헛/.test(d.bm) ? 'out' : 'go'); bmN = d.bmN; }
     if (d.gg && !gg) { gg = 1; T.big('연장전', 'go'); T.msg('먼저 점수 내는 팀이 이겨요'); setTimeout(() => !over && T.msg(''), 2600); }
   }
+  if (opt.bench) setTimeout(() => T.big('교체 시간', 'go'), 300);
   if (!mine) T.msg(opt.bench ? '교체 선수예요\n다음 교체 때 들어가요' : '이번 판은 구경해요.');
   const camPos = new THREE.Vector3(P.x, 26, P.z + 18);
   S.run((now, dt) => {
@@ -287,6 +292,7 @@ export function create(opt) {
     P.cd -= dt; P.kick -= dt;
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);
+    if (hero.userData.bat) { const bb = hero.userData.bat; bb.visible = bid === opt.me.id; bb.rotation.z = P.kick > 0 ? -0.9 + (0.3 - P.kick) * 9 : chT0 && !buntSent ? -1.2 : buntSent ? -1.57 : -0.9; }   // 스윙하면 방망이가 돌아요
     hero.rotation.x = P.fall > 0 ? -1.3 : P.lunge > 0 ? 0.6 : 0; hero.rotation.z = P.wob > 0 ? Math.sin(now / 50) * 0.35 : 0;   // 넘어짐·몸 날리기·비틀거림
     // 공: 받은 위치에서 조금 앞으로 내다봐요
     // 공: 칠판에서 받은 위치 두 개 사이를 이어서 부드럽게 움직여요 (조금 늦게 보여 줘요)
@@ -312,7 +318,7 @@ export function create(opt) {
       if (SP === 'base' && isBatter() && held > 350 && !buntSent) { buntSent = true; opt.ev && opt.ev({ bunt: 1 }); T.big('번트 자세', 'go'); vibrate(20); }
     }
     if (chT0) { const pp = Math.min(1, (performance.now() - chT0) / 900); chBar.style.height = pp * 100 + '%'; chBar.style.background = pp > 0.85 ? 'rgba(239,68,68,.85)' : 'rgba(250,204,21,.75)'; if (!canCharge() && SP !== 'soc') { chT0 = 0; } } else if (chBar.style.height !== '0px') chBar.style.height = '0px';
-    ldRing.visible = !!ld; if (ld) { ldRing.position.set(ld[0], 0.1, ld[1]); ldRing.scale.setScalar(1 + Math.sin(now / 120) * 0.08); }
+    ldRing.visible = ldDot.visible = !!ld; if (ld) { ldRing.position.set(ld[0], 0.12, ld[1]); ldRing.scale.setScalar(1 + Math.sin(now / 120) * 0.08); ldDot.position.set(ld[0], 0.13, ld[1]); }   // 공이 떨어질 자리
     // 패스 방향 화살표: 공을 들고 있으면 받을 친구 쪽으로 보여요
     tgt = mine && ph === 'play' && (SP === 'soc' ? nearB : own === opt.me.id) ? pickTarget() : null;
     arrow.visible = !!tgt; passB.classList.toggle('ready', !!tgt);
@@ -327,7 +333,7 @@ export function create(opt) {
     warnEl.style.opacity = dz ? (Math.sin(now / 70) > 0 ? '1' : '0.25') : '0';
     tRing.visible = !!inR; if (inR) { tRing.position.set(shown.x, 0.08, shown.z); tRing.scale.setScalar(1 + Math.sin(now / 90) * 0.12); }
     for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k2 = b.t / (b.big ? 1 : 0.6); b.m.scale.setScalar(1 + k2 * (b.big ? 12 : 6)); b.m.material.opacity = 0.95 * (1 - k2); if (k2 >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); } }
-    const cur = allO(); others.update(cur, opt.me.id, now, dt); for (const [id, o] of others.m) if (!(id in cur)) { scene.remove(o.g); others.m.delete(id); }
+    const cur = allO(); others.update(cur, opt.me.id, now, dt, SP === 'base' ? (id, o) => { if (o.g.userData.bat) o.g.userData.bat.visible = id === bid; } : null); for (const [id, o] of others.m) if (!(id in cur)) { scene.remove(o.g); others.m.delete(id); }
     // 카메라: 나와 공이 같이 보이게
     const fx = mine ? P.x * 0.65 + shown.x * 0.35 : shown.x, fz = mine ? P.z * 0.65 + shown.z * 0.35 : shown.z;
     camPos.lerp(new THREE.Vector3(fx, 26, fz + 18), Math.min(1, dt * 5)); cam.position.copy(camPos); if (shake > 0) { shake -= dt; cam.position.x += (Math.random() - 0.5) * shake * 2; cam.position.z += (Math.random() - 0.5) * shake * 2; } cam.lookAt(camPos.x, 0, camPos.z - 16);
