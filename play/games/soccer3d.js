@@ -253,7 +253,7 @@ export function create(opt) {
   function field() {   // 야구 수비: 투수, 내야, 외야 자리로 가요
     const k2 = Math.max(0, Object.keys(opt.teams).filter((x) => opt.teams[x] === team).sort().indexOf(opt.me.id)), q = BB_POS[k2 % BB_POS.length];
     P.x = q[0] + (k2 >= BB_POS.length ? 2 : 0); P.z = q[1]; P.h = -Math.PI / 2; sendT = 9;
-    fspot = [P.x, P.z]; spotM.position.set(P.x, 0.08, P.z); T.big('수비: ' + (['투수', '1루수', '2루수', '유격수', '3루수', '우익수', '중견수', '좌익수'][k2] || '외야수'), 'go');   // 내 수비 자리는 저절로 정해져요
+    fspot = [P.x, P.z, k2 <= 4 ? 10 : 13]; spotM.position.set(P.x, 0.08, P.z); spotM.scale.setScalar(fspot[2] / 7); T.big('수비: ' + (['투수', '1루수', '2루수', '유격수', '3루수', '우익수', '중견수', '좌익수'][k2] || '외야수'), 'go');   // 내 수비 자리는 저절로 정해져요
   }
   // 길게 누를수록 세게: 축구 슛, 농구 슛, 배구 스파이크 (손을 떼면 나가요)
   let chT0 = 0, chStep = 0, buntSent = false, pred = null;
@@ -333,14 +333,14 @@ export function create(opt) {
       P.x += (wx - P.x) * Math.min(1, dt * 6); P.z += (wz - P.z) * Math.min(1, dt * 6); P.h = bid === opt.me.id || ob >= 0 ? Math.PI / 2 : 0;
     } else if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * (P.wob > 0 ? 0.35 : 1) * (own === opt.me.id ? 0.8 : SP === 'soc' && Math.hypot(shown.x - P.x, shown.z - P.z) < 2 ? 0.85 : 1); P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); if (SP === 'volley') P.x = side === 0 ? Math.min(-0.8, P.x) : Math.max(0.8, P.x); }
     P.cd -= dt; P.kick -= dt;
-    { const df = SP === 'base' && mine && fspot && bt >= 0 && bt !== side; spotM.visible = !!df; if (df) { const dx = P.x - fspot[0], dz = P.z - fspot[1], L = Math.hypot(dx, dz); if (L > 6.7) { P.x = fspot[0] + dx / L * 6.7; P.z = fspot[1] + dz / L * 6.7; } } }   // 수비는 내 자리 둘레 안에서만 움직여요
+    { const df = SP === 'base' && mine && fspot && bt >= 0 && bt !== side; spotM.visible = !!df; if (df) { const dx = P.x - fspot[0], dz = P.z - fspot[1], L = Math.hypot(dx, dz); const R = fspot[2] || 10; if (L > R) { P.x = fspot[0] + dx / L * R; P.z = fspot[1] + dz / L * R; } P.x = Math.max(P.x, BB_PL + 9); } }   // 수비는 내 자리 둘레 안에서만 움직여요
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);
     if (hero.userData.bat) { const bb = hero.userData.bat; bb.visible = bid === opt.me.id; bb.rotation.z = P.kick > 0 ? -0.9 + (0.3 - P.kick) * 9 : chT0 && !buntSent ? -1.2 : buntSent ? -1.57 : -0.9; }   // 스윙하면 방망이가 돌아요
     hero.rotation.x = P.fall > 0 ? -1.3 : P.lunge > 0 ? 0.6 : 0; hero.rotation.z = P.wob > 0 ? Math.sin(now / 50) * 0.35 : 0; pose(hero, myAct, now); if (SP === 'bask' && own === opt.me.id && hero.userData.arms) hero.userData.arms[1].rotation.x = -0.5 - Math.abs(Math.sin(now / 160)) * 0.6;   // 넘어짐·몸 날리기·비틀거림
     // 공: 받은 위치에서 조금 앞으로 내다봐요
     // 공: 칠판에서 받은 위치 두 개 사이를 이어서 부드럽게 움직여요 (조금 늦게 보여 줘요)
-    const rt = now - 130, k = Math.min(1, dt * 18);
+    const rt = now - (SP === 'base' ? 170 : 130), k = Math.min(1, dt * 18);
     let gx = B.x, gz = B.z, gy = B.y;
     if (hist.length) {
       let i = hist.length - 1; while (i > 0 && hist[i - 1].t > rt) i--;
