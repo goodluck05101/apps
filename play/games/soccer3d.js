@@ -334,7 +334,7 @@ export function create(opt) {
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);
     if (hero.userData.bat) { const bb = hero.userData.bat; bb.visible = bid === opt.me.id; bb.rotation.z = P.kick > 0 ? -0.9 + (0.3 - P.kick) * 9 : chT0 && !buntSent ? -1.2 : buntSent ? -1.57 : -0.9; }   // 스윙하면 방망이가 돌아요
-    hero.rotation.x = P.fall > 0 ? -1.3 : P.lunge > 0 ? 0.6 : 0; hero.rotation.z = P.wob > 0 ? Math.sin(now / 50) * 0.35 : 0; pose(hero, myAct, now);   // 넘어짐·몸 날리기·비틀거림
+    hero.rotation.x = P.fall > 0 ? -1.3 : P.lunge > 0 ? 0.6 : 0; hero.rotation.z = P.wob > 0 ? Math.sin(now / 50) * 0.35 : 0; pose(hero, myAct, now); if (SP === 'bask' && own === opt.me.id && hero.userData.arms) hero.userData.arms[1].rotation.x = -0.5 - Math.abs(Math.sin(now / 160)) * 0.6;   // 넘어짐·몸 날리기·비틀거림
     // 공: 받은 위치에서 조금 앞으로 내다봐요
     // 공: 칠판에서 받은 위치 두 개 사이를 이어서 부드럽게 움직여요 (조금 늦게 보여 줘요)
     const rt = now - 130, k = Math.min(1, dt * 18);
@@ -346,8 +346,9 @@ export function create(opt) {
       else if (a !== b && rt > a.t) { const f = (rt - a.t) / (b.t - a.t); gx = a.x + (b.x - a.x) * f; gz = a.z + (b.z - a.z) * f; gy = a.y + (b.y - a.y) * f; }
       else { gx = b.x; gz = b.z; gy = b.y; }
     } if (mine && own === opt.me.id && ph === 'play') { gx = P.x + Math.sin(P.h) * 0.8; gz = P.z + Math.cos(P.h) * 0.8; gy = SP === 'bask' ? Math.abs(Math.sin(now / 160)) * 1.1 : 0.9; }   // 공은 내 손에 붙어요
+    else if (SP === 'bask' && own && !sh && ph === 'play') gy = Math.abs(Math.sin(now / 160)) * 1.1;   // 친구도 공을 튀기며 드리블해요
     if (pred) { const e = (now - pred.t0) / 1000; if (e > 0.3) pred = null; else { const f = Math.exp(-1.5 * e); gx = pred.x + pred.vx * (1 - f) / 1.5; gz = pred.z + pred.vz * (1 - f) / 1.5; } }
-    shown.x += (gx - shown.x) * (pred ? 1 : k); shown.z += (gz - shown.z) * k; shown.y += (gy - shown.y) * k;
+    shown.x += (gx - shown.x) * (pred ? 1 : k); shown.z += (gz - shown.z) * k; shown.y += (gy - shown.y) * k; if (SP === 'bask' && own && !sh) shown.y = gy;
     ball.position.set(shown.x, shown.y + BR, shown.z); ball.rotation.y += dt * 3;
     bsh.position.set(shown.x, 0.03, shown.z); pin.position.set(shown.x, shown.y + BR + 2.2 + Math.sin(now / 200) * 0.2, shown.z);
     const nearB = Math.hypot(shown.x - P.x, shown.z - P.z) < 3.2;
@@ -374,7 +375,7 @@ export function create(opt) {
     warnEl.style.opacity = dz ? (Math.sin(now / 70) > 0 ? '1' : '0.25') : '0';
     tRing.visible = !!inR; if (inR) { tRing.position.set(shown.x, 0.08, shown.z); tRing.scale.setScalar(1 + Math.sin(now / 90) * 0.12); }
     for (let i = bursts.length - 1; i >= 0; i--) { const b = bursts[i]; b.t += dt; const k2 = b.t / (b.big ? 1 : 0.6); b.m.scale.setScalar(1 + k2 * (b.big ? 12 : 6)); b.m.material.opacity = 0.95 * (1 - k2); if (k2 >= 1) { scene.remove(b.m); b.m.material.dispose(); bursts.splice(i, 1); } }
-    const cur = allO(); others.update(cur, opt.me.id, now, dt, (id, o) => { const u = o.g.userData; o.g.rotation.x = o.g.rotation.z = 0; if (u.bat) { u.bat.visible = id === bid; u.bat.rotation.z = -0.9; } const a = acs[id]; if (a && a[1] !== o.an) { o.an = a[1]; o.ac = [a[0], now]; } pose(o.g, o.ac, now); }); for (const [id, o] of others.m) if (!(id in cur)) { scene.remove(o.g); others.m.delete(id); }
+    const cur = allO(); others.update(cur, opt.me.id, now, dt, (id, o) => { const u = o.g.userData; o.g.rotation.x = o.g.rotation.z = 0; if (u.bat) { u.bat.visible = id === bid; u.bat.rotation.z = -0.9; } const a = acs[id]; if (a && a[1] !== o.an) { o.an = a[1]; o.ac = [a[0], now]; } pose(o.g, o.ac, now); if (SP === 'bask' && id === own && u.arms) u.arms[1].rotation.x = -0.5 - Math.abs(Math.sin(now / 160)) * 0.6; }); for (const [id, o] of others.m) if (!(id in cur)) { scene.remove(o.g); others.m.delete(id); }
     // 카메라: 나와 공이 같이 보이게
     const fx = mine ? P.x * 0.65 + shown.x * 0.35 : shown.x, fz = mine ? P.z * 0.65 + shown.z * 0.35 : shown.z;
     camPos.lerp(new THREE.Vector3(fx, 26, fz + 18), Math.min(1, dt * 5)); cam.position.copy(camPos); if (shake > 0) { shake -= dt; cam.position.x += (Math.random() - 0.5) * shake * 2; cam.position.z += (Math.random() - 0.5) * shake * 2; } cam.lookAt(camPos.x, 0, camPos.z - 16);
