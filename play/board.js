@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '96';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '97';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -406,11 +406,11 @@ function scAI(ids) {
   for (const id of ids) if (!dmB[id]) { const t = sc.teams[id], h = homePos(sp, t, mates(t).indexOf(id), sc.ko, 0) || [(t ? 1 : -1) * 20, 0, 0]; dmB[id] = { x: h[0], z: h[1], h: h[2] }; }
   for (const id of ids) {
     const t = sc.teams[id], k = mates(t).indexOf(id), q = dmB[id], goX = t ? -FX : FX;
-    let tx = q.x, tz = q.z, v = 0.9;
+    let tx = q.x, tz = q.z, v = 0.72;   // 봇은 학생보다 조금 느려요
     if (sc.pause > 0 && (sp === 'soc' || sp === 'foot')) { const hp = homePos(sp, t, k, sc.ko, sc.sv === id); if (hp) { q.x = hp[0]; q.z = hp[1]; q.h = hp[2]; } p[id] = [nameOf(id), 0, { x: q.x, z: q.z, h: q.h }]; continue; }
     const nearBall = Math.hypot(B.x - q.x, B.z - q.z), dist = (x, X, Z) => Math.hypot(pos(x).x - X, pos(x).z - Z);
     if (sp === 'volley') {
-      const V = sc.vb, my = V && V.side === t, near = (L) => L.reduce((a, x) => (dist(x, V.tx, V.tz) < dist(a, V.tx, V.tz) ? x : a), L[0]); let who = my && near(mates(t)); v = 1.7;   // 배구 봇은 빨리 달려요
+      const V = sc.vb, my = V && V.side === t, near = (L) => L.reduce((a, x) => (dist(x, V.tx, V.tz) < dist(a, V.tx, V.tz) ? x : a), L[0]); let who = my && near(mates(t)); v = 1.1;   // 배구 봇은 떨어질 자리까지는 따라가요
       if (my && who && !(who in sc.bots) && dist(who, V.tx, V.tz) > 3.5) who = near(mates(t).filter((x) => x in sc.bots));   // 친구가 멀면 가까운 봇이 받으러 가요
       if (my && V.spike && k === 0 && V.t < V.dur * 0.4) { tx = (t ? 1 : -1) * 1.5; tz = B.z; if (Math.abs(q.x) < 4 && Math.random() < 0.35) ev(id, { hit: 1 }); }   // 봇도 네트 앞에서 블로킹
       else if (my && who === id) { tx = V.tx; tz = V.tz; if (Math.hypot(q.x - tx, q.z - tz) < 3 && V.t > V.dur * 0.45 && Math.random() < 0.6) ev(id, { hit: 1, p: Math.random() < 0.25 ? 0.25 : 0.45 + Math.random() * 0.45 }); }
@@ -420,15 +420,17 @@ function scAI(ids) {
       const b = sc.bb; if (!b) continue;
       if (t === b.bt) { const ob = b.bases.indexOf(id); [tx, tz] = b.batter === id ? [BB_PL - 1.5, -1.5] : ob >= 0 ? [[BB_PL + 14, -10], [BB_PL + 28, 0], [BB_PL + 14, 10]][ob] : b.next === id ? [BB_PL - 5, -7] : [BB_PL - 3 + (k % 8) * 2.2, -(FZ - 2)]; v = 9;
         if (b.batter === id && b.pitch && b.pitch.t < 0.1 && b.bases.some(Boolean) && Math.random() < 0.15) ev(id, { bunt: 1 });
-        if (b.batter === id && b.bunt !== id && b.pitch && !b.pitch.ball && b.pitch.t / b.pitch.dur > 0.8 + Math.random() * 0.3) ev(id, { swing: 1 }); }
+        if (b.batter === id && b.bunt !== id && b.pitch && !b.pitch.ball && b.pitch.t / b.pitch.dur > 1 + Math.random() * 0.35) ev(id, { swing: 1 }); }
       else { [tx, tz] = DM_POS[k % DM_POS.length]; if (b.fly && sc.ld) { const near = mates(t).reduce((a, x) => (dist(x, sc.ld[0], sc.ld[1]) < dist(a, sc.ld[0], sc.ld[1]) ? x : a), id); if (near === id) [tx, tz] = sc.ld; } }
     } else {
-      const own = sc.own, mine = own === id, foe = own && sc.teams[own] !== t;
-      if (mine) { tx = goX; tz = q.z * 0.9; v = 0.75; if (sp === 'bask') { const L = Math.hypot((t ? -(FX - 3) : FX - 3) - q.x, q.z); if (L < 13 && Math.random() < 0.3) ev(id, { shoot: 1, p: Math.max(0.25, Math.min(1, L / 20)) + (Math.random() - 0.5) * 0.2 }); } }
-      else if (!mates(t).filter((x) => x !== own).sort((a, b) => dist(a, B.x, B.z) - dist(b, B.x, B.z)).slice(0, 2).includes(id)) { const hp = homePos(sp === 'foot' ? 'bask' : sp, t, k, -1) || [0, 0], wob = Math.sin(performance.now() / 1300 + k * 1.7) * 4; tx = hp[0] * 0.5 + B.x * 0.5 + wob; tz = hp[1] * 0.6 + B.z * 0.4 + Math.cos(performance.now() / 1700 + k) * 3; }   // 자리를 지키되 공 쪽으로 따라 움직여요   // 가까운 두 명만 공을 쫓고, 나머지는 자리를 잡아요
-      else { tx = B.x; tz = B.z; if (sp === 'bask' && sc.shot && sc.shot.t !== t && nearBall < 4.5 && Math.random() < 0.3) ev(id, { kick: +q.h.toFixed(2) });
-        if (sp === 'soc' && nearBall >= 2.6 && nearBall < 4.5 && Math.random() < 0.05) { q.h = Math.atan2(B.x - q.x, B.z - q.z); ev(id, { tackle: 1, h: +q.h.toFixed(2) }); }
-        if (sp === 'soc' && nearBall < 2.6 && Math.random() < 0.3) { q.h = Math.atan2(goX - q.x, -q.z); ev(id, { kick: +q.h.toFixed(2), p: 0.5 + Math.random() * 0.4 }); } else if (sp !== 'soc' && foe && nearBall < 3.5 && Math.random() < (sp === 'foot' ? 0.02 : 0.07)) ev(id, { kick: +q.h.toFixed(2) }); }
+      const own = sc.own, mine = own === id, foe = own && sc.teams[own] !== t, hum = mates(t).filter((x) => x !== id && !(sc.bots && x in sc.bots)), hNear = sc.bots && id in sc.bots && hum.some((x) => dist(x, B.x, B.z) < 5);   // 같은 편 친구가 공 가까이 있으면 봇은 양보해요
+      const bh = (scAI.bh = scAI.bh || {}); if (!mine) delete bh[id]; else bh[id] = bh[id] || performance.now();
+      if (mine && hum.length && sc.bots && id in sc.bots && performance.now() - bh[id] > 1200) { const to = hum.reduce((a, x) => (dist(x, q.x, q.z) < dist(a, q.x, q.z) ? x : a)); delete bh[id]; ev(id, { kick: 0, pass: 1, to }); }   // 봇이 공을 잡으면 곧 친구에게 패스
+      if (mine) { tx = goX; tz = q.z * 0.9; v = 0.6; if (sp === 'bask') { const L = Math.hypot((t ? -(FX - 3) : FX - 3) - q.x, q.z); if (L < 13 && Math.random() < 0.12) ev(id, { shoot: 1, p: Math.max(0.25, Math.min(1, L / 20)) + (Math.random() - 0.5) * 0.2 }); } }
+      else if (hNear || !mates(t).filter((x) => x !== own).sort((a, b) => dist(a, B.x, B.z) - dist(b, B.x, B.z)).slice(0, 2).includes(id)) { const hp = homePos(sp === 'foot' ? 'bask' : sp, t, k, -1) || [0, 0], wob = Math.sin(performance.now() / 1300 + k * 1.7) * 4; tx = hp[0] * 0.5 + B.x * 0.5 + wob; tz = hp[1] * 0.6 + B.z * 0.4 + Math.cos(performance.now() / 1700 + k) * 3; }   // 자리를 지키되 공 쪽으로 따라 움직여요   // 가까운 두 명만 공을 쫓고, 나머지는 자리를 잡아요
+      else { tx = B.x; tz = B.z; if (sp === 'bask' && sc.shot && sc.shot.t !== t && nearBall < 4.5 && Math.random() < 0.12) ev(id, { kick: +q.h.toFixed(2) });
+        if (sp === 'soc' && nearBall >= 2.6 && nearBall < 4.5 && Math.random() < 0.02) { q.h = Math.atan2(B.x - q.x, B.z - q.z); ev(id, { tackle: 1, h: +q.h.toFixed(2) }); }
+        if (sp === 'soc' && nearBall < 2.6 && Math.random() < 0.15) { const hf = hum.filter((x) => dist(x, q.x, q.z) < 22); if (hf.length && Math.random() < 0.6) ev(id, { kick: 0, pass: 1, to: hf[Math.floor(Math.random() * hf.length)] }); else { q.h = Math.atan2(goX - q.x, -q.z); ev(id, { kick: +q.h.toFixed(2), p: 0.4 + Math.random() * 0.4 }); } }   // 봇은 친구에게 자주 패스해요 else if (sp !== 'soc' && foe && nearBall < 3.5 && Math.random() < (sp === 'foot' ? 0.015 : 0.035)) ev(id, { kick: +q.h.toFixed(2) }); }
     }
     const dx = tx - q.x, dz = tz - q.z, L = Math.hypot(dx, dz);
     if (L > 0.3) { const m = Math.min(L, v * (0.8 + (k % 3) * 0.1)); q.x += dx / L * m; q.z += dz / L * m; if (sp !== 'soc' || nearBall > 2.6) q.h = Math.atan2(dx, dz); }
