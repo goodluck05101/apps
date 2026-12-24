@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '110';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '111';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -904,7 +904,8 @@ function scEv(m) {
     sc.lob = null; B.vx = Math.sin(a) * v; B.vz = Math.cos(a) * v; sc.last = id; beep(m.d.pass ? 640 : 300, 0.08, 'triangle'); return;
   }
   if (sc.sp === 'bask' && m.d.shoot && sc.own === id && d && !sc.shot) {   // 농구 슛: 가까울수록 잘 들어가고, 멀면 3점
-    const hx = t === 0 ? FX - 3 : -(FX - 3), L = Math.hypot(hx - d.x, d.z), pw = m.d.p == null ? Math.min(1, L / 20) : +m.d.p, need = Math.max(0.25, Math.min(1, L / 20)), aim = Math.max(0.15, 1 - Math.abs(pw - need) * 2.2), ok = Math.random() < Math.max(0.05, Math.min(0.95, 1.05 - L / 18)) * aim;   // 거리에 맞는 세기로 던져야 잘 들어가요
+    const hx = t === 0 ? FX - 3 : -(FX - 3), L = Math.hypot(hx - d.x, d.z), pw = m.d.p == null ? Math.min(1, L / 20) : +m.d.p, need = Math.max(0.25, Math.min(1, L / 20)), aim = Math.max(0.15, 1 - Math.abs(pw - need) * 2.2), ok = Math.random() < (L > 17 ? 0 : L > 13 ? 0.28 - (L - 13) * 0.06 : Math.max(0.3, Math.min(0.95, 1.05 - L / 18))) * aim;   // 거리에 맞는 세기로 던져야 잘 들어가요
+    if (L > 17) bbMsg('너무 멀어요! 골대 가까이 가서 쏴요');
     sc.shot = { t, who: id, ok, pts: L > 13 ? 3 : 2, fx: B.x, fz: B.z, hx, tt: 0, dur: 0.7 + L / 22 }; sc.own = null; sc.nog[id] = now + 800; beep(700, 0.08, 'triangle'); return;
   }
   if (sc.sp === 'bask' && sc.shot && m.d.kick != null && d && t !== sc.shot.t && sc.shot.tt < sc.shot.dur * 0.45 && Math.hypot(B.x - d.x, B.z - d.z) < 4.5 && now - (sc.cd[id] || 0) > 600) {   // 블록: 날아가는 슛을 쳐내요
