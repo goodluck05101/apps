@@ -165,4 +165,10 @@ body.board{overflow:hidden}
 [data-theme=dash] .gcard h3 small{background:#e8f0fe;color:#1d4ed8}
 [data-theme=dash] .gcard .ic{box-shadow:0 0 0 1px #d6e4f7}
 [data-theme=dash] .seg button.on{background:#2563eb;color:#fff}
-#rcc{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:440px}#rcc button{white-space:nowrap;padding:9px 4px;text-align:center;font-size:clamp(13px,1.15vw,17px);border-bottom:1px solid var(--line)}#rcc button:nth-child(n+4){border-bottom:0}#rcc button:not(:nth-child(3n)){border-right:1px solid var(--line)}
+/* 고르는 칸: 카드 폭에 맞춰 칸을 고르게, 많으면 여러 줄로 */
+.gcard .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:4px;padding:4px;margin:8px 0 0 !important;border-radius:12px;box-sizing:border-box}
+.gcard .seg button{border-radius:9px;padding:9px 4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,1.1vw,17px)}
+.gcard .seg:has(>:nth-child(4)){grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}
+.gcard .seg:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}
+.gcard .seg:has(>:nth-child(7)){grid-template-columns:repeat(4,1fr)}
+.gcard .seg[style*="display:none"]{display:none}
