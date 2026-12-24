@@ -21,7 +21,7 @@ const me = { id: makeId(), n: localStorage.getItem('cg_name') || '', c: +(localS
 
 let net = null, G = null, list = [], snap = {}, game = null, gameKey = '', joined = false;
 // 새 버전이 올라오면 게임 사이에 알아서 새로 고쳐요 (옛 화면 때문에 못 움직이는 일 막기)
-const APPV = '92';
+const APPV = '93';
 async function verCheck() { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (!game || ['lobby', 'end', 'bracket'].includes(game.ph))) location.reload(); } catch (e) {} }
 setInterval(verCheck, 45000); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && verCheck());
 

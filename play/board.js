@@ -20,7 +20,7 @@ if (room.length < 4) room = newCode();
 sessionStorage.setItem('cg_board_room', room);   // 칠판을 끄고 다시 열면 새 방
 const bid = 'b' + Math.random().toString(36).slice(2, 8);
 
-const APPV = '92';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
+const APPV = '93';   // 새 버전이 올라오면 처음 화면에서 알아서 새로 고쳐요 (방은 그대로)
 setInterval(async () => { try { const v = (await (await fetch('ver.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (v && v !== APPV && (page === 'lobby' || page === 'res')) location.reload(); } catch (e) {} }, 60000);
 let list = [], snap = {}, fins = [], fps = {}, game = { g: 'race3d', ph: 'lobby', round: 0 }, laps = +(localStorage.getItem('cg_laps') || 3);
 let nTeams = +(localStorage.getItem('cg_nt') || 2), brMin = +(localStorage.getItem('cg_brmin') || 3), hsSec = +(localStorage.getItem('cg_hssec3') || 60), jNt = +(localStorage.getItem('cg_jnt') || 2);
@@ -410,7 +410,8 @@ function scAI(ids) {
     if (sc.pause > 0 && (sp === 'soc' || sp === 'foot')) { const hp = homePos(sp, t, k, sc.ko, sc.sv === id); if (hp) { q.x = hp[0]; q.z = hp[1]; q.h = hp[2]; } p[id] = [nameOf(id), 0, { x: q.x, z: q.z, h: q.h }]; continue; }
     const nearBall = Math.hypot(B.x - q.x, B.z - q.z), dist = (x, X, Z) => Math.hypot(pos(x).x - X, pos(x).z - Z);
     if (sp === 'volley') {
-      const V = sc.vb, my = V && V.side === t, who = my && mates(t).reduce((a, x) => (dist(x, V.tx, V.tz) < dist(a, V.tx, V.tz) ? x : a), id);
+      const V = sc.vb, my = V && V.side === t, near = (L) => L.reduce((a, x) => (dist(x, V.tx, V.tz) < dist(a, V.tx, V.tz) ? x : a), L[0]); let who = my && near(mates(t)); v = 1.7;   // 배구 봇은 빨리 달려요
+      if (my && who && !(who in sc.bots) && dist(who, V.tx, V.tz) > 3.5) who = near(mates(t).filter((x) => x in sc.bots));   // 친구가 멀면 가까운 봇이 받으러 가요
       if (my && V.spike && k === 0 && V.t < V.dur * 0.4) { tx = (t ? 1 : -1) * 1.5; tz = B.z; if (Math.abs(q.x) < 4 && Math.random() < 0.35) ev(id, { hit: 1 }); }   // 봇도 네트 앞에서 블로킹
       else if (my && who === id) { tx = V.tx; tz = V.tz; if (Math.hypot(q.x - tx, q.z - tz) < 3 && V.t > V.dur * 0.45 && Math.random() < 0.6) ev(id, { hit: 1, p: Math.random() < 0.25 ? 0.25 : 0.45 + Math.random() * 0.45 }); }
       else { const hp = homePos(sp, t, k, -1, 0); tx = hp[0]; tz = hp[1]; }
@@ -931,6 +932,8 @@ function vbServe(s) { s = s == null ? (Math.random() < 0.5 ? 0 : 1) : s; const [
 function vbStep(dt) {
   const B = sc.b, V = sc.vb; if (!V) return scReset(sc.srv);
   V.t += dt; const k = Math.min(1, V.t / V.dur);
+  if (sc.vbq && V.t >= V.dur * 0.25) { const q = sc.vbq; sc.vbq = null; for (const id in q) if (performance.now() - q[id][0] < 1000 && sc.vb === V) vbHit(id, sc.teams[id], scPos(id), q[id][1]); if (sc.vb !== V) return; }
+  if (k >= 1) { const sv = Object.keys(sc.teams).find((x) => sc.teams[x] === V.side && x !== V.lt && !(sc.bots && x in sc.bots) && (() => { const q = scPos(x); return q && Math.hypot(q.x - V.tx, q.z - V.tz) < 2.4; })()); if (sv) { vbHit(sv, V.side, scPos(sv), { d: { p: 0.6 } }); if (sc.vb !== V) return; } }   // 떨어질 자리에 서 있으면 저절로 받아요
   B.x = V.fx + (V.tx - V.fx) * k; B.z = V.fz + (V.tz - V.fz) * k; B.y = 1 + Math.sin(k * Math.PI) * (V.h || 8) - k; B.vx = (V.tx - V.fx) / V.dur; B.vz = (V.tz - V.fz) / V.dur;
   if (k >= 1) { sc.vb = null; sc.ld = 0; sc.srv = 1 - V.side; scScore(1 - V.side, sc.last || null); }   // 받지 못하면 넘긴 팀 점수
 }
@@ -942,7 +945,8 @@ function vbHit(id, t, d, m) {
     else { bbMsg('블로킹 실패'); V.blk = 1; }
     return;
   }
-  if (V.t < V.dur * 0.4 || Math.hypot(d.x - V.tx, d.z - V.tz) > 3.6) return;
+  if (Math.hypot(d.x - V.tx, d.z - V.tz) > 5) return;
+  if (V.t < V.dur * 0.25) { (sc.vbq = sc.vbq || {})[id] = [performance.now(), m]; return; }   // 미리 누르면 기억했다가 받을 수 있을 때 받아요
   const n = V.n || 0;
   if (n > 0 && V.lt === id && !(sc.bots && id in sc.bots)) { sc.vb = null; sc.ld = 0; sc.srv = 1 - t; bbMsg('한 사람이 두 번 연속 쳤어요. 반칙!'); return scScore(1 - t, null); }   // 같은 사람이 연달아 칠 수 없어요
   sc.last = id;   // 리시브 → 토스 → 공격, 세 번 안에 넘겨요
