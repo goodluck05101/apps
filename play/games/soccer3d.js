@@ -247,7 +247,7 @@ export function create(opt) {
   function burst(x, z, c, big) { const m = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.2, z); scene.add(m); bursts.push({ m, t: 0, big }); }
   let shake = 0;
   let acs = {}, sk = -1, ph = 'wait', tEnd = 0, over = false, B = { x: 0, z: 0, y: 0, vx: 0, vz: 0 }, recv = 0, lastRaw = null, seenGoals = -1, sendT = 0, hudT = 0, gg = 0, own = null;
-  let fspot = null; const spotM = new THREE.Mesh(new THREE.RingGeometry(6.4, 7, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })); spotM.rotation.x = -Math.PI / 2; spotM.visible = false; scene.add(spotM);
+  let vZk = -1, fspot = null; const spotM = new THREE.Mesh(new THREE.RingGeometry(6.4, 7, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false })); spotM.rotation.x = -Math.PI / 2; spotM.visible = false; scene.add(spotM);
   const shown = new THREE.Vector3(), hist = [];
   home(); if (R0 && R0.x != null && mine) { P.x = R0.x; P.z = R0.z; P.h = R0.h || 0; }
   function field() {   // 야구 수비: 투수, 내야, 외야 자리로 가요
@@ -333,6 +333,13 @@ export function create(opt) {
       P.x += (wx - P.x) * Math.min(1, dt * 6); P.z += (wz - P.z) * Math.min(1, dt * 6); P.h = bid === opt.me.id || ob >= 0 ? Math.PI / 2 : 0;
     } else if (canMove && im > 0.1) { const a = Math.atan2(ix, iz); P.h = a; moving = true; const sp2 = SPEED * (P.wob > 0 ? 0.35 : 1) * (own === opt.me.id ? 0.8 : SP === 'soc' && Math.hypot(shown.x - P.x, shown.z - P.z) < 2 ? 0.85 : 1); P.x += Math.sin(a) * sp2 * im * dt; P.z += Math.cos(a) * sp2 * im * dt; [P.x, P.z] = clampP(P.x, P.z); if (SP === 'volley') P.x = side === 0 ? Math.min(-0.8, P.x) : Math.max(0.8, P.x); }
     P.cd -= dt; P.kick -= dt;
+    if (SP === 'volley' && mine) {   // 배구: 내 구역이 저절로 정해져요. 밖으로 나가면 천천히 끌려 돌아와 몰려다니지 않아요
+      const M = Object.keys(opt.teams).filter((x) => opt.teams[x] === team).sort(), n = Math.max(1, M.length), k = Math.max(0, M.indexOf(opt.me.id)), rows = Math.max(1, Math.ceil(n / 3)), r = Math.floor(k / 3), c = k % 3, cols = Math.min(3, n - r * 3) || 3;
+      const dx = side ? 1 : -1, zx = dx * (rows === 1 ? 14 : 6 + (r / (rows - 1)) * 20), zz = cols === 1 ? 0 : (c - (cols - 1) / 2) * (30 / Math.max(1, cols - 1)) * 0.75, R = Math.max(8, 22 / rows);
+      const free = sv === opt.me.id; spotM.visible = !free; spotM.position.set(zx, 0.08, zz); spotM.scale.setScalar(R / 7);
+      if (!free) { const ex = P.x - zx, ez = P.z - zz, L = Math.hypot(ex, ez); if (L > R) { const pull = Math.min(L - R, 6.5 * dt); P.x -= ex / L * pull; P.z -= ez / L * pull; } }   // 구역 밖으로도 갈 수 있지만, 살짝 끌려 돌아와요
+      if (k !== vZk) { vZk = k; T.big('내 자리: ' + ['왼쪽 앞', '가운데 앞', '오른쪽 앞', '왼쪽 뒤', '가운데 뒤', '오른쪽 뒤'][k] || '내 자리', 'go'); }
+    }
     { const df = SP === 'base' && mine && fspot && bt >= 0 && bt !== side; spotM.visible = !!df; if (df) { const dx = P.x - fspot[0], dz = P.z - fspot[1], L = Math.hypot(dx, dz); const R = fspot[2] || 10; if (L > R) { P.x = fspot[0] + dx / L * R; P.z = fspot[1] + dz / L * R; } P.x = Math.max(P.x, BB_PL + 9); } }   // 수비는 내 자리 둘레 안에서만 움직여요
     hero.position.set(P.x, 0, P.z); turn(hero, P.h, Math.min(1, dt * 14));
     walk(hero, moving ? now / 85 : 0, moving);
